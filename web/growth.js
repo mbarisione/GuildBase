@@ -27,7 +27,8 @@ const MagazGrowth = (() => {
       item_id: 7071,
       name: "Iron Buckle",
       profession_id: 164,
-      orange: 125,
+      orange: null,
+      model_start: 125,
       yellow: 125,
       green: 127,
       grey: 130,
@@ -44,7 +45,7 @@ const MagazGrowth = (() => {
       !Number.isInteger(start) ||
       !Number.isInteger(target) ||
       target <= start ||
-      start < recipe.orange ||
+      start < (recipe.model_start ?? recipe.orange) ||
       target > recipe.grey
     )
       return null;

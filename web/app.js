@@ -565,6 +565,9 @@ function characterDetails(member) {
         tip = node("span", "craftable-tooltip");
       name.type = "button";
       name.setAttribute("aria-expanded", "false");
+      tip.id = `equipped-tooltip-${member.id}-${item.slot}`;
+      name.setAttribute("aria-describedby", tip.id);
+      name.setAttribute("aria-controls", tip.id);
       tip.hidden = true;
       tip.setAttribute("role", "tooltip");
       const definition = state.data.craftables?.find((c) => c.crafted_item?.id === item.item_id)?.crafted_item || {};
@@ -2977,7 +2980,9 @@ function groupDialog(slot, group) {
     connectDialog();
     return;
   }
-  const content = sharedDialog(`${group ? "Gestisci gruppo" : "Proponi un gruppo"} · ${formatDate(slot.starts_at)}`),
+  const content = sharedDialog(
+      `${group ? "Gestisci gruppo" : "Proponi un gruppo"} · ${slot.date || group?.departure_day ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long" }).format(new Date(slot.starts_at)) : formatDate(slot.starts_at)}`,
+    ),
     members = ownSelected();
   const booked = group?.participants.find((p) => p.participant_id === shared.me.id),
     bookedMember = state.data.members.find((m) => String(m.id) === booked?.character_id);

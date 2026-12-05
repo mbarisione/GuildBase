@@ -16,7 +16,7 @@ Rollback must **not restore an old D1 dump**, which would erase newer bookings. 
 
 ## Character presentation and coverage
 
-Casa stays compact. Il mio piggi and I ragazzi share summary/detail functions. Highest/lowest **observed equipped-instance** item levels retain ties; a lone known level appears once. Missing or required levels never become item levels. Existing tooltip behavior supports mouse, keyboard and touch dismissal. Instance stats override static cached definitions; available armor, damage and effects survive collector projection without additional API requests. Static item level never supplies a missing equipped-instance level. Profession rankings already had one global valid-observation timestamp and concise stale/unknown indicators; preserved.
+Casa stays compact. Il mio piggì and I ragazzi share summary/detail functions. Highest/lowest **observed equipped-instance** item levels retain ties; a lone known level appears once. Missing or required levels never become item levels. Existing tooltip behavior supports mouse, keyboard and touch dismissal. Instance stats override static cached definitions; available armor, damage and effects survive collector projection without additional API requests. Static item level never supplies a missing equipped-instance level. Profession rankings already had one global valid-observation timestamp and concise stale/unknown indicators; preserved.
 
 Optional render/Armory links require explicit verification and Forever-only URLs; none are fabricated. Current public snapshot: 17 members, 671,965 bytes. Muriz Zone ID 1840385, level 34, Blacksmithing 130/225; Arygor was not present. No local Blizzard credentials were available. Unauthenticated media probes for muriz-zone and arygor, namespace profile-forever-eu, locale en_US, returned HTTP 404 with zero-byte bodies. These are **not authorized availability tests**. Correct-character media, payload size/freshness and exact official Forever Armory URL remain unverified; compact fallback is the released candidate behavior. No viewer, scraper or new render infrastructure.
 
@@ -52,10 +52,10 @@ Candidate isolated HTTPS fixture: two accounts, OAuth/session persistence, displ
 
 | Asset | Baseline bytes | Candidate bytes | gzip before / after |
 |---|---:|---:|---:|
-| `web/app.js` | 118,626 | 138,657 | 30,663 / 35,112 |
+| `web/app.js` | 118,626 | 135,675 | 30,663 / 34,966 |
 | `web/styles.css` | 36,888 | 37,681 | 8,297 / 8,487 |
 | `web/index.html` | 13,386 | 13,848 | 3,878 / 3,969 |
-| `web/growth.js` | 0 | 3,287 | 0 / 1,267 |
+| `web/growth.js` | 0 | 3,348 | 0 / 1,288 |
 | `web/guides.js` | 0 | 2,402 | 0 / 619 |
 
 Isolated cache fixture: cold 1047 ms / 354,606 response bytes; warm 658 ms / 16,270 bytes, 20 conditional 304s. Character detail opening: zero Worker/API requests. These are local fixture observations, not production latency. Snapshot unchanged; new features use small static catalogs, existing caches and on-demand history. Screenshots/private detailed measurements remain in ignored artifacts/candidate.
@@ -65,9 +65,20 @@ Isolated cache fixture: cold 1047 ms / 354,606 response bytes; warm 658 ms / 16,
 - Accedi su **test**, verifica il tuo personaggio e riapri la stessa proposta dal link.
 - Quando?: crea due gruppi uguali nello stesso giorno; il quarto attivo deve essere rifiutato. Orario facoltativo, chiudi/riapri e verifica i posti indipendenti.
 - Con un secondo membro prenota Healer; dopo un cambio istanza riconferma. Non pubblicare nel canale: Telegram resta disabilitato.
-- Il mio piggi / I ragazzi: controlla item level, tooltip e ritorno al tuo personaggio. Render e Armory possono mancare senza dati verificati.
+- Il mio piggì / I ragazzi: controlla item level, tooltip e ritorno al tuo personaggio. Render e Armory possono mancare senza dati verificati.
 - Professioni > Crescita: Muriz 130 a 140; verifica 15 creazioni stimate e materiali. Prezzi attuali possono differire dal record.
 - Smazzi: 17056 e 7067, 30 osservazioni, tocca le colonne, ricarica. Il prezzo attuale resta visibile.
 - Istanzie > The Deadmines > Quest da preparare: sette passaggi; nessuno stato personale dichiarato.
 
 Migrations 0007 and 0008 have been applied only to the verified isolated test D1. Remote deployment status and draft PR are recorded in the handoff after verification. Production Worker/configuration, Pages workflow/schedule, credentials, accounts and Telegram are untouched.
+
+
+### Published isolated verification
+
+First candidate code deployment `6e52a09`: Worker version `77d806d8-460c-48d8-96ca-954752d0a0d0`. Exact JS/CSS/catalog bytes matched the isolated build. Live read-only browser checks passed at 390px and 1440px in both themes: seven dates, normal navigation, Muriz's real observed 130-to-140 recipe plan, no overflow or script/asset failures, signed-out gates, and OAuth redirect to the registered **test** callback with wow.profile. This verifies the redirect, not interactive Battle.net consent. Existing two accounts/two groups/one reservation/two instances/one message binding remain unchanged. Deployed flags independently read as test/channel/false. Production version remained `876b1505-bfb1-4d26-90ad-47878b7ae528`.
+
+Draft PR: https://github.com/mbarisione/GuildBase/pull/20 . Initial independent JavaScript-quality run succeeded: https://github.com/mbarisione/GuildBase/actions/runs/47513384855 . Follow-up candidate source changes are checked on that PR; final source/version are in the release handoff.
+
+Exact baseline browser-cache comparison (`62b69aa`, same 390px fixture): cold 1,124ms, 21 Worker requests, 330,013 body bytes; warm 660ms, 21 requests, 15,220 bytes and 18 conditional 304s. Candidate sample: cold 1,047ms, 23 requests, 354,606 bytes; warm 658ms, 23 requests, 16,270 bytes and 20 conditional 304s. Two new small static scripts explain the two additional requests. These single local samples are not a latency improvement claim. No new provider requests on initial app load or character-detail opening. History/planner requests occur only on demand; no collector API requests were added. Existing hourly collection/state retention is unchanged.
+
+Remaining real checks require the owner's interactive test login: authenticated remote price/history, optional profile media and quest endpoint investigation. No credentials were requested while the owner was away. The exact next entry point is the test URL above; use Connettiti a Battle.net on that origin. Do not use the production app for this acceptance.
