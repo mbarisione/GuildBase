@@ -10,3 +10,8 @@ try{env.TEST_AUCTION_FETCH=async url=>{calls++;if(url.endsWith('/v1/houses'))ret
 const first=await Auction.history(env,17056,now,{deadline:Date.now()+30000});assert.equal(first.points.length,1);const before=calls;const warm=await Auction.history(env,17056,now,{});assert.equal(calls,before);assert.equal(warm.from_cache,true);
 env.TEST_AUCTION_FETCH=async()=>{throw Error('fixture outage')};await env.DB.prepare('UPDATE auction_gate SET next_at=0').run();const failed=await Auction.history(env,17056,new Date(+now+3600000),{deadline:Date.now()+30000});assert.equal(failed.stale,true);assert.deepEqual(failed.points,first.points);
 }finally{env.DB.close()}});
+
+test('new history and planner quote routes reject signed-out callers',async()=>{
+ const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');const env={DB:localDB()};
+ try{for(const path of ['/auction/history/17056','/auction/quotes?ids=2841,2319'])assert.equal((await handle(new Request('https://fixture.invalid'+path),env)).status,401);}finally{env.DB.close()}
+});

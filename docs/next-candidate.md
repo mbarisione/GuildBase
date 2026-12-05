@@ -46,7 +46,7 @@ No authorized test Blizzard session or token is available to establish active/co
 
 ## Checks and measurements
 
-84 Python tests; 121 JavaScript tests; 92 generated-Worker tests. Prettier, both builds, upload allowlist and repository-subpath checks. New migration, cap/concurrency, close/reopen, midnight/DST, idempotency, equipment missing/ties, planner arithmetic/unknown costs, history dedup/cache/outage, quest stable-ID tests. Legacy timed-client HTTPS/browser fixture remains separate from candidate day-client acceptance. Existing session-expiry and ambiguous-mutation browser regressions pass.
+84 Python tests; 123 JavaScript tests; 94 generated-Worker tests. Prettier, both builds, upload allowlist and repository-subpath checks. New migration, cap/concurrency, close/reopen, midnight/DST, idempotency, equipment missing/ties, planner arithmetic/unknown costs, history dedup/cache/outage, quest stable-ID tests. Legacy timed-client HTTPS/browser fixture remains separate from candidate day-client acceptance. Existing session-expiry and ambiguous-mutation browser regressions pass.
 
 Candidate isolated HTTPS fixture: two accounts, OAuth/session persistence, displayed character, proposal without a seat, stable link and explicit Healer booking, closure/reopening, time edits, growth default/learned recipe, quest chain, shared equipment tooltip/fallback, exact item histories, expired-session cleanup; 390/1440px both themes without overflow. Public browser acceptance at 320/390/1440px; cache acceptance with real browser HTTP cache and no interception. Fixtures never enter dist. No actual Telegram request or synthetic remote booking was used.
 
@@ -70,4 +70,4 @@ Isolated cache fixture: cold 1047 ms / 354,606 response bytes; warm 658 ms / 16,
 - Smazzi: 17056 e 7067, 30 osservazioni, tocca le colonne, ricarica. Il prezzo attuale resta visibile.
 - Istanzie > The Deadmines > Quest da preparare: sette passaggi; nessuno stato personale dichiarato.
 
-Remote deployment status and draft PR are recorded in the handoff after verification. Production Worker/configuration, Pages workflow/schedule, credentials, accounts and Telegram are untouched.
+Migrations 0007 and 0008 have been applied only to the verified isolated test D1. Remote deployment status and draft PR are recorded in the handoff after verification. Production Worker/configuration, Pages workflow/schedule, credentials, accounts and Telegram are untouched.

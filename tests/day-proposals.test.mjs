@@ -40,3 +40,14 @@ test('suggested time does not expire; close/reopen same ID; midnight rejects joi
  assert.equal(Telegram.status(p,new Date('2026-12-05T23:00:00Z')),'expired');
  }finally{s.env.DB.close()}
 });
+
+test('legacy live groups and closed groups count toward daily cap; links stay active after suggested time',async()=>{
+ const s=await setup();try{
+ assert.equal((await s.call('/propose',{slot:'2026-12-05/23:00',dungeon_id:'d'},s.a.credential)).status,200);
+ const a=await s.call('/propose',{date:'2026-12-05',dungeon_id:'d'},s.a.credential);const group=a.groups.find(g=>g.departure_day);
+ assert.equal((await s.call('/enrollment',{proposal_id:group.proposal_id,closed:true,revision:1},s.a.credential)).status,200);
+ assert.equal((await s.call('/propose',{date:'2026-12-05',dungeon_id:'d'},s.b.credential)).status,200);
+ assert.equal((await s.call('/propose',{date:'2026-12-05',dungeon_id:'d'},s.b.credential)).status,409);
+ assert.equal((await s.call('/proposals/'+group.proposal_id,null,s.b.credential)).status,'active');
+ }finally{s.env.DB.close()}
+});
