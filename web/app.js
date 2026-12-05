@@ -1303,6 +1303,58 @@ async function pumpAuctionIcons() {
   }
   auctionIcons.running = false;
 }
+async function loadAuctionHistory(item, target) {
+  if (target.dataset.loading === "true" || !shared.me) return;
+  const generation = accountGeneration;
+  target.dataset.loading = "true";
+  target.replaceChildren(node("p", "muted", "Caricamento storico; il prezzo corrente resta disponibile."));
+  try {
+    const data = await auctionApi("/auction/history/" + item.id);
+    if (generation !== accountGeneration || !shared.me || !target.isConnected) return;
+    target.replaceChildren(node("h4", null, "Ultime rilevazioni: acquisto minimo per unità"));
+    target.append(
+      node(
+        "p",
+        "muted",
+        `${data.points.length}/30 osservazioni · ${data.source} · ${data.resolution === "hour" ? "rilevazioni orarie" : "osservazioni locali"}${data.stale ? " · Ultimo storico noto; fonte non disponibile" : ""}`,
+      ),
+    );
+    if (!data.points.length) {
+      target.append(node("p", "muted", "Storico non ancora disponibile. Nessuna osservazione inventata."));
+      return;
+    }
+    const values = data.points.filter((p) => numeric(p.copper)),
+      max = Math.max(1, ...values.map((p) => p.copper));
+    const chart = node("div", "history-chart"),
+      label = node("p", "history-selection");
+    label.setAttribute("role", "status");
+    for (const p of data.points) {
+      const description = `${auctionSnapshot(p.observed_at)}: ${p.quantity === 0 ? "Nessuna inserzione" : numeric(p.copper) ? formatCopper(p.copper) : "Prezzo sconosciuto"}`;
+      const point = action(description, () => {
+        label.textContent = description;
+      });
+      point.className = "history-point";
+      point.title = description;
+      point.setAttribute("aria-label", description);
+      point.style.setProperty("--height", numeric(p.copper) ? 8 + Math.round((p.copper / max) * 76) + "px" : "4px");
+      point.textContent = "";
+      if (!numeric(p.copper)) point.classList.add("history-gap");
+      chart.append(point);
+    }
+    target.append(
+      chart,
+      label,
+      node("small", "muted", "Tocca una colonna per prezzo e orario esatti. Le lacune non sono interpolate."),
+    );
+  } catch (_) {
+    if (generation === accountGeneration && shared.me && target.isConnected)
+      target.replaceChildren(
+        node("p", "availability", "Storico temporaneamente non disponibile. Il prezzo corrente resta valido."),
+      );
+  } finally {
+    target.dataset.loading = "false";
+  }
+}
 function renderAuction() {
   const allowed = ACCOUNT_MODE && shared.me;
   $("#auction-search").disabled = !allowed;
@@ -1403,6 +1455,12 @@ function renderAuction() {
       button.disabled = auction.pending.has(item.id);
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
+      if (target.id === "auction-results") {
+        const history = node("section", "auction-history"),
+          open = action("Storico prezzi", () => loadAuctionHistory(item, history));
+        body.append(open, history);
+        if (items.length === 1) queueMicrotask(() => loadAuctionHistory(item, history));
+      }
       card.append(icon, body, button);
       target.append(card);
     }

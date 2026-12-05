@@ -83,3 +83,5 @@ html{scroll-padding-top:calc(var(--header-height,100px) + 12px)}.site-header{pos
 :root[data-theme=dark] .craftable-row[data-quality=WOW_TOKEN]{--quality-color:#63ddff}
 
 .calendar-day {border-bottom:1px solid var(--line);padding:1rem 0;display:grid;gap:.75rem;min-width:0}.calendar-day>.group-card{margin:0}.character-render{display:block;width:min(100%,360px);height:260px;object-fit:contain;margin:auto}
+
+.auction-history{margin-top:.75rem;min-width:0}.history-chart{display:flex;align-items:end;gap:3px;height:110px;overflow-x:auto;padding:8px 0}.history-point{flex:1;min-width:10px;height:var(--height);background:var(--accent);border:1px solid currentColor;border-radius:3px;padding:0;cursor:pointer}.history-gap{background:transparent;border-style:dashed}.history-point:focus-visible{outline:2px solid currentColor;outline-offset:2px}.history-selection{min-height:2em}
