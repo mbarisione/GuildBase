@@ -1038,7 +1038,153 @@ function renderCraftables(data) {
   }
   target.append(list);
 }
+function renderGrowth() {
+  const target = $("#growth-content");
+  target.replaceChildren();
+  if (!state.data) return;
+  const members = state.data.members.filter((m) =>
+    (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
+  );
+  const main = personalMain(state.data, state.selection),
+    member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
+  const form = node("form", "shared-form"),
+    who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
+  if (member) who.value = String(member.id);
+  field(form, "Professione", selectOptions([["164", "Blacksmithing"]]));
+  const start = node("input"),
+    end = node("input");
+  start.type = end.type = "number";
+  start.min = "95";
+  start.max = "154";
+  end.min = "96";
+  end.max = "155";
+  start.required = end.required = true;
+  function defaults() {
+    const m = members.find((m) => String(m.id) === who.value),
+      p = m?.primary_professions?.find((p) => p.id === 164 || professionName(p) === "Blacksmithing");
+    start.value = numeric(p?.current) ? p.current : "";
+    end.value =
+      numeric(p?.current) && p.current >= 95 && p.current < 155
+        ? Math.min(155, Math.ceil((p.current + 1) / 10) * 10)
+        : 140;
+  }
+  who.addEventListener("change", defaults);
+  defaults();
+  field(form, "Punteggio iniziale", start);
+  field(form, "Obiettivo", end);
+  const button = node("button", "button primary", "Calcola percorso");
+  button.type = "submit";
+  form.append(button);
+  target.append(form);
+  target.append(
+    node(
+      "p",
+      "muted",
+      "Copertura verificata: Blacksmithing 95–155, due ricette. Guadagni dopo il giallo: stima probabilistica lineare, non garanzia Blizzard. Materiali richiesti non equivalgono a inventario disponibile.",
+    ),
+  );
+  const output = node("div");
+  output.setAttribute("aria-live", "polite");
+  target.append(output);
+  const source = node("a", null, "Dati e soglie Forever: BootyBayBroker");
+  source.href = MagazGrowth.source;
+  source.target = "_blank";
+  source.rel = "noopener";
+  target.append(source);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const generation = accountGeneration,
+      m = members.find((m) => String(m.id) === who.value),
+      from = Number(start.value),
+      to = Number(end.value);
+    let routes = MagazGrowth.recipes.map((r) => MagazGrowth.route(r, from, to, m)).filter(Boolean);
+    output.replaceChildren();
+    if (!routes.length) {
+      output.append(
+        empty("Intervallo non coperto dai dati verificati. Prova un obiettivo entro 155 partendo da almeno 95."),
+      );
+      return;
+    }
+    const ids = [...new Set(routes.flatMap((r) => r.materials.map((m) => m.id)))];
+    button.disabled = true;
+    let quotes = [];
+    try {
+      if (shared.me) quotes = (await auctionApi("/auction/quotes?ids=" + ids.join(","))).items;
+    } catch (_) {
+    } finally {
+      button.disabled = false;
+    }
+    if (generation !== accountGeneration || !target.isConnected) return;
+    routes = routes.map((r) => MagazGrowth.route(r.recipe, from, to, m, quotes));
+    routes.sort((a, b) => (a.total_copper ?? Infinity) - (b.total_copper ?? Infinity) || a.recipe.id - b.recipe.id);
+    for (const [index, r] of routes.entries()) {
+      const section = node("section", "detail-section");
+      section.append(
+        node(
+          "h3",
+          null,
+          `${index === 0 && r.total_copper !== null ? "Percorso confrontabile: " : "Alternativa: "}${r.recipe.name}`,
+        ),
+        node(
+          "p",
+          null,
+          `${from}–${to}: ${r.guaranteed ? "Guadagni garantiti" : "Stima"} · ${r.crafts} creazioni · ${r.output} oggetti prodotti`,
+        ),
+        node(
+          "p",
+          null,
+          r.known
+            ? "Ricetta conosciuta. Costo apprendimento: 0."
+            : "Da acquisire: costo e requisito di apprendimento non verificati; esclusa dal confronto completo.",
+        ),
+      );
+      const list = node("ul");
+      for (const material of r.materials)
+        list.append(
+          node(
+            "li",
+            null,
+            `${material.name}: ${material.quantity} per creazione × ${r.crafts} = ${material.total_quantity} · ${material.copper === null ? "Prezzo sconosciuto" : formatCopper(material.copper)}${material.observed_at ? " · " + auctionSnapshot(material.observed_at) : ""}${material.stale ? " · Ultimo prezzo noto" : ""}`,
+          ),
+        );
+      section.append(
+        node("h4", null, "Lista della spesa consolidata"),
+        list,
+        node(
+          "p",
+          null,
+          `Totale stimato materiali e apprendimento: ${r.total_copper === null ? "Sconosciuto (prezzi o prerequisiti incompleti)" : formatCopper(r.total_copper)}`,
+        ),
+        node(
+          "p",
+          "muted",
+          r.prerequisite
+            ? "Massimo professione osservato sufficiente; nessun nuovo rango necessario."
+            : "Verifica il rango professione e l'apprendimento prima di procedere.",
+        ),
+      );
+      const npc = MagazGuides.npcs[String(r.recipe.trainer_id)];
+      if (npc) {
+        const a = node("a", null, `${npc.name} · ${npc.zone} · trainer`);
+        a.href = npc.source;
+        a.target = "_blank";
+        a.rel = "noopener";
+        section.append(a);
+      }
+      if (!shared.me)
+        section.append(
+          node(
+            "p",
+            "muted",
+            "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance. Nessun prezzo mancante è considerato zero.",
+          ),
+        );
+      output.append(section);
+    }
+  });
+}
 function renderProfessions() {
+  if (state.professionPage === "growth") renderGrowth();
   const target = $("#profession-list");
   target.replaceChildren();
   const data = guildDisplayData();
@@ -2954,11 +3100,14 @@ function route() {
     known = ["home", "characters", "news", "guild", "professions", "dungeons", "calendar", "auction", "account"];
   const view = known.includes(requested) ? requested : "home";
   state.route = view;
-  state.professionPage = view === "professions" && hashParts[1] === "craftables" ? "craftables" : "rankings";
+  state.professionPage =
+    view === "professions" && ["craftables", "growth"].includes(hashParts[1]) ? hashParts[1] : "rankings";
   for (const id of known) $("#view-" + id).hidden = id !== view;
   if (view === "professions") {
     const craftables = state.professionPage === "craftables";
-    $("#profession-rankings-page").hidden = craftables;
+    $("#profession-rankings-page").hidden = state.professionPage !== "rankings";
+    $("#growth-page").hidden = state.professionPage !== "growth";
+    if (state.professionPage === "growth") renderGrowth();
     $("#craftables-page").hidden = !craftables;
     for (const link of document.querySelectorAll("[data-profession-page]"))
       if (link.dataset.professionPage === state.professionPage) link.setAttribute("aria-current", "page");

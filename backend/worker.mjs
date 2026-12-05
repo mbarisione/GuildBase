@@ -273,6 +273,8 @@ export async function handle(request, env, now = new Date()) {
           "/",
           "/index.html",
           "/app.js",
+          "/growth.js",
+          "/guides.js",
           "/styles.css",
           "/favicon.svg",
           "/service.json",
