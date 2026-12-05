@@ -489,6 +489,23 @@ function characterCard(member, label = "", featured = false, controls = true, co
   }
   return card;
 }
+function featuredEquipment(items) {
+  const known = items
+    .filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0)
+    .sort(
+      (a, b) =>
+        a.item_level - b.item_level ||
+        String(a.slot).localeCompare(String(b.slot)) ||
+        (a.item_id || 0) - (b.item_id || 0),
+    );
+  if (!known.length) return [];
+  if (known[0].item_level === known.at(-1).item_level)
+    return [[known.length === 1 ? "Unico item level verificato" : "Item level verificato identico", known]];
+  return [
+    ["Item level pi\u00f9 alto", known.filter((i) => i.item_level === known.at(-1).item_level)],
+    ["Item level pi\u00f9 basso", known.filter((i) => i.item_level === known[0].item_level)],
+  ];
+}
 function characterDetails(member) {
   const content = node("div", "character-details");
   const notice = availability(member);
@@ -522,51 +539,93 @@ function characterDetails(member) {
   }
   const gear = node("section", "detail-section");
   gear.append(node("h3", null, "Equipaggiamento"));
-  if (member.equipment?.length) {
+  if (
+    member.character_render?.verified === true &&
+    member.character_render?.url &&
+    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\//.test(member.character_render.url)
+  ) {
+    const image = node("img", "character-render");
+    image.src = member.character_render.url;
+    image.alt = member.name;
+    image.loading = "lazy";
+    image.onerror = () => image.remove();
+    gear.append(image);
+  }
+  const featured = featuredEquipment(member.equipment || []);
+  if (!featured.length)
+    gear.append(node("p", "muted", "Item level individuali non disponibili. Nessuna classifica deducibile."));
+  for (const [label, items] of featured) {
+    gear.append(node("h4", null, label));
     const list = node("ul", "equipment-list");
-    const slots = {
-      HEAD: "Head",
-      NECK: "Neck",
-      SHOULDER: "Shoulder",
-      CHEST: "Chest",
-      BACK: "Back",
-      WRIST: "Wrist",
-      HANDS: "Hands",
-      WAIST: "Waist",
-      LEGS: "Legs",
-      FEET: "Feet",
-      MAIN_HAND: "Main Hand",
-      OFF_HAND: "Off Hand",
-      RANGED: "Ranged",
-      SHIRT: "Shirt",
-      TABARD: "Tabard",
-      FINGER_1: "Finger 1",
-      FINGER_2: "Finger 2",
-      TRINKET_1: "Trinket 1",
-      TRINKET_2: "Trinket 2",
-    };
-    for (const item of member.equipment) {
+    for (const item of items) {
       const row = node("li"),
-        body = node("div");
+        body = node("div"),
+        wrap = node("span", "craftable-tooltip-wrap");
+      const name = node("button", "craftable-name", item.name || "Nome non disponibile"),
+        tip = node("span", "craftable-tooltip");
+      name.type = "button";
+      name.setAttribute("aria-expanded", "false");
+      tip.id = `equipped-tooltip-${member.id}-${item.slot}`;
+      name.setAttribute("aria-describedby", tip.id);
+      name.setAttribute("aria-controls", tip.id);
+      tip.hidden = true;
+      tip.setAttribute("role", "tooltip");
+      const definition = state.data.craftables?.find((c) => c.crafted_item?.id === item.item_id)?.crafted_item || {};
+      const merged = {
+        ...definition,
+        ...Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null && v !== undefined)),
+      };
+      tip.append(node("strong", null, item.name || "Oggetto"));
+      const stats = node("dl", "craftable-tooltip-stats"),
+        status = node("small", "muted");
+      renderCraftableTooltipStats({}, merged, stats, status, null, tip);
+      tip.append(stats, status);
+      if (merged.damage)
+        tip.append(node("p", null, typeof merged.damage === "string" ? merged.damage : JSON.stringify(merged.damage)));
+      for (const effect of merged.effects || [])
+        if (typeof effect === "string" || effect?.description)
+          tip.append(node("p", null, effect.description || effect));
+      name.addEventListener("click", () => {
+        const pinned = name.dataset.pinned === "true";
+        dismissCraftableTooltips();
+        if (!pinned) {
+          name.dataset.pinned = "true";
+          showCraftableTooltip(name);
+        }
+      });
+      name.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") showCraftableTooltip(name);
+      });
+      name.addEventListener("focus", () => {
+        if (inputModality === "keyboard") showCraftableTooltip(name);
+      });
+      name.addEventListener("pointerleave", () => {
+        if (name.dataset.pinned !== "true" && document.activeElement !== name) dismissCraftableTooltips();
+      });
+      name.addEventListener("blur", () => {
+        if (name.dataset.pinned !== "true") dismissCraftableTooltips();
+      });
+      wrap.append(name, tip);
       body.append(
-        node("small", null, slots[item.slot] || item.slot),
-        node("strong", null, item.name && !/^Item #/.test(item.name) ? item.name : "Nome oggetto non disponibile"),
+        node("small", null, item.slot || "Slot non disponibile"),
+        wrap,
+        node("small", null, `Livello oggetto ${item.item_level}`),
       );
-      if (numeric(item.item_level)) body.append(node("small", null, `Livello oggetto ${item.item_level}`));
       row.append(equipmentIcon(item), body);
       list.append(row);
     }
     gear.append(list);
-  } else
-    gear.append(
-      node(
-        "p",
-        "muted",
-        Array.isArray(member.equipment) && member.freshness?.equipment
-          ? "Nessun oggetto equipaggiato rilevato."
-          : "Equipaggiamento non disponibile dalla fonte.",
-      ),
-    );
+  }
+  if (
+    member.armory?.verified === true &&
+    /^https:\/\/(?:worldofwarcraft\.blizzard\.com|worldofwarcraft\.com)\/.*forever/.test(member.armory.url || "")
+  ) {
+    const a = node("a", "button", "Apri Armory");
+    a.href = member.armory.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    gear.append(a);
+  } else gear.append(node("p", "muted", "Armory Forever EU: collegamento esatto non verificato."));
   gear.append(node("small", "freshness", freshLabel(member.freshness?.equipment)));
   content.append(gear);
   const progress = node("section", "detail-section");
@@ -982,7 +1041,166 @@ function renderCraftables(data) {
   }
   target.append(list);
 }
+function renderGrowth() {
+  const target = $("#growth-content");
+  target.replaceChildren();
+  if (!state.data) return;
+  const members = state.data.members.filter((m) =>
+    (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
+  );
+  const main = personalMain(state.data, state.selection),
+    member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
+  const form = node("form", "shared-form"),
+    who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
+  if (member) who.value = String(member.id);
+  field(form, "Professione", selectOptions([["164", "Blacksmithing"]]));
+  const start = node("input"),
+    end = node("input");
+  start.type = end.type = "number";
+  start.min = "95";
+  start.max = "154";
+  end.min = "96";
+  end.max = "155";
+  start.required = end.required = true;
+  function defaults() {
+    const m = members.find((m) => String(m.id) === who.value),
+      p = m?.primary_professions?.find((p) => p.id === 164 || professionName(p) === "Blacksmithing");
+    start.value = numeric(p?.current) ? p.current : "";
+    end.value =
+      numeric(p?.current) && p.current >= 95 && p.current < 155
+        ? Math.min(155, Math.ceil((p.current + 1) / 10) * 10)
+        : 140;
+  }
+  who.addEventListener("change", defaults);
+  defaults();
+  field(form, "Punteggio iniziale", start);
+  field(form, "Obiettivo", end);
+  const button = node("button", "button primary", "Calcola percorso");
+  button.type = "submit";
+  form.append(button);
+  target.append(form);
+  target.append(
+    node(
+      "p",
+      "muted",
+      "Copertura verificata: Blacksmithing 95–155, due ricette. Guadagni dopo il giallo: stima probabilistica lineare, non garanzia Blizzard. Materiali richiesti non equivalgono a inventario disponibile.",
+    ),
+  );
+  const output = node("div");
+  output.setAttribute("aria-live", "polite");
+  target.append(output);
+  const source = node("a", null, "Dati e soglie Forever: BootyBayBroker");
+  source.href = MagazGrowth.source;
+  source.target = "_blank";
+  source.rel = "noopener";
+  target.append(source);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const generation = accountGeneration,
+      observed = members.find((m) => String(m.id) === who.value),
+      m = observed
+        ? {
+            ...observed,
+            primary_professions: observed.primary_professions.map((p) => ({
+              ...p,
+              recipes: (state.data.craftables || [])
+                .filter(
+                  (r) => r.profession_id === p.id && r.crafters?.some((c) => String(c.id) === String(observed.id)),
+                )
+                .map((r) => ({ id: r.recipe_id })),
+            })),
+          }
+        : null,
+      from = Number(start.value),
+      to = Number(end.value);
+    let routes = MagazGrowth.recipes.map((r) => MagazGrowth.route(r, from, to, m)).filter(Boolean);
+    output.replaceChildren();
+    if (!routes.length) {
+      output.append(
+        empty("Intervallo non coperto dai dati verificati. Prova un obiettivo entro 155 partendo da almeno 95."),
+      );
+      return;
+    }
+    const ids = [...new Set(routes.flatMap((r) => r.materials.map((m) => m.id)))];
+    button.disabled = true;
+    let quotes = [];
+    try {
+      if (shared.me) quotes = (await auctionApi("/auction/quotes?ids=" + ids.join(","))).items;
+    } catch (_) {
+    } finally {
+      button.disabled = false;
+    }
+    if (generation !== accountGeneration || !target.isConnected) return;
+    routes = routes.map((r) => MagazGrowth.route(r.recipe, from, to, m, quotes));
+    routes.sort((a, b) => (a.total_copper ?? Infinity) - (b.total_copper ?? Infinity) || a.recipe.id - b.recipe.id);
+    for (const [index, r] of routes.entries()) {
+      const section = node("section", "detail-section");
+      section.append(
+        node(
+          "h3",
+          null,
+          `${index === 0 && r.total_copper !== null ? "Percorso confrontabile: " : "Alternativa: "}${r.recipe.name}`,
+        ),
+        node(
+          "p",
+          null,
+          `${from}–${to}: ${r.guaranteed ? "Guadagni garantiti" : "Stima"} · ${r.crafts} creazioni · ${r.output} oggetti prodotti`,
+        ),
+        node(
+          "p",
+          null,
+          r.known
+            ? "Ricetta conosciuta. Costo apprendimento: 0."
+            : "Da acquisire: costo e requisito di apprendimento non verificati; esclusa dal confronto completo.",
+        ),
+      );
+      const list = node("ul");
+      for (const material of r.materials)
+        list.append(
+          node(
+            "li",
+            null,
+            `${material.name}: ${material.quantity} per creazione × ${r.crafts} = ${material.total_quantity} · ${material.copper === null ? "Prezzo sconosciuto" : formatCopper(material.copper)}${material.observed_at ? " · " + auctionSnapshot(material.observed_at) : ""}${material.stale ? " · Ultimo prezzo noto" : ""}`,
+          ),
+        );
+      section.append(
+        node("h4", null, "Lista della spesa consolidata"),
+        list,
+        node(
+          "p",
+          null,
+          `Totale stimato materiali e apprendimento: ${r.total_copper === null ? "Sconosciuto (prezzi o prerequisiti incompleti)" : formatCopper(r.total_copper)}`,
+        ),
+        node(
+          "p",
+          "muted",
+          r.prerequisite
+            ? "Massimo professione osservato sufficiente; nessun nuovo rango necessario."
+            : "Verifica il rango professione e l'apprendimento prima di procedere.",
+        ),
+      );
+      const npc = MagazGuides.npcs[String(r.recipe.trainer_id)];
+      if (npc) {
+        const a = node("a", null, `${npc.name} · ${npc.zone} · trainer`);
+        a.href = npc.source;
+        a.target = "_blank";
+        a.rel = "noopener";
+        section.append(a);
+      }
+      if (!shared.me)
+        section.append(
+          node(
+            "p",
+            "muted",
+            "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance. Nessun prezzo mancante è considerato zero.",
+          ),
+        );
+      output.append(section);
+    }
+  });
+}
 function renderProfessions() {
+  if (state.professionPage === "growth") renderGrowth();
   const target = $("#profession-list");
   target.replaceChildren();
   const data = guildDisplayData();
@@ -1247,6 +1465,58 @@ async function pumpAuctionIcons() {
   }
   auctionIcons.running = false;
 }
+async function loadAuctionHistory(item, target) {
+  if (target.dataset.loading === "true" || !shared.me) return;
+  const generation = accountGeneration;
+  target.dataset.loading = "true";
+  target.replaceChildren(node("p", "muted", "Caricamento storico; il prezzo corrente resta disponibile."));
+  try {
+    const data = await auctionApi("/auction/history/" + item.id);
+    if (generation !== accountGeneration || !shared.me || !target.isConnected) return;
+    target.replaceChildren(node("h4", null, "Ultime rilevazioni: acquisto minimo per unità"));
+    target.append(
+      node(
+        "p",
+        "muted",
+        `${data.points.length}/30 osservazioni · ${data.source} · ${data.resolution === "hour" ? "rilevazioni orarie" : "osservazioni locali"}${data.stale ? " · Ultimo storico noto; fonte non disponibile" : ""}`,
+      ),
+    );
+    if (!data.points.length) {
+      target.append(node("p", "muted", "Storico non ancora disponibile. Nessuna osservazione inventata."));
+      return;
+    }
+    const values = data.points.filter((p) => numeric(p.copper)),
+      max = Math.max(1, ...values.map((p) => p.copper));
+    const chart = node("div", "history-chart"),
+      label = node("p", "history-selection");
+    label.setAttribute("role", "status");
+    for (const p of data.points) {
+      const description = `${auctionSnapshot(p.observed_at)}: ${p.quantity === 0 ? "Nessuna inserzione" : numeric(p.copper) ? formatCopper(p.copper) : "Prezzo sconosciuto"}`;
+      const point = action(description, () => {
+        label.textContent = description;
+      });
+      point.className = "history-point";
+      point.title = description;
+      point.setAttribute("aria-label", description);
+      point.style.setProperty("--height", numeric(p.copper) ? 8 + Math.round((p.copper / max) * 76) + "px" : "4px");
+      point.textContent = "";
+      if (!numeric(p.copper)) point.classList.add("history-gap");
+      chart.append(point);
+    }
+    target.append(
+      chart,
+      label,
+      node("small", "muted", "Tocca una colonna per prezzo e orario esatti. Le lacune non sono interpolate."),
+    );
+  } catch (_) {
+    if (generation === accountGeneration && shared.me && target.isConnected)
+      target.replaceChildren(
+        node("p", "availability", "Storico temporaneamente non disponibile. Il prezzo corrente resta valido."),
+      );
+  } finally {
+    target.dataset.loading = "false";
+  }
+}
 function renderAuction() {
   const allowed = ACCOUNT_MODE && shared.me;
   $("#auction-search").disabled = !allowed;
@@ -1347,6 +1617,12 @@ function renderAuction() {
       button.disabled = auction.pending.has(item.id);
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
+      if (target.id === "auction-results") {
+        const history = node("section", "auction-history"),
+          open = action("Storico prezzi", () => loadAuctionHistory(item, history));
+        body.append(open, history);
+        if (items.length === 1) queueMicrotask(() => loadAuctionHistory(item, history));
+      }
       card.append(icon, body, button);
       target.append(card);
     }
@@ -1686,6 +1962,8 @@ function expireAccountSession(force = false) {
   renderCalendar();
   renderDungeons();
   renderAuction();
+  $("#growth-content").replaceChildren();
+  if (state.route === "professions" && state.professionPage === "growth") renderGrowth();
   $("#account-message").textContent = sessionChangedError().message;
 }
 async function api(path, body, credential = shared.credential, signal) {
@@ -2069,9 +2347,59 @@ function renderDungeons() {
     sources.append(p);
   }
 }
+function questGuide(d) {
+  const section = node("section", "detail-section quest-guide");
+  section.append(node("h3", null, "Quest da preparare"));
+  const quests = MagazGuides.dungeons[d.id];
+  section.append(
+    node(
+      "p",
+      "muted",
+      "Guida statica: diario attivo e completamenti non verificati tramite API Forever. Nessuno stato personale dedotto.",
+    ),
+  );
+  if (!quests?.length) {
+    section.append(
+      node(
+        "p",
+        "muted",
+        "Guida per questa istanza non ancora verificata. Copertura attuale: catena Alliance di The Deadmines.",
+      ),
+    );
+    return section;
+  }
+  const list = node("ol");
+  for (const q of quests) {
+    const npc = MagazGuides.npcs[String(q.start_npc)],
+      row = node("li"),
+      source = node("a", null, `${q.name} #${q.id}`);
+    source.href = q.source;
+    source.target = "_blank";
+    source.rel = "noopener";
+    row.append(
+      source,
+      node(
+        "p",
+        null,
+        `${npc.name} · ${npc.zone} · ${q.faction} · livello minimo ${q.minimum_level}${q.prerequisite ? " · prima completa #" + q.prerequisite : ""}`,
+      ),
+    );
+    list.append(row);
+  }
+  section.append(
+    list,
+    node(
+      "p",
+      "muted",
+      "Ordine e identificatori da record Forever; restrizioni specifiche Skyborne non confermate. Verifica l'offerta del quest giver in gioco.",
+    ),
+  );
+  return section;
+}
 function dungeonDetails(d) {
   const content = node("div"),
     completions = shared.snapshot?.manual_completions || [];
+  content.append(questGuide(d));
   content.append(
     node(
       "p",
@@ -2522,7 +2850,12 @@ function renderProposalTarget() {
   else if (proposalTarget.error) box.append(node("p", "availability", proposalTarget.error));
   else if (proposalTarget.data) {
     const data = proposalTarget.data;
-    if (data.status === "active" && Date.parse(data.proposal.starts_at) + 3600000 > sharedNow().getTime())
+    if (
+      data.status === "active" &&
+      (data.proposal.expires_at
+        ? Date.parse(data.proposal.expires_at)
+        : Date.parse(data.proposal.starts_at) + 3600000) > sharedNow().getTime()
+    )
       box.append(groupCard(data.proposal, data.proposal));
     else
       box.append(
@@ -2552,6 +2885,40 @@ function renderCalendar() {
       node("p", "availability", "Mostriamo l’ultima agenda ricevuta. Aggiorna prima di confermare la disponibilità."),
     );
   const now = sharedNow().getTime();
+  if (shared.snapshot.days) {
+    for (const day of shared.snapshot.days) {
+      const section = node("section", "calendar-day");
+      section.append(
+        node(
+          "h2",
+          null,
+          new Intl.DateTimeFormat("it-IT", {
+            timeZone: "Europe/Rome",
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          }).format(new Date(day.starts_at)),
+        ),
+      );
+      const groups = shared.snapshot.groups.filter(
+        (g) =>
+          !g.cancelled &&
+          (g.departure_day || g.slot.slice(0, 10)) === day.date &&
+          Date.parse(g.expires_at || new Date(Date.parse(g.starts_at) + 3600000).toISOString()) > now,
+      );
+      for (const group of groups) section.append(groupCard(group, group));
+      section.append(node("p", "muted", `${groups.length}/3 proposte attive`));
+      if (groups.length < 3) section.append(action("Proponi dungeon", () => groupDialog(day, null), true));
+      list.append(section);
+    }
+    for (const g of shared.snapshot.groups.filter(
+      (g) =>
+        g.cancelled || Date.parse(g.expires_at || new Date(Date.parse(g.starts_at) + 3600000).toISOString()) <= now,
+    ))
+      past.append(groupCard(g, g, true));
+    if (!past.children.length) past.append(empty("Nessun gruppo passato conservato."));
+    return;
+  }
   for (const slot of visibleCalendarSlots(shared.snapshot.slots, new Date(now))) {
     const group = shared.snapshot.groups.find((g) => g.slot === slot.slot && !g.cancelled);
     list.append(groupCard(slot, group));
@@ -2563,9 +2930,22 @@ function renderCalendar() {
 function groupCard(slot, group, readonly = false) {
   const card = node("article", "group-card");
   card.dataset.slot = slot.slot;
-  card.append(node("h2", null, formatDate(slot.starts_at)));
+  card.append(node("h2", null, group?.departure_day ? group.departure_day : formatDate(slot.starts_at)));
+  if (group?.departure_day)
+    card.append(
+      node("p", "muted", group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"),
+    );
+  if (group?.enrollment_closed) card.append(node("p", "availability", "Iscrizioni chiuse dal proponente"));
   if (group) {
     card.append(node("h3", null, dungeonById(group.dungeon_id)?.name || group.dungeon_id));
+    const dungeon = dungeonById(group.dungeon_id);
+    if (dungeon)
+      card.append(
+        action("Quest da preparare", () => {
+          const box = sharedDialog("Quest da preparare");
+          box.append(questGuide(dungeon));
+        }),
+      );
     if (group.cancelled) card.append(node("p", "availability", "Proposta annullata"));
     const people = node("ul", "party-list");
     for (const role of ["tank", "healer", "dps"]) {
@@ -2600,7 +2980,9 @@ function groupDialog(slot, group) {
     connectDialog();
     return;
   }
-  const content = sharedDialog(`${group ? "Gestisci gruppo" : "Proponi un gruppo"} · ${formatDate(slot.starts_at)}`),
+  const content = sharedDialog(
+      `${group ? "Gestisci gruppo" : "Proponi un gruppo"} · ${slot.date || group?.departure_day ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long" }).format(new Date(slot.starts_at)) : formatDate(slot.starts_at)}`,
+    ),
     members = ownSelected();
   const booked = group?.participants.find((p) => p.participant_id === shared.me.id),
     bookedMember = state.data.members.find((m) => String(m.id) === booked?.character_id);
@@ -2611,6 +2993,18 @@ function groupDialog(slot, group) {
     creator = group?.creator_id === shared.me.id;
   const form = node("form", "shared-form");
   let dungeon;
+  let suggested;
+  if (slot.date || group?.departure_day) {
+    if (!group || creator) {
+      const input = node("input");
+      input.type = "time";
+      input.value = group?.suggested_time || "";
+      suggested = field(form, "Orario indicativo (facoltativo)", input);
+    } else
+      form.append(
+        node("p", "muted", group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"),
+      );
+  }
   if (!group || creator) {
     dungeon = field(
       form,
@@ -2647,7 +3041,7 @@ function groupDialog(slot, group) {
     ]),
   );
   if (mine) role.value = mine.role;
-  if (!group || members.length) {
+  if (!group || (members.length && !group.enrollment_closed)) {
     const button = node(
       "button",
       "button primary",
@@ -2664,7 +3058,11 @@ function groupDialog(slot, group) {
       mutateShared(
         group ? "/reserve" : "/propose",
         {
-          slot: slot.slot,
+          ...(group?.proposal_id
+            ? { proposal_id: group.proposal_id }
+            : slot.date
+              ? { date: slot.date, suggested_time: suggested?.value || null }
+              : { slot: slot.slot }),
           ...(!group ? { dungeon_id: dungeon.value } : { revision: group.revision }),
           ...(character.value ? { character_id: character.value, role: role.value } : {}),
         },
@@ -2673,6 +3071,16 @@ function groupDialog(slot, group) {
     });
   }
   content.append(form);
+  if (creator && group.departure_day) {
+    const base = { proposal_id: group.proposal_id, revision: group.revision };
+    const enrollment = action(group.enrollment_closed ? "Riapri iscrizioni" : "Chiudi iscrizioni", () =>
+      mutateShared("/enrollment", { ...base, closed: !group.enrollment_closed }, enrollment),
+    );
+    const time = action("Salva orario indicativo", () =>
+      mutateShared("/suggested-time", { ...base, suggested_time: suggested.value || null }, time),
+    );
+    content.append(enrollment, time);
+  }
   if (creator) {
     content.append(
       node("p", "availability", "Cambiare dungeon richiede la riconferma di tutti i posti già prenotati."),
@@ -2775,11 +3183,14 @@ function route() {
     known = ["home", "characters", "news", "guild", "professions", "dungeons", "calendar", "auction", "account"];
   const view = known.includes(requested) ? requested : "home";
   state.route = view;
-  state.professionPage = view === "professions" && hashParts[1] === "craftables" ? "craftables" : "rankings";
+  state.professionPage =
+    view === "professions" && ["craftables", "growth"].includes(hashParts[1]) ? hashParts[1] : "rankings";
   for (const id of known) $("#view-" + id).hidden = id !== view;
   if (view === "professions") {
     const craftables = state.professionPage === "craftables";
-    $("#profession-rankings-page").hidden = craftables;
+    $("#profession-rankings-page").hidden = state.professionPage !== "rankings";
+    $("#growth-page").hidden = state.professionPage !== "growth";
+    if (state.professionPage === "growth") renderGrowth();
     $("#craftables-page").hidden = !craftables;
     for (const link of document.querySelectorAll("[data-profession-page]"))
       if (link.dataset.professionPage === state.professionPage) link.setAttribute("aria-current", "page");
@@ -3105,6 +3516,7 @@ if (typeof module !== "undefined")
     latestProfessionObservation,
     professionObservationStatus,
     reliableXP,
+    featuredEquipment,
     verifiedRange,
     completionState,
     fullCompletion,

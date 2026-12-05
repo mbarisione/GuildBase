@@ -1,4 +1,4 @@
-import { agendaSlots, bookingCutoff } from "./calendar.mjs";
+import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
 import { organizerPage } from "./organizer.mjs";
 import Accounts from "./account.mjs";
 import Auction from "./auction.mjs";
@@ -93,7 +93,7 @@ async function validateCharacter(env, id) {
 async function snapshot(env, now) {
   const groups = (
     await env.DB.prepare(
-      "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id FROM groups g LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at",
+      "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at",
     ).all()
   ).results;
   const reservations = (
@@ -120,6 +120,7 @@ async function snapshot(env, now) {
     timezone: "Europe/Rome",
     retention_days: 30,
     slots: agendaSlots(now),
+    days: agendaDays(now),
     groups: groups.map((g) => ({ ...g, participants: reservations.filter((r) => r.slot === g.slot) })),
     manual_completions: completions,
     completion_overrides: overrides,
@@ -202,11 +203,10 @@ async function applyCommand(env, actor, body, path, now, makeStatements) {
 function reservation({ guard, mutate }, actor, body, now) {
   if (!text(body.character_id) || !["tank", "healer", "dps"].includes(body.role) || !Number.isInteger(body.revision))
     fail(400, "Scegli personaggio, ruolo e revisione del gruppo.");
-  guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0 AND starts_at>? AND revision=?)", [
-    body.slot,
-    bookingCutoff(now),
-    body.revision,
-  ]);
+  guard(
+    "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)",
+    [body.slot, now.toISOString(), bookingCutoff(now), body.revision],
+  );
   guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
     actor.id,
     body.character_id,
@@ -273,6 +273,8 @@ export async function handle(request, env, now = new Date()) {
           "/",
           "/index.html",
           "/app.js",
+          "/growth.js",
+          "/guides.js",
           "/styles.css",
           "/favicon.svg",
           "/service.json",
@@ -452,24 +454,67 @@ export async function handle(request, env, now = new Date()) {
       return json({ ok: true }, 200, cors);
     }
     if (
-      !["/propose", "/reserve", "/leave", "/cancel", "/change-dungeon", "/completion", "/admin/correct"].includes(path)
+      ![
+        "/propose",
+        "/reserve",
+        "/leave",
+        "/cancel",
+        "/change-dungeon",
+        "/enrollment",
+        "/suggested-time",
+        "/completion",
+        "/admin/correct",
+      ].includes(path)
     )
       fail(404, "Operazione non trovata.");
     if (["/propose", "/change-dungeon", "/completion"].includes(path))
       await validateDungeon(env, body.dungeon_id, path !== "/completion");
     if (body.character_id) await validateCharacter(env, body.character_id);
+    // Resolve stable links before authorization guards; never accept an arbitrary alias.
+    if (body.proposal_id && path !== "/propose") {
+      const p = await Telegram.readProposal(env, body.proposal_id);
+      if (!p || !p.is_current) fail(409, "Proposta non disponibile.");
+      body.slot = p.slot;
+    }
+    if (path === "/propose" && body.date) {
+      if (!agendaDays(now).some((d) => d.date === body.date)) fail(400, "Scegli una delle sette date disponibili.");
+      if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+        fail(400, "Orario indicativo non valido.");
+      // Deterministic identity for retried commands, without disclosing account IDs.
+      const digest = await hash(actor.id + ":" + body.request_id);
+      body.slot = [
+        digest.slice(0, 8),
+        digest.slice(8, 12),
+        digest.slice(12, 16),
+        digest.slice(16, 20),
+        digest.slice(20, 32),
+      ].join("-");
+    }
     if (path !== "/completion" && !text(body.slot)) fail(400, "Orario non valido.");
     await applyCommand(env, actor, body, path, now, async (statements) => {
       const { guard, mutate } = statements;
       if (path === "/propose") {
-        const slot = agendaSlots(now).find((s) => s.slot === body.slot);
-        if (!slot || slot.starts_at <= now.toISOString())
+        const day = body.date ? agendaDays(now).find((d) => d.date === body.date) : null;
+        const slot = day || agendaSlots(now).find((s) => s.slot === body.slot);
+        if (!slot || (!day && slot.starts_at <= now.toISOString()))
           fail(400, "Scegli una partenza futura tra i 14 orari disponibili.");
         guard("NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)", [body.slot]);
+        const departureDay = day?.date || body.slot.slice(0, 10);
+        guard(
+          `(SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3`,
+          [departureDay, now.toISOString(), bookingCutoff(now)],
+        );
         mutate(
           `INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE $ONCE ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at`,
           [body.slot, slot.starts_at, body.dungeon_id, actor.id, now.toISOString()],
         );
+        if (day)
+          mutate("INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE $ONCE", [
+            body.slot,
+            day.date,
+            body.suggested_time || null,
+            day.expires_at,
+          ]);
         if (body.character_id) {
           guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
             actor.id,
@@ -510,10 +555,30 @@ export async function handle(request, env, now = new Date()) {
             [actor.id, body.character_id, body.dungeon_id],
           );
       } else {
-        guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND starts_at>? AND cancelled=0)", [
-          body.slot,
-          bookingCutoff(now),
-        ]);
+        guard(
+          "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))",
+          [body.slot, now.toISOString(), bookingCutoff(now)],
+        );
+        if (["/enrollment", "/suggested-time"].includes(path)) {
+          guard(
+            "EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)",
+            [body.slot, actor.id, body.revision],
+          );
+          if (path === "/enrollment") {
+            if (typeof body.closed !== "boolean") fail(400, "Stato iscrizioni non valido.");
+            mutate("UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND $ONCE", [
+              body.closed ? 1 : 0,
+              body.slot,
+            ]);
+          } else {
+            if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+              fail(400, "Orario indicativo non valido.");
+            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+              body.suggested_time || null,
+              body.slot,
+            ]);
+          }
+        }
         if (path === "/leave")
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
         if (path === "/admin/correct")

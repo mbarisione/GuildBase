@@ -20,7 +20,16 @@ function announcementApp(env) {
     throw problem("app_not_configured");
   }
 }
-const groupPaths = new Set(["/propose", "/reserve", "/leave", "/cancel", "/change-dungeon", "/admin/correct"]);
+const groupPaths = new Set([
+  "/propose",
+  "/reserve",
+  "/leave",
+  "/cancel",
+  "/change-dungeon",
+  "/enrollment",
+  "/suggested-time",
+  "/admin/correct",
+]);
 function configured(env) {
   return (
     env.TELEGRAM_ENABLED === "true" &&
@@ -34,7 +43,7 @@ function enqueue({ mutate }, env, actor, body, path, now) {
   if (path === "/propose")
     mutate("UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND $ONCE", [body.slot]);
   mutate(
-    `INSERT INTO proposal_instances SELECT ?,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND $ONCE`,
+    `INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND $ONCE`,
     [crypto.randomUUID(), now.toISOString(), now.toISOString(), body.slot],
   );
   mutate(
@@ -48,7 +57,7 @@ function enqueue({ mutate }, env, actor, body, path, now) {
 }
 async function readProposal(env, id) {
   const row = await env.DB.prepare(
-    `SELECT p.*,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p WHERE p.id=?`,
+    `SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?`,
   )
     .bind(id)
     .first();
@@ -61,7 +70,7 @@ function status(p, now = new Date()) {
     ? "expired"
     : p.cancelled || !p.is_current
       ? "cancelled"
-      : Date.parse(departureExpiry(p.starts_at)) <= now.getTime()
+      : Date.parse(p.expires_at || departureExpiry(p.starts_at)) <= now.getTime()
         ? "expired"
         : "active";
 }
@@ -83,11 +92,16 @@ function message(p, roster, catalog, base = APP, now = new Date()) {
       minute: "2-digit",
       hourCycle: "h23",
     }).format(new Date(p.starts_at));
-  const lines = [`${clean(name)} · ${date}, ore ${hour}`],
+  const lines = [
+      p.departure_day
+        ? `${clean(name)} · ${date} · ${p.suggested_time ? "Orario indicativo " + p.suggested_time : "Orario da concordare"}`
+        : `${clean(name)} · ${date}, ore ${hour}`,
+    ],
     state = status(p, now),
     roles = { tank: "Tank", healer: "Healer", dps: "DPS" };
   if (state !== "active") lines.push(state === "cancelled" ? "Proposta annullata." : "Partenza passata.");
   else {
+    if (p.enrollment_closed) lines.push("Iscrizioni chiuse dal proponente.");
     const people = [...p.participants].sort(
       (a, b) =>
         ["tank", "healer", "dps"].indexOf(a.role) - ["tank", "healer", "dps"].indexOf(b.role) ||

@@ -12,6 +12,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
+  <script src="growth.js" defer></script>
+  <script src="guides.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -75,7 +77,9 @@
         <nav class="profession-subnav" aria-label="Pagine delle professioni">
           <a href="#professions" data-profession-page="rankings">Punteggi</a>
           <a href="#professions/craftables" data-profession-page="craftables">Oggetti craftabili</a>
+          <a href="#professions/growth" data-profession-page="growth">Crescita</a>
         </nav>
+        <section id="growth-page" hidden><h2>Crescita</h2><div id="growth-content"></div></section>
         <div id="profession-rankings-page">
           <p id="profession-updated" class="muted"></p><p id="profession-coverage" class="muted"></p><div id="profession-list" class="profession-rows"></div>
         </div>
@@ -96,7 +100,7 @@
         <details class="catalog-notes"><summary>Fonti e copertura del catalogo</summary><div id="catalog-sources"></div></details>
       </section>
       <section id="view-calendar" class="view" aria-labelledby="calendar-title" hidden>
-        <div class="page-heading"><p class="eyebrow">ORGANIZZIAMOCI INSIEME</p><h1 id="calendar-title">Quando?</h1><p>Gli orari indicano la partenza; la durata è libera.</p></div>
+        <div class="page-heading"><p class="eyebrow">ORGANIZZIAMOCI INSIEME</p><h1 id="calendar-title">Quando?</h1><p>Sette date, fino a tre gruppi indipendenti al giorno. Orari indicativi; iscrizioni fino a chiusura o fine giornata.</p></div>
         <div id="proposal-destination" aria-live="polite"></div>
         <div class="section-heading"><p id="agenda-status" role="status" aria-live="polite"></p><button id="refresh-agenda" class="button quiet" type="button">Aggiorna gruppi</button></div>
         <div id="agenda-list" class="agenda-list"></div><details id="past-agenda" class="catalog-notes"><summary>Gruppi passati · sola lettura · 30 giorni</summary><div id="past-groups"></div></details>

@@ -326,6 +326,81 @@ async function icon(env, id, now, budget) {
     },
   );
 }
+// A timestamp identifies an observation, not a price change. Keep unchanged prices.
+function historyPoints(points) {
+  const unique = new Map();
+  for (const p of Array.isArray(points) ? points.slice(0, 2000) : []) {
+    if (!stamp(p?.ts)) continue;
+    const quantity = whole(p.quantity) ? p.quantity : null;
+    const copper = quantity === 0 ? null : whole(p.min_unit) && p.min_unit > 0 ? p.min_unit : null;
+    const ts = new Date(p.ts).toISOString();
+    unique.set(ts, { observed_at: ts, copper, quantity });
+  }
+  return [...unique.values()].sort((a, b) => a.observed_at.localeCompare(b.observed_at)).slice(-30);
+}
+async function history(env, id, now, budget) {
+  const cacheKey = "history:" + MARKET.house_key + ":" + id + ":min_unit";
+  const old = await cached(env, cacheKey);
+  let failed = !!old?.failed,
+    source = old?.data.source || "local",
+    resolution = old?.data.resolution || "observation";
+  if (!fresh(old, now)) {
+    let points = [];
+    try {
+      await verified(env, now, budget);
+      const data = await upstream(env, `/v1/houses/${MARKET.house_key}/items/${id}/history?resolution=hour`, budget);
+      if (!house(data.house) || data.item?.item_id !== id || data.resolution !== "hour" || !Array.isArray(data.points))
+        throw Error("history_mismatch");
+      points = historyPoints(data.points);
+      source = "Forever AH";
+      resolution = "hour";
+      failed = false;
+    } catch (_) {
+      failed = true;
+    }
+    // Genuine current quotes can seed history during an outage, never read time.
+    const current = await cached(env, key(id));
+    if (stamp(current?.data.observed_at) && ["listed", "empty"].includes(current.data.kind)) {
+      const p = current.data;
+      points.push({ observed_at: p.observed_at, copper: p.copper, quantity: p.quantity });
+    }
+    const writes = points.map((p) =>
+      env.DB.prepare(
+        "INSERT INTO auction_history_points VALUES (?,?,?,?) ON CONFLICT(item_id,observed_at) DO NOTHING",
+      ).bind(id, p.observed_at, p.copper, p.quantity),
+    );
+    writes.push(
+      env.DB.prepare(
+        "DELETE FROM auction_history_points WHERE item_id=? AND observed_at NOT IN (SELECT observed_at FROM auction_history_points WHERE item_id=? ORDER BY observed_at DESC LIMIT 30)",
+      ).bind(id, id),
+    );
+    writes.push(
+      env.DB.prepare(
+        "INSERT INTO auction_cache VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET value=CASE WHEN excluded.checked_at>=auction_cache.checked_at THEN excluded.value ELSE auction_cache.value END,checked_at=MAX(auction_cache.checked_at,excluded.checked_at),failed=CASE WHEN excluded.checked_at>=auction_cache.checked_at THEN excluded.failed ELSE auction_cache.failed END",
+      ).bind(cacheKey, JSON.stringify({ source, resolution }), now.toISOString(), failed ? 1 : 0),
+    );
+    await env.DB.batch(writes);
+  }
+  const points = (
+    await env.DB.prepare(
+      "SELECT observed_at,copper,quantity FROM auction_history_points WHERE item_id=? ORDER BY observed_at",
+    )
+      .bind(id)
+      .all()
+  ).results;
+  return {
+    item_id: id,
+    market: MARKET.house_key,
+    house_id: MARKET.house_id,
+    metric: "min_unit",
+    unit: "copper",
+    resolution,
+    source,
+    points,
+    stale: failed,
+    from_cache: !!fresh(old, now),
+  };
+}
 async function route(request, env, now = new Date()) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/auction/")) return null;
@@ -336,6 +411,24 @@ async function route(request, env, now = new Date()) {
   if (!(await Accounts.owned(env, actor, now)).length)
     fail(403, "Asta richiede un personaggio verificato del roster della gilda.");
   const budget = { deadline: Date.now() + 30000 };
+  const historyMatch = url.pathname.match(/^\/auction\/history\/(\d+)$/);
+  if (historyMatch && request.method === "GET") {
+    const id = Number(historyMatch[1]);
+    if (!validId(id)) fail(400, "ID oggetto non valido.");
+    return reply(await history(env, id, now, budget));
+  }
+  if (url.pathname === "/auction/quotes" && request.method === "GET") {
+    const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(Number))];
+    if (!ids.length || ids.length > 20 || !ids.every(validId)) fail(400, "Elenco materiali non valido.");
+    return reply({
+      items: await prices(
+        env,
+        ids.map((id) => ({ id, name: "Item #" + id })),
+        now,
+        budget,
+      ),
+    });
+  }
   const iconMatch = url.pathname.match(/^\/auction\/icon\/(\d+)$/);
   if (iconMatch && request.method === "GET") {
     const id = Number(iconMatch[1]);
@@ -413,9 +506,14 @@ async function route(request, env, now = new Date()) {
 }
 async function cleanup(env, now) {
   await env.DB.prepare(
+    "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)",
+  )
+    .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
+    .run();
+  await env.DB.prepare(
     "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)",
   )
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { route, cleanup, quote, house };
+export default { route, cleanup, quote, house, historyPoints, history };

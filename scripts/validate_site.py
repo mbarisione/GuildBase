@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def validate(root=Path('dist')):
-    allowed = {'index.html', 'app.js', 'styles.css', 'favicon.svg', 'service.json', 'data/site.json', 'data/players.json', 'data/dungeons.json', 'logo-light.svg', 'logo-dark.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'}
+    allowed = {'index.html', 'app.js', 'growth.js', 'guides.js', 'styles.css', 'favicon.svg', 'service.json', 'data/site.json', 'data/players.json', 'data/dungeons.json', 'logo-light.svg', 'logo-dark.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'}
     # Only the reviewed, vendored game icons belong in the public bundle.
     manifest = json.loads((Path(__file__).resolve().parents[1] / 'docs/game-assets.json').read_text(encoding='utf-8'))
     allowed.update('assets/game/' + name + '.jpg' for name in manifest['assets'])
