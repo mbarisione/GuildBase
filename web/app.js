@@ -2329,9 +2329,59 @@ function renderDungeons() {
     sources.append(p);
   }
 }
+function questGuide(d) {
+  const section = node("section", "detail-section quest-guide");
+  section.append(node("h3", null, "Quest da preparare"));
+  const quests = MagazGuides.dungeons[d.id];
+  section.append(
+    node(
+      "p",
+      "muted",
+      "Guida statica: diario attivo e completamenti non verificati tramite API Forever. Nessuno stato personale dedotto.",
+    ),
+  );
+  if (!quests?.length) {
+    section.append(
+      node(
+        "p",
+        "muted",
+        "Guida per questa istanza non ancora verificata. Copertura attuale: catena Alliance di The Deadmines.",
+      ),
+    );
+    return section;
+  }
+  const list = node("ol");
+  for (const q of quests) {
+    const npc = MagazGuides.npcs[String(q.start_npc)],
+      row = node("li"),
+      source = node("a", null, `${q.name} #${q.id}`);
+    source.href = q.source;
+    source.target = "_blank";
+    source.rel = "noopener";
+    row.append(
+      source,
+      node(
+        "p",
+        null,
+        `${npc.name} · ${npc.zone} · ${q.faction} · livello minimo ${q.minimum_level}${q.prerequisite ? " · prima completa #" + q.prerequisite : ""}`,
+      ),
+    );
+    list.append(row);
+  }
+  section.append(
+    list,
+    node(
+      "p",
+      "muted",
+      "Ordine e identificatori da record Forever; restrizioni specifiche Skyborne non confermate. Verifica l'offerta del quest giver in gioco.",
+    ),
+  );
+  return section;
+}
 function dungeonDetails(d) {
   const content = node("div"),
     completions = shared.snapshot?.manual_completions || [];
+  content.append(questGuide(d));
   content.append(
     node(
       "p",
@@ -2865,6 +2915,14 @@ function groupCard(slot, group, readonly = false) {
   if (group?.enrollment_closed) card.append(node("p", "availability", "Iscrizioni chiuse dal proponente"));
   if (group) {
     card.append(node("h3", null, dungeonById(group.dungeon_id)?.name || group.dungeon_id));
+    const dungeon = dungeonById(group.dungeon_id);
+    if (dungeon)
+      card.append(
+        action("Quest da preparare", () => {
+          const box = sharedDialog("Quest da preparare");
+          box.append(questGuide(dungeon));
+        }),
+      );
     if (group.cancelled) card.append(node("p", "availability", "Proposta annullata"));
     const people = node("ul", "party-list");
     for (const role of ["tank", "healer", "dps"]) {
