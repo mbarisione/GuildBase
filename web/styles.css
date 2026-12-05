@@ -81,3 +81,5 @@ html{scroll-padding-top:calc(var(--header-height,100px) + 12px)}.site-header{pos
 :root[data-theme=dark] .craftable-row[data-quality=ARTIFACT]{--quality-color:#e6cc80}
 :root[data-theme=dark] .craftable-row[data-quality=HEIRLOOM]{--quality-color:#63ddff}
 :root[data-theme=dark] .craftable-row[data-quality=WOW_TOKEN]{--quality-color:#63ddff}
+
+.calendar-day {border-bottom:1px solid var(--line);padding:1rem 0;display:grid;gap:.75rem;min-width:0}.calendar-day>.group-card{margin:0}.character-render{display:block;width:min(100%,360px);height:260px;object-fit:contain;margin:auto}

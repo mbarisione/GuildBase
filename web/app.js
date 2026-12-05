@@ -489,6 +489,23 @@ function characterCard(member, label = "", featured = false, controls = true, co
   }
   return card;
 }
+function featuredEquipment(items) {
+  const known = items
+    .filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0)
+    .sort(
+      (a, b) =>
+        a.item_level - b.item_level ||
+        String(a.slot).localeCompare(String(b.slot)) ||
+        (a.item_id || 0) - (b.item_id || 0),
+    );
+  if (!known.length) return [];
+  if (known[0].item_level === known.at(-1).item_level)
+    return [[known.length === 1 ? "Unico item level verificato" : "Item level verificato identico", known]];
+  return [
+    ["Item level pi\u00f9 alto", known.filter((i) => i.item_level === known.at(-1).item_level)],
+    ["Item level pi\u00f9 basso", known.filter((i) => i.item_level === known[0].item_level)],
+  ];
+}
 function characterDetails(member) {
   const content = node("div", "character-details");
   const notice = availability(member);
@@ -522,51 +539,90 @@ function characterDetails(member) {
   }
   const gear = node("section", "detail-section");
   gear.append(node("h3", null, "Equipaggiamento"));
-  if (member.equipment?.length) {
+  if (
+    member.character_render?.verified === true &&
+    member.character_render?.url &&
+    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\//.test(member.character_render.url)
+  ) {
+    const image = node("img", "character-render");
+    image.src = member.character_render.url;
+    image.alt = member.name;
+    image.loading = "lazy";
+    image.onerror = () => image.remove();
+    gear.append(image);
+  }
+  const featured = featuredEquipment(member.equipment || []);
+  if (!featured.length)
+    gear.append(node("p", "muted", "Item level individuali non disponibili. Nessuna classifica deducibile."));
+  for (const [label, items] of featured) {
+    gear.append(node("h4", null, label));
     const list = node("ul", "equipment-list");
-    const slots = {
-      HEAD: "Head",
-      NECK: "Neck",
-      SHOULDER: "Shoulder",
-      CHEST: "Chest",
-      BACK: "Back",
-      WRIST: "Wrist",
-      HANDS: "Hands",
-      WAIST: "Waist",
-      LEGS: "Legs",
-      FEET: "Feet",
-      MAIN_HAND: "Main Hand",
-      OFF_HAND: "Off Hand",
-      RANGED: "Ranged",
-      SHIRT: "Shirt",
-      TABARD: "Tabard",
-      FINGER_1: "Finger 1",
-      FINGER_2: "Finger 2",
-      TRINKET_1: "Trinket 1",
-      TRINKET_2: "Trinket 2",
-    };
-    for (const item of member.equipment) {
+    for (const item of items) {
       const row = node("li"),
-        body = node("div");
+        body = node("div"),
+        wrap = node("span", "craftable-tooltip-wrap");
+      const name = node("button", "craftable-name", item.name || "Nome non disponibile"),
+        tip = node("span", "craftable-tooltip");
+      name.type = "button";
+      name.setAttribute("aria-expanded", "false");
+      tip.hidden = true;
+      tip.setAttribute("role", "tooltip");
+      const definition = state.data.craftables?.find((c) => c.crafted_item?.id === item.item_id)?.crafted_item || {};
+      const merged = {
+        ...definition,
+        ...Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null && v !== undefined)),
+      };
+      tip.append(node("strong", null, item.name || "Oggetto"));
+      const stats = node("dl", "craftable-tooltip-stats"),
+        status = node("small", "muted");
+      renderCraftableTooltipStats({}, merged, stats, status, null, tip);
+      tip.append(stats, status);
+      if (merged.damage)
+        tip.append(node("p", null, typeof merged.damage === "string" ? merged.damage : JSON.stringify(merged.damage)));
+      for (const effect of merged.effects || [])
+        if (typeof effect === "string" || effect?.description)
+          tip.append(node("p", null, effect.description || effect));
+      name.addEventListener("click", () => {
+        const pinned = name.dataset.pinned === "true";
+        dismissCraftableTooltips();
+        if (!pinned) {
+          name.dataset.pinned = "true";
+          showCraftableTooltip(name);
+        }
+      });
+      name.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") showCraftableTooltip(name);
+      });
+      name.addEventListener("focus", () => {
+        if (inputModality === "keyboard") showCraftableTooltip(name);
+      });
+      name.addEventListener("pointerleave", () => {
+        if (name.dataset.pinned !== "true" && document.activeElement !== name) dismissCraftableTooltips();
+      });
+      name.addEventListener("blur", () => {
+        if (name.dataset.pinned !== "true") dismissCraftableTooltips();
+      });
+      wrap.append(name, tip);
       body.append(
-        node("small", null, slots[item.slot] || item.slot),
-        node("strong", null, item.name && !/^Item #/.test(item.name) ? item.name : "Nome oggetto non disponibile"),
+        node("small", null, item.slot || "Slot non disponibile"),
+        wrap,
+        node("small", null, `Livello oggetto ${item.item_level}`),
       );
-      if (numeric(item.item_level)) body.append(node("small", null, `Livello oggetto ${item.item_level}`));
       row.append(equipmentIcon(item), body);
       list.append(row);
     }
     gear.append(list);
-  } else
-    gear.append(
-      node(
-        "p",
-        "muted",
-        Array.isArray(member.equipment) && member.freshness?.equipment
-          ? "Nessun oggetto equipaggiato rilevato."
-          : "Equipaggiamento non disponibile dalla fonte.",
-      ),
-    );
+  }
+  if (
+    member.armory?.verified === true &&
+    /^https:\/\/(?:worldofwarcraft\.blizzard\.com|worldofwarcraft\.com)\/.*forever/.test(member.armory.url || "")
+  ) {
+    const a = node("a", "button", "Apri Armory");
+    a.href = member.armory.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    gear.append(a);
+  } else gear.append(node("p", "muted", "Armory Forever EU: collegamento esatto non verificato."));
   gear.append(node("small", "freshness", freshLabel(member.freshness?.equipment)));
   content.append(gear);
   const progress = node("section", "detail-section");
@@ -3170,6 +3226,7 @@ if (typeof module !== "undefined")
     latestProfessionObservation,
     professionObservationStatus,
     reliableXP,
+    featuredEquipment,
     verifiedRange,
     completionState,
     fullCompletion,
