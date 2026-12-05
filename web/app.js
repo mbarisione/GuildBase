@@ -2552,6 +2552,40 @@ function renderCalendar() {
       node("p", "availability", "Mostriamo l’ultima agenda ricevuta. Aggiorna prima di confermare la disponibilità."),
     );
   const now = sharedNow().getTime();
+  if (shared.snapshot.days) {
+    for (const day of shared.snapshot.days) {
+      const section = node("section", "calendar-day");
+      section.append(
+        node(
+          "h2",
+          null,
+          new Intl.DateTimeFormat("it-IT", {
+            timeZone: "Europe/Rome",
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          }).format(new Date(day.starts_at)),
+        ),
+      );
+      const groups = shared.snapshot.groups.filter(
+        (g) =>
+          !g.cancelled &&
+          (g.departure_day || g.slot.slice(0, 10)) === day.date &&
+          Date.parse(g.expires_at || new Date(Date.parse(g.starts_at) + 3600000).toISOString()) > now,
+      );
+      for (const group of groups) section.append(groupCard(group, group));
+      section.append(node("p", "muted", `${groups.length}/3 proposte attive`));
+      if (groups.length < 3) section.append(action("Proponi dungeon", () => groupDialog(day, null), true));
+      list.append(section);
+    }
+    for (const g of shared.snapshot.groups.filter(
+      (g) =>
+        g.cancelled || Date.parse(g.expires_at || new Date(Date.parse(g.starts_at) + 3600000).toISOString()) <= now,
+    ))
+      past.append(groupCard(g, g, true));
+    if (!past.children.length) past.append(empty("Nessun gruppo passato conservato."));
+    return;
+  }
   for (const slot of visibleCalendarSlots(shared.snapshot.slots, new Date(now))) {
     const group = shared.snapshot.groups.find((g) => g.slot === slot.slot && !g.cancelled);
     list.append(groupCard(slot, group));
@@ -2563,7 +2597,12 @@ function renderCalendar() {
 function groupCard(slot, group, readonly = false) {
   const card = node("article", "group-card");
   card.dataset.slot = slot.slot;
-  card.append(node("h2", null, formatDate(slot.starts_at)));
+  card.append(node("h2", null, group?.departure_day ? group.departure_day : formatDate(slot.starts_at)));
+  if (group?.departure_day)
+    card.append(
+      node("p", "muted", group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"),
+    );
+  if (group?.enrollment_closed) card.append(node("p", "availability", "Iscrizioni chiuse dal proponente"));
   if (group) {
     card.append(node("h3", null, dungeonById(group.dungeon_id)?.name || group.dungeon_id));
     if (group.cancelled) card.append(node("p", "availability", "Proposta annullata"));
@@ -2611,6 +2650,18 @@ function groupDialog(slot, group) {
     creator = group?.creator_id === shared.me.id;
   const form = node("form", "shared-form");
   let dungeon;
+  let suggested;
+  if (slot.date || group?.departure_day) {
+    if (!group || creator) {
+      const input = node("input");
+      input.type = "time";
+      input.value = group?.suggested_time || "";
+      suggested = field(form, "Orario indicativo (facoltativo)", input);
+    } else
+      form.append(
+        node("p", "muted", group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"),
+      );
+  }
   if (!group || creator) {
     dungeon = field(
       form,
@@ -2647,7 +2698,7 @@ function groupDialog(slot, group) {
     ]),
   );
   if (mine) role.value = mine.role;
-  if (!group || members.length) {
+  if (!group || (members.length && !group.enrollment_closed)) {
     const button = node(
       "button",
       "button primary",
@@ -2664,7 +2715,11 @@ function groupDialog(slot, group) {
       mutateShared(
         group ? "/reserve" : "/propose",
         {
-          slot: slot.slot,
+          ...(group?.proposal_id
+            ? { proposal_id: group.proposal_id }
+            : slot.date
+              ? { date: slot.date, suggested_time: suggested?.value || null }
+              : { slot: slot.slot }),
           ...(!group ? { dungeon_id: dungeon.value } : { revision: group.revision }),
           ...(character.value ? { character_id: character.value, role: role.value } : {}),
         },
@@ -2673,6 +2728,16 @@ function groupDialog(slot, group) {
     });
   }
   content.append(form);
+  if (creator && group.departure_day) {
+    const base = { proposal_id: group.proposal_id, revision: group.revision };
+    const enrollment = action(group.enrollment_closed ? "Riapri iscrizioni" : "Chiudi iscrizioni", () =>
+      mutateShared("/enrollment", { ...base, closed: !group.enrollment_closed }, enrollment),
+    );
+    const time = action("Salva orario indicativo", () =>
+      mutateShared("/suggested-time", { ...base, suggested_time: suggested.value || null }, time),
+    );
+    content.append(enrollment, time);
+  }
   if (creator) {
     content.append(
       node("p", "availability", "Cambiare dungeon richiede la riconferma di tutti i posti già prenotati."),
