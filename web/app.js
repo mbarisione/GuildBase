@@ -1094,7 +1094,20 @@ function renderGrowth() {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const generation = accountGeneration,
-      m = members.find((m) => String(m.id) === who.value),
+      observed = members.find((m) => String(m.id) === who.value),
+      m = observed
+        ? {
+            ...observed,
+            primary_professions: observed.primary_professions.map((p) => ({
+              ...p,
+              recipes: (state.data.craftables || [])
+                .filter(
+                  (r) => r.profession_id === p.id && r.crafters?.some((c) => String(c.id) === String(observed.id)),
+                )
+                .map((r) => ({ id: r.recipe_id })),
+            })),
+          }
+        : null,
       from = Number(start.value),
       to = Number(end.value);
     let routes = MagazGrowth.recipes.map((r) => MagazGrowth.route(r, from, to, m)).filter(Boolean);
@@ -1946,6 +1959,8 @@ function expireAccountSession(force = false) {
   renderCalendar();
   renderDungeons();
   renderAuction();
+  $("#growth-content").replaceChildren();
+  if (state.route === "professions" && state.professionPage === "growth") renderGrowth();
   $("#account-message").textContent = sessionChangedError().message;
 }
 async function api(path, body, credential = shared.credential, signal) {
@@ -2832,7 +2847,12 @@ function renderProposalTarget() {
   else if (proposalTarget.error) box.append(node("p", "availability", proposalTarget.error));
   else if (proposalTarget.data) {
     const data = proposalTarget.data;
-    if (data.status === "active" && Date.parse(data.proposal.starts_at) + 3600000 > sharedNow().getTime())
+    if (
+      data.status === "active" &&
+      (data.proposal.expires_at
+        ? Date.parse(data.proposal.expires_at)
+        : Date.parse(data.proposal.starts_at) + 3600000) > sharedNow().getTime()
+    )
       box.append(groupCard(data.proposal, data.proposal));
     else
       box.append(

@@ -56,7 +56,7 @@ const MagazGrowth = (() => {
       const chance = skill < recipe.yellow ? 1 : (recipe.grey - skill) / (recipe.grey - recipe.yellow);
       if (chance <= 0) return null;
       expected += 1 / chance;
-      if (chance < 1) guaranteed = false;
+      if (skill >= recipe.yellow) guaranteed = false;
     }
     const crafts = Math.ceil(expected - 1e-10),
       materials = recipe.materials.map((m) => {
