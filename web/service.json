@@ -1,4 +1,4 @@
 {
-  "api_url": "https://guildbase-api.personal-migration.workers.dev",
+  "api_url": "http://localhost:8787",
   "auth_mode": "battlenet"
 }

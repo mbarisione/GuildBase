@@ -463,9 +463,61 @@ async function drain(env, now = new Date()) {
       .run();
   }
 }
+function copper(value) {
+  const gold = Math.floor(value / 10000),
+    silver = Math.floor((value % 10000) / 100),
+    copperValue = value % 100;
+  return (
+    [gold ? `${gold} oro` : "", silver ? `${silver} argento` : "", copperValue ? `${copperValue} rame` : ""]
+      .filter(Boolean)
+      .join(" ") || "0 rame"
+  );
+}
+async function drainAuctionAlerts(env, now = new Date()) {
+  if (!configured(env)) return { state: "disabled" };
+  const job = await env.DB.prepare(
+    "SELECT * FROM auction_alert_outbox WHERE state IN ('pending','failed') AND next_at<=? ORDER BY created_at LIMIT 1",
+  )
+    .bind(now.getTime())
+    .first();
+  if (!job) return { state: "idle" };
+  const claimed = await env.DB.prepare(
+    "UPDATE auction_alert_outbox SET state='sending',attempts=attempts+1,updated_at=? WHERE id=? AND state IN ('pending','failed')",
+  )
+    .bind(now.toISOString(), job.id)
+    .run();
+  if (claimed.meta.changes !== 1) return { state: "busy" };
+  try {
+    const direction = job.operator === "gte" ? "ha raggiunto almeno" : "è sceso a";
+    await call(env, "sendMessage", {
+      chat_id: env.TELEGRAM_CHAT_ID,
+      text: `🔔 ${String(job.item_name).slice(0, 200)} ${direction} ${copper(job.observed_copper)} (soglia ${copper(job.target_copper)}).`,
+      disable_web_page_preview: true,
+    });
+    await env.DB.prepare(
+      "UPDATE auction_alert_outbox SET state='sent',last_error=NULL,updated_at=? WHERE id=? AND state='sending'",
+    )
+      .bind(now.toISOString(), job.id)
+      .run();
+    return { state: "sent" };
+  } catch (error) {
+    const delay = error.reason === "rate_limited" ? error.retry : Math.min(3600, 30 * 2 ** Math.min(7, job.attempts));
+    await env.DB.prepare(
+      "UPDATE auction_alert_outbox SET state='failed',next_at=?,last_error=?,updated_at=? WHERE id=? AND state='sending'",
+    )
+      .bind(
+        now.getTime() + delay * 1000,
+        String(error.reason || "delivery_failed").slice(0, 80),
+        now.toISOString(),
+        job.id,
+      )
+      .run();
+    return { state: "failed" };
+  }
+}
 async function cleanup(env, now) {
   await env.DB.prepare("DELETE FROM proposal_instances WHERE starts_at<?")
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { configured, enqueue, readProposal, status, message, drain, cleanup };
+export default { configured, enqueue, readProposal, status, message, drain, drainAuctionAlerts, cleanup };

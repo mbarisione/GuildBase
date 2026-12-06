@@ -32,6 +32,8 @@ export function localDB(filename = ":memory:", { clock } = {}) {
       );
     }
   }
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='auction_watches'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0008_auction_watches.sql", import.meta.url), "utf8"));
   function prepare(sql, values = []) {
     return {
       sql,

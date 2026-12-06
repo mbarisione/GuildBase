@@ -1,6 +1,6 @@
 /* Published game data; local preferences and authenticated shared writes stay separate. */
 const SELECTION_KEY = "guildbase.characters.v1";
-const ACCOUNT_MODE = typeof location !== "undefined" && location.pathname.startsWith("/app/");
+const ACCOUNT_MODE = true; // typeof location !== "undefined" && location.pathname.startsWith("/app/");
 // Relative on Pages; the personal Worker proxies the same public JSON under /app/.
 const DATA_ROOT = "";
 const ENGLISH_PROFESSIONS = {
@@ -1096,6 +1096,7 @@ const auction = {
   owner: null,
   ids: [],
   favorites: [],
+  watches: [],
   results: [],
   sequence: 0,
   loading: false,
@@ -1205,6 +1206,7 @@ function resetAuction() {
   auction.sequence++;
   auction.ids = [];
   auction.favorites = [];
+  auction.watches = [];
   auction.results = [];
   auction.error = "";
   auction.favoriteError = "";
@@ -1265,12 +1267,12 @@ function renderAuction() {
   $("#favorites-status").textContent =
     auction.error ||
     (auction.loading
-      ? "Caricamento dei preferiti e dei prezzi…"
+      ? "Caricamento dei preferiti, degli avvisi e dei prezzi…"
       : !allowed
-        ? "Preferiti disponibili dopo l’accesso."
-        : !auction.ids.length
-          ? "Nessun preferito. Cerca un oggetto e premi la stella per salvarlo."
-          : "Preferiti sincronizzati con il tuo account.");
+        ? "Preferiti e avvisi disponibili dopo l’accesso."
+        : !auction.favorites.length && !auction.watches.length
+          ? "Nessun preferito o avviso. Cerca un oggetto e salvalo con la stella o configura un avviso prezzo."
+          : "Preferiti e avvisi sincronizzati con il tuo account.");
   $("#auction-write-status").textContent = auction.favoriteError;
   function list(target, items) {
     target.replaceChildren();
@@ -1293,6 +1295,14 @@ function renderAuction() {
       }
       const body = node("div", "auction-item-body");
       body.append(node("h3", null, item.name), node("small", "muted", "ID " + item.id));
+      if (item.watch)
+        body.append(
+          node(
+            "p",
+            "availability",
+            (item.watch.operator === "gte" ? "Avvisa da " : "Avvisa fino a ") + formatCopper(item.watch.target_copper),
+          ),
+        );
       const ahPrice = node("a", "auction-ahprice", "Apri su AHPrice");
       ahPrice.href = "https://ahprice.com/item/" + encodeURIComponent(String(item.id));
       ahPrice.target = "_blank";
@@ -1347,11 +1357,32 @@ function renderAuction() {
       button.disabled = auction.pending.has(item.id);
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
-      card.append(icon, body, button);
+      const watch = auction.watches.find((entry) => entry.item_id === item.id),
+        watchButton = action(watch?.enabled ? "🔔" : "🔕", () => editAuctionWatch(item, watch));
+      watchButton.classList.add("favorite-star");
+      watchButton.setAttribute("aria-label", (watch?.enabled ? "Modifica" : "Crea") + " avviso prezzo: " + item.name);
+      watchButton.title = watch?.enabled ? "Modifica avviso prezzo" : "Crea avviso prezzo";
+      watchButton.setAttribute("aria-pressed", String(!!watch?.enabled));
+      const actions = node("div", "auction-card-actions");
+      actions.append(button, watchButton);
+      card.append(icon, body, actions);
       target.append(card);
     }
   }
-  list($("#auction-favorites"), allowed ? auction.favorites : []);
+  const savedItems = new Map(auction.favorites.map((item) => [item.id, { ...item }]));
+  for (const watch of auction.watches) {
+    const known =
+      savedItems.get(watch.item_id) ||
+      [...auction.results, ...auction.favorites].find((item) => item.id === watch.item_id);
+    savedItems.set(watch.item_id, {
+      ...known,
+      id: watch.item_id,
+      name: watch.name || known?.name || "Oggetto non disponibile",
+      copper: watch.copper ?? known?.copper ?? watch.last_price_copper ?? null,
+      watch,
+    });
+  }
+  list($("#auction-favorites"), allowed ? [...savedItems.values()] : []);
   list($("#auction-results"), allowed ? auction.results : []);
   $("#auction-results-section").hidden = !allowed || !auction.hasSearch;
   $("#auction-search-status").textContent = auction.searchStatus;
@@ -1389,12 +1420,14 @@ async function loadAuctionFavorites() {
   auction.error = "";
   renderAuction();
   try {
-    const data = await auctionApi("/auction/favorites");
+    const [data, watches] = await Promise.all([auctionApi("/auction/favorites"), auctionApi("/auction/watches")]);
     if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
     if (shared.me?.account_id !== owner || generation !== accountGeneration || version !== auction.favoriteVersion)
       return;
     auction.ids = data.favorite_ids;
     auction.favorites = data.items;
+    if (!Array.isArray(watches?.watches)) throw Error("Risposta avvisi non valida. Riprova.");
+    auction.watches = watches.watches;
     auction.loadedAt = Date.now();
     auction.favoriteError = "";
   } catch (error) {
@@ -1407,6 +1440,82 @@ async function loadAuctionFavorites() {
       auction.loading = false;
       renderAuction();
     }
+  }
+}
+async function editAuctionWatch(item, existing) {
+  const content = sharedDialog(existing ? "Modifica avviso prezzo" : "Crea avviso prezzo"),
+    form = node("form", "shared-form"),
+    target = Number.isSafeInteger(existing?.target_copper) && existing.target_copper >= 0 ? existing.target_copper : 0,
+    current = [Math.floor(target / 10000), Math.floor((target % 10000) / 100), target % 100],
+    operator = selectOptions([
+      ["gte", ">=  Prezzo pari o superiore"],
+      ["lte", "<=  Prezzo pari o inferiore"],
+    ]),
+    coins = node("div", "coin-inputs");
+  operator.value = existing?.operator === "lte" ? "lte" : "gte";
+  field(form, "Avvisa quando", operator);
+  for (const [unit, value, max] of [
+    ["Oro", current[0], ""],
+    ["Argento", current[1], "99"],
+    ["Rame", current[2], "99"],
+  ]) {
+    const input = node("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "0";
+    if (max) input.max = max;
+    input.step = "1";
+    input.value = String(value);
+    field(coins, unit, input);
+  }
+  const [goldInput, silverInput, copperInput] = [...coins.querySelectorAll("input")];
+  form.append(node("p", "muted", `Soglia per ${item.name}. Inserisci il prezzo in oro, argento e rame.`), coins);
+  const actions = node("div", "actions"),
+    save = node("button", "button primary", "Salva avviso"),
+    remove = node("button", "button quiet", "Rimuovi avviso");
+  save.type = "submit";
+  remove.type = "button";
+  remove.hidden = !existing?.enabled;
+  actions.append(save, remove);
+  form.append(actions);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const values = [goldInput, silverInput, copperInput].map((input) => Number(input.value || 0));
+    if (
+      !values.every((value) => Number.isSafeInteger(value) && value >= 0) ||
+      values[1] > 99 ||
+      values[2] > 99 ||
+      values[0] > Math.floor(Number.MAX_SAFE_INTEGER / 10000)
+    ) {
+      $("#shared-message").textContent = "Inserisci un prezzo valido in oro, argento e rame.";
+      return;
+    }
+    await saveAuctionWatch(item, values[0] * 10000 + values[1] * 100 + values[2], operator.value, true, save);
+  });
+  remove.addEventListener("click", async () => {
+    await saveAuctionWatch(item, existing?.target_copper ?? 0, operator.value, false, remove);
+  });
+  content.append(form);
+  goldInput.focus();
+}
+async function saveAuctionWatch(item, targetCopper, operator, enabled, button) {
+  button.disabled = true;
+  $("#shared-message").textContent = "Salvataggio avviso in corso…";
+  try {
+    const data = await auctionApi("/auction/watches", {
+      item_id: item.id,
+      target_copper: targetCopper,
+      operator,
+      enabled,
+    });
+    auction.watches = data.watches || [];
+    auction.favoriteError = "";
+    $("#shared-dialog").close();
+  } catch (error) {
+    $("#shared-message").textContent = "Avviso non modificato. " + error.message;
+  } finally {
+    button.disabled = false;
+    renderAuction();
   }
 }
 async function searchAuction(q, sequence) {
