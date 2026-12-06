@@ -1,6 +1,6 @@
 /* Published game data; local preferences and authenticated shared writes stay separate. */
 const SELECTION_KEY = "guildbase.characters.v1";
-const ACCOUNT_MODE = true; // typeof location !== "undefined" && location.pathname.startsWith("/app/");
+const ACCOUNT_MODE = typeof location !== "undefined" && location.pathname.startsWith("/app/");
 // Relative on Pages; the personal Worker proxies the same public JSON under /app/.
 const DATA_ROOT = "";
 const ENGLISH_PROFESSIONS = {
