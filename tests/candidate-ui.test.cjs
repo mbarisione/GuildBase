@@ -35,3 +35,18 @@ const {latestRosterObservation}=require('../web/app.js');assert.equal(latestRost
 test('learning costs are counted once; unverified fees never silently become zero',()=>{
 const {routeCost}=require('../web/app.js');const step=fee=>({recipe:{id:1,learning:{verified:true,fee_verified:fee!==null,fee_copper:fee}},materials:[{copper:300}]});assert.equal(routeCost([step(200)],true).total_copper,500);assert.equal(routeCost([step(0)],true).total_copper,300);assert.equal(routeCost([step(null)],true).total_copper,null);assert.equal(routeCost([step(null)],true).material_copper,300);assert.equal(routeCost([step(200),step(200)],true).fees,200);assert.equal(routeCost([step(200)],false).total_copper,300);
 });
+
+test('five Rome calendar dates honor midnight and both DST shifts without mutating history',()=>{
+const {fiveDayEvents,romeTime}=require('../web/app.js');
+for(const [now,inside,outside] of [
+ ['2026-12-07T22:59:59Z','2026-12-02T23:00:00Z','2026-12-02T22:59:59Z'],
+ ['2026-12-07T23:00:00Z','2026-12-03T23:00:00Z','2026-12-03T22:59:59Z'],
+ ['2026-10-25T23:30:00Z','2026-10-21T22:00:00Z','2026-10-21T21:59:59Z'],
+ ['2026-03-29T22:30:00Z','2026-03-25T23:00:00Z','2026-03-25T22:59:59Z']]){
+const events=[{id:'yes',observed_at:inside},{id:'old',observed_at:outside},{id:'future',observed_at:'2027-01-01T00:00:00Z'}];assert.deepEqual(fiveDayEvents(events,new Date(now)).map(e=>e.id),['yes']);assert.equal(events.length,3);}
+assert.equal(romeTime('2026-12-07T08:06:00Z'),'09:06');assert.equal(romeTime('2026-07-07T08:06:00Z'),'10:06');
+});
+test('preparation contains only explicitly verified Alliance or both-faction chains, deduplicated',()=>{
+const {preparationQuests}=require('../web/app.js'),guides=require('../web/guides.js');const before=JSON.stringify(guides.links);assert.equal(preparationQuests(guides.links['the-deadmines']).length,8);assert.equal(preparationQuests(guides.links['razorfen-kraul']).length,3);assert.equal(JSON.stringify(guides.links),before);
+const q={name:'Verified',faction:'Alliance',faction_verified:true,series_url:'series'};assert.equal(preparationQuests({quests:[q,{...q}, {name:'Unknown'},{name:'Unverified',faction:'Alliance'},{name:'Horde',faction:'Horde',faction_verified:true}]}).length,1);
+});

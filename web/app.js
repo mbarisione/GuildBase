@@ -328,8 +328,18 @@ function fullObservation(value) {
     hourCycle: "h23",
   }).format(new Date(value));
 }
-function observedTime(value, prefix = "") {
-  const time = node("time", "observed-time", prefix + compactDate(value));
+function romeTime(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value))
+    ? new Intl.DateTimeFormat("it-IT", {
+        timeZone: "Europe/Rome",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date(value))
+    : "Ora non disponibile";
+}
+function observedTime(value, prefix = "", timeOnly = false) {
+  const time = node("time", "observed-time", prefix + (timeOnly ? romeTime(value) : compactDate(value)));
   if (typeof value === "string" && Number.isFinite(Date.parse(value))) {
     time.dateTime = value;
     time.title = fullObservation(value);
@@ -634,7 +644,7 @@ function openCharacter(member) {
   content.append(title, characterCard(member, "", true, false), characterDetails(member));
   $("#character-dialog").showModal();
 }
-function renderFeed(target, events, emptyText, replace = true, intervals = true) {
+function renderFeed(target, events, emptyText, replace = true, intervals = true, options = {}) {
   if (replace) target.replaceChildren();
   if (!events.length) {
     target.append(empty(emptyText));
@@ -644,7 +654,7 @@ function renderFeed(target, events, emptyText, replace = true, intervals = true)
   let day = null;
   for (const event of events) {
     const eventDay = romeDay(event.observed_at);
-    if (eventDay !== day) {
+    if (eventDay !== day && options.dayHeadings !== false) {
       list.append(
         node(
           "h3",
@@ -671,7 +681,7 @@ function renderFeed(target, events, emptyText, replace = true, intervals = true)
       ),
       node("span", "change-score", `${event.before} → ${event.after}`),
     );
-    body.append(description, observedTime(event.observed_at));
+    body.append(description, observedTime(event.observed_at, "", !!options.timeOnly));
     const gain = node("span", "gain-icon");
     gain.setAttribute("aria-hidden", "true");
     if (event.kind !== "level")
@@ -697,8 +707,31 @@ function resetNewsFilters() {
   $("#news-levels").checked = true;
   $("#news-professions").checked = true;
 }
+const newsExpansion = new Map();
+let newsFilterSignature = "";
+function fiveDayEvents(events, now = new Date()) {
+  const today = romeDay(now);
+  if (!today) return [];
+  const earliest = new Date(today + "T12:00:00Z");
+  earliest.setUTCDate(earliest.getUTCDate() - 4);
+  const first = earliest.toISOString().slice(0, 10);
+  return events.filter((e) => {
+    const day = romeDay(e.observed_at);
+    return day && day >= first && day <= today;
+  });
+}
+function preparationQuests(guide) {
+  const seen = new Set();
+  return (guide?.quests || []).filter((q) => {
+    if (q.faction_verified !== true || !["Alliance", "Both"].includes(q.faction)) return false;
+    const key = q.series_url || q.first_quest_url || q.url || q.quest_ids?.join(",") || q.name;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 function renderNews() {
-  const events = gainEvents(state.data),
+  const events = fiveDayEvents(gainEvents(state.data)),
     query = $("#news-search").value,
     levels = $("#news-levels").checked,
     professions = $("#news-professions").checked;
@@ -710,8 +743,16 @@ function renderNews() {
       "aria-label",
       "Ultima variazione rilevata il " + fullObservation(events[0].observed_at),
     );
+  if (!events.length) $("#news-last-change").removeAttribute("aria-label");
   const filtered = filterGuildEvents(events, { query, levels, professions }),
     target = $("#guild-feed");
+  const signature = JSON.stringify({ query, levels, professions });
+  if (signature !== newsFilterSignature) {
+    newsExpansion.clear();
+    newsFilterSignature = signature;
+  } else
+    for (const day of target.querySelectorAll("details[data-event-day]"))
+      newsExpansion.set(day.dataset.eventDay, day.open);
   $("#news-filter-status").textContent =
     !levels && !professions ? "Attiva almeno un tipo di variazione." : filtered.length + " variazioni osservate";
   if ((!levels && !professions) || !filtered.length) {
@@ -721,7 +762,7 @@ function renderNews() {
         : events.length
           ? "Nessuna variazione corrisponde ai filtri."
           : state.data.history?.has_comparison
-            ? "Nessun incremento osservato negli ultimi sette giorni."
+            ? "Nessun incremento osservato negli ultimi cinque giorni."
             : "Storico insufficiente: la prima osservazione stabilisce il punto di partenza.";
     target.replaceChildren(
       empty(
@@ -735,7 +776,33 @@ function renderNews() {
     );
     return;
   }
-  renderFeed(target, filtered, "", true, false);
+  target.replaceChildren();
+  const groups = new Map();
+  for (const event of filtered) {
+    const day = romeDay(event.observed_at);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(event);
+  }
+  for (const [index, [day, events]] of [...groups].sort(([a], [b]) => b.localeCompare(a)).entries()) {
+    const disclosure = node("details", "activity-day"),
+      summary = node("summary"),
+      content = node("div", "activity-day-content");
+    disclosure.dataset.eventDay = day;
+    summary.textContent = new Intl.DateTimeFormat("it-IT", {
+      timeZone: "Europe/Rome",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(day + "T12:00:00Z"));
+    renderFeed(content, events, "", true, false, { timeOnly: true, dayHeadings: false });
+    disclosure.open = newsExpansion.has(day) ? newsExpansion.get(day) : index === 0;
+    disclosure.addEventListener("toggle", () => {
+      if (disclosure.isConnected) newsExpansion.set(day, disclosure.open);
+    });
+    disclosure.append(summary, content);
+    target.append(disclosure);
+  }
 }
 function latestProfessionObservation(data) {
   const values = (data.members || [])
@@ -965,7 +1032,7 @@ function renderHome() {
     : !data.history?.has_comparison
       ? "Storico insufficiente: la prima osservazione stabilisce il punto di partenza."
       : "Nessun incremento osservato oggi per il personaggio visualizzato.";
-  renderFeed($("#today-feed"), personalEvents, message, true, false);
+  renderFeed($("#today-feed"), personalEvents, message, true, false, { timeOnly: true });
 }
 function renderPersonal() {
   const target = $("#selected-characters");
@@ -2793,18 +2860,23 @@ function renderDungeons() {
     sources.append(p);
   }
 }
-function questGuide(d) {
+function questGuide(d, { preparation = false } = {}) {
   const section = node("section", "detail-section quest-guide"),
     guide = MagazGuides.links[d.id];
-  for (const [key, title] of [
-    ["bosses", "Boss"],
-    ["quests", "Quest"],
-  ]) {
-    if (!guide?.[key]?.length) continue;
+  if (preparation) section.classList.add("quest-preparation");
+  for (const [key, title] of preparation
+    ? [["quests", "Quest"]]
+    : [
+        ["bosses", "Boss"],
+        ["quests", "Quest"],
+      ]) {
+    const entries = preparation ? preparationQuests(guide) : guide?.[key] || [];
+    if (!entries.length && !preparation) continue;
     const column = node("section", "dungeon-link-section");
     column.append(node("h3", null, title));
     const list = node("ul", "dungeon-links");
-    for (const entry of guide[key]) {
+    if (!entries.length) column.append(node("p", "muted", "Nessuna quest verificata per l\u2019Alleanza"));
+    for (const entry of entries) {
       const row = node("li"),
         url = wikiDestination(entry),
         name = node(key === "bosses" ? "strong" : "span", null, entry.name);
@@ -2816,8 +2888,39 @@ function questGuide(d) {
         link.append(name);
         row.append(link);
       } else row.append(name);
-      if (entry.optional) row.append(node("small", "muted", "Opzionale"));
-      if (entry.faction) row.append(node("small", "muted", entry.faction === "Horde" ? "Orda" : "Alleanza"));
+      if (key === "bosses" && entry.optional === true) {
+        const explanation = node("span", "optional-explanation", "Boss opzionale nel catalogo verificato."),
+          marker = action("*", () => {
+            explanation.hidden = !explanation.hidden;
+            marker.setAttribute("aria-expanded", String(!explanation.hidden));
+          });
+        explanation.id = "boss-optional-" + ++fieldNumber;
+        explanation.hidden = true;
+        marker.className = "optional-marker";
+        marker.setAttribute("aria-label", "Boss opzionale");
+        marker.setAttribute("aria-expanded", "false");
+        marker.setAttribute("aria-controls", explanation.id);
+        marker.title = "Boss opzionale";
+        marker.addEventListener("blur", () => {
+          explanation.hidden = true;
+          marker.setAttribute("aria-expanded", "false");
+        });
+        marker.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            explanation.hidden = true;
+            marker.setAttribute("aria-expanded", "false");
+          }
+        });
+        row.append(marker, explanation);
+      }
+      if (entry.faction)
+        row.append(
+          node(
+            "small",
+            "muted",
+            entry.faction === "Horde" ? "Orda" : entry.faction === "Both" ? "Entrambe le fazioni" : "Alleanza",
+          ),
+        );
       list.append(row);
     }
     column.append(list);
@@ -3384,7 +3487,7 @@ function groupCard(slot, group, readonly = false) {
       card.append(
         action("Quest da preparare", () => {
           const box = sharedDialog("Quest da preparare");
-          box.append(questGuide(dungeon));
+          box.append(questGuide(dungeon, { preparation: true }));
         }),
       );
     if (group.cancelled) card.append(node("p", "availability", "Proposta annullata"));
@@ -4021,7 +4124,10 @@ if (typeof document !== "undefined") {
     if (state.data) openEditor();
   });
   setInterval(() => {
-    if (state.data) renderHome();
+    if (state.data) {
+      renderHome();
+      if (state.route === "news") renderNews();
+    }
   }, 60000);
   start();
 }
@@ -4085,6 +4191,9 @@ if (typeof module !== "undefined")
   module.exports = {
     publicJSON,
     romeDay,
+    romeTime,
+    fiveDayEvents,
+    preparationQuests,
     compactDate,
     todayChanges,
     readSelection,
