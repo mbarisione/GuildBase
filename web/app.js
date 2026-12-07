@@ -2735,6 +2735,7 @@ function acceptAccount(me, generation = accountGeneration) {
     resetAuction();
   }
   shared.me = me;
+  if (changed) auction.owner = me?.account_id || null;
   if (changed) renderAuction();
   scheduleAccountExpiry();
 }

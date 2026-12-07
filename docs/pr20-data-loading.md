@@ -28,9 +28,9 @@ Crescita immediately renders the original skill model, quantities, trainer infor
 
 ## Controlled measurements
 
-Same isolated HTTPS Edge 390px setup and 1,200ms artificial market delay before/after. This raw-source harness excludes built-asset HTTP cache improvements. SQL counters count statements, not billable rows; body/transfer bytes are local browser observations. Times include browser automation overhead. Fresh time is separate from first useful content.
+Same isolated HTTPS Edge 390px setup and 1,200ms artificial market delay before/after. This raw-source harness excludes built-asset HTTP cache improvements. SQL counters count statements, not billable rows; body/transfer bytes are local browser observations. Times include browser automation overhead. Check-complete time is separate from first useful content. The harness field named fresh_ms measures request completion, not proof of a newer source observation. If a source fails or returns the same snapshot, no new fresh-price arrival is claimed.
 
-| Path | Before useful/fresh ms | After useful/fresh ms | Before/after browser requests | Before/after body bytes | Before/after upstream requests |
+| Path | Before useful/check-complete ms | After useful/check-complete ms | Before/after browser requests | Before/after body bytes | Before/after upstream requests |
 |---|---|---|---|---|---|
 | app cold | 85/103 | 80/95 | 20/20 | 406747/416483 | 0/0 |
 | app warm | 85/104 | 78/94 | 20/20 | 406747/416483 | 0/0 |
@@ -105,3 +105,49 @@ The legacy accounts-browser harness has the previously documented unrelated text
 Final built payloads (uncompressed bytes): full compatible snapshot 465,584; first dashboard 312,019; deferred definitions 176,015. Definitions exclude source/check timestamps and crafters; those stay in the dashboard and are merged without advancing observations.
 
 Validation: 156 JavaScript tests, 112 generated-Worker tests, 88 Python tests; complete candidate browser, version/correction/lazy-fallback browser, public 320/390/1440 browser, calendar editor browser, formatting, both builds, paths and whitespace checks. Published test-app measurements follow deployment on PR #20; fixture numbers are not presented as WAN speed guarantees.
+
+
+Published acceptance at e9566cd: all three modeled-item images rendered with valid local mappings and no fallback, now using versioned asset URLs. All eight protected table fingerprints are checked around release; the live acceptance is read-only. Source-check outcomes and the final published timing table are recorded directly in PR #20, including the cold-opening regression rather than claiming universal speedup.
+
+
+## Published before/after observations (same retained account/browser)
+
+Before ec3ee31 versus first performance deployment e9566cd; cold means browser cache cleared, not reset D1/provider/edge state. Normal real source state varied. These are individual samples, not percentile guarantees. Internal fresh_ms means check completion: a failure or unchanged source snapshot is never claimed as a new price observation.
+
+| Entry | Useful ms before/after | Check complete ms before/after | Requests before/after | API requests before/after | Transferred bytes before/after |
+|---|---|---|---|---|---|
+| app cold | 993/1981 | 1167/1996 | 40/32 | 2/2 | 277182/226942 |
+| app warm | 1042/970 | 1058/1019 | 42/42 | 2/2 | 19228/9628 |
+| character first | 115/107 | 117/110 | 1/1 | 0/0 | 300/300 |
+| guild character first | 237/172 | 242/173 | 1/1 | 0/0 | 300/300 |
+| the-deadmines first | 351/233 | 354/235 | 1/1 | 0/0 | 300/300 |
+| the-deadmines preparation first | 11/5 | 13/7 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul first | 274/257 | 276/258 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul preparation first | 10/5 | 12/6 | 0/0 | 0/0 | 0/0 |
+| character repeat | 235/203 | 238/206 | 2/2 | 0/0 | 600/600 |
+| guild character repeat | 194/202 | 195/204 | 1/1 | 0/0 | 300/300 |
+| the-deadmines repeat | 225/179 | 225/180 | 1/1 | 0/0 | 300/300 |
+| the-deadmines preparation repeat | 10/6 | 10/8 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul repeat | 220/191 | 222/194 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul preparation repeat | 9/6 | 12/8 | 0/0 | 0/0 | 0/0 |
+| character return | 241/198 | 243/200 | 2/2 | 0/0 | 600/600 |
+| guild character return | 172/202 | 176/203 | 1/1 | 0/0 | 300/300 |
+| the-deadmines return | 232/179 | 234/180 | 1/1 | 0/0 | 300/300 |
+| the-deadmines preparation return | 10/6 | 12/8 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul return | 209/188 | 212/190 | 0/0 | 0/0 | 0/0 |
+| razorfen-kraul preparation return | 9/4 | 13/6 | 0/0 | 0/0 | 0/0 |
+| Burro 114-120 cold | 78/68 | 21690/21970 | 4/6 | 1/2 | 7473/8417 |
+| Burro 114-120 warm | 95/58 | 431/60 | 1/0 | 1/0 | 625/0 |
+| Linen search cold | 24610/840 | 24613/1295 | 3/2 | 3/2 | 3849/1343 |
+| Linen search warm | 38/34 | 433/462 | 1/1 | 1/1 | 640/670 |
+| Linen history | 823/808 | 829/810 | 1/1 | 1/1 | 928/928 |
+| existing favorite history | 36/25 | 38/28 | 0/0 | 0/0 | 0/0 |
+| explicit price refresh | 56/55 | 890/860 | 2/2 | 2/2 | 1251/1316 |
+
+The first cold app sample regressed (993 to 1,981ms), despite transfer falling from 277,182 to 226,942 bytes. This is retained evidence, not hidden. A diagnostic follow-up measured 1,171ms cold and 480ms warm. On that trace, script startup ended at 267/52ms, the dynamic dashboard at 356/87ms, and /account/session at 994/454ms; first useful personal content followed at 1,171/480ms. Authentication bootstrap/WAN remains the measured initial-load dependency; no authorization was bypassed to improve the number.
+
+Planner price results contained valid listed quotes for all five ingredients, snapshot 2026-12-07T19:43:30.654Z; the API check completed at about 22 seconds with the plan usable throughout. Linen Cloth and Bolt of Linen Cloth refreshes failed in this sample: their usable original 2026-12-07T18:42:34.250Z observations remained visible with stale/failure flags. Thus 840ms is time to known content, not a successful fresh auction arrival. No fresh Linen snapshot was observed. This is a verified failure fallback, not fixture evidence or a claim that the provider became faster.
+
+All three named icons had mappings, loaded actual local images in the deployed planner and displayed no fallback (versioned URLs ending ?v=5cacb9d32cc7). Fixture-only cases include forced indefinite waits, outage combinations, changed target/account and the two-version catalog correction. Published dungeon/preparation verification uses the shared renderer and actual static catalog; fixture calendar entry controls additionally cover the normal button journey. Both themes and 320/390/1440 layouts passed published regression checks.
+
+The follow-up retains planner quote memory on the first Smazzi navigation in the same authenticated account; the account owner is set when accepting the session, while actual account changes still clear all private state. A focused browser regression confirms this cross-view reuse without a new quote API call.
