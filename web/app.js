@@ -491,7 +491,7 @@ function characterCard(member, label = "", featured = false, controls = true, co
 }
 function featuredEquipment(items) {
   const known = items
-    .filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0)
+    .filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0 && !["SHIRT", "TABARD"].includes(i.slot))
     .sort(
       (a, b) =>
         a.item_level - b.item_level ||
@@ -554,9 +554,22 @@ function characterDetails(member) {
   const featured = featuredEquipment(member.equipment || []);
   if (!featured.length)
     gear.append(node("p", "muted", "Item level individuali non disponibili. Nessuna classifica deducibile."));
-  for (const [label, items] of featured) {
+  const knownItems = (member.equipment || []).filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0);
+  if (knownItems.length)
+    gear.append(
+      node(
+        "p",
+        "muted",
+        `Item level verificato per ${knownItems.length}/${member.equipment.length} oggetti; valori mancanti esclusi dal confronto.`,
+      ),
+    );
+  for (const [label, items] of featured)
+    gear.append(
+      node("p", "muted", `${label}: ${items.map((i) => `${i.name || i.slot} (${i.item_level})`).join(", ")}`),
+    );
+  for (const [label, items] of [["Oggetti equipaggiati", member.equipment || []]]) {
     gear.append(node("h4", null, label));
-    const list = node("ul", "equipment-list");
+    const list = node("ul", "equipment-list equipment-grid");
     for (const item of items) {
       const row = node("li"),
         body = node("div"),
@@ -609,7 +622,11 @@ function characterDetails(member) {
       body.append(
         node("small", null, item.slot || "Slot non disponibile"),
         wrap,
-        node("small", null, `Livello oggetto ${item.item_level}`),
+        node(
+          "small",
+          null,
+          numeric(item.item_level) ? `Livello oggetto ${item.item_level}` : "Item level non disponibile",
+        ),
       );
       row.append(equipmentIcon(item), body);
       list.append(row);
@@ -625,7 +642,7 @@ function characterDetails(member) {
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     gear.append(a);
-  } else gear.append(node("p", "muted", "Armory Forever EU: collegamento esatto non verificato."));
+  }
   gear.append(node("small", "freshness", freshLabel(member.freshness?.equipment)));
   content.append(gear);
   const progress = node("section", "detail-section");
@@ -1046,9 +1063,9 @@ function renderGrowth() {
   target.replaceChildren();
   if (!state.data) return;
   const members = state.data.members.filter((m) =>
-    (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
-  );
-  const main = personalMain(state.data, state.selection),
+      (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
+    ),
+    main = personalMain(state.data, state.selection),
     member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
   const form = node("form", "shared-form"),
     who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
@@ -1057,20 +1074,20 @@ function renderGrowth() {
   const start = node("input"),
     end = node("input");
   start.type = end.type = "number";
-  start.min = "95";
-  start.max = "154";
-  end.min = "96";
-  end.max = "155";
+  start.min = end.min = "1";
+  start.max = "299";
+  end.max = "300";
   start.required = end.required = true;
-  function defaults() {
-    const m = members.find((m) => String(m.id) === who.value),
-      p = m?.primary_professions?.find((p) => p.id === 164 || professionName(p) === "Blacksmithing");
+  const getMember = () =>
+    MagazGrowth.knowledge(
+      members.find((m) => String(m.id) === who.value),
+      state.data.craftables,
+    );
+  const defaults = () => {
+    const p = getMember()?.primary_professions.find((p) => p.id === 164);
     start.value = numeric(p?.current) ? p.current : "";
-    end.value =
-      numeric(p?.current) && p.current >= 95 && p.current < 155
-        ? Math.min(155, Math.ceil((p.current + 1) / 10) * 10)
-        : 140;
-  }
+    end.value = numeric(p?.current) ? Math.min(300, Math.ceil((p.current + 1) / 10) * 10) : 140;
+  };
   who.addEventListener("change", defaults);
   defaults();
   field(form, "Punteggio iniziale", start);
@@ -1078,124 +1095,158 @@ function renderGrowth() {
   const button = node("button", "button primary", "Calcola percorso");
   button.type = "submit";
   form.append(button);
-  target.append(form);
   target.append(
+    form,
     node(
       "p",
       "muted",
-      "Copertura verificata: Blacksmithing 95–155, due ricette. Guadagni dopo il giallo: stima probabilistica lineare, non garanzia Blizzard. Materiali richiesti non equivalgono a inventario disponibile.",
+      "Prima le ricette che conosci e puoi usare. I guadagni non garantiti sono stime; prezzi mancanti restano sconosciuti. I materiali richiesti non sono il tuo inventario.",
     ),
   );
   const output = node("div");
   output.setAttribute("aria-live", "polite");
   target.append(output);
-  const source = node("a", null, "Dati e soglie Forever: BootyBayBroker");
-  source.href = MagazGrowth.source;
-  source.target = "_blank";
-  source.rel = "noopener";
-  target.append(source);
+  const notes = node("details", "context-sources"),
+    reference = node("a", null, "BootyBayBroker: riferimento Forever");
+  reference.href = MagazGrowth.source;
+  reference.target = "_blank";
+  reference.rel = "noopener";
+  notes.append(
+    node("summary", null, "Fonti e copertura"),
+    node(
+      "p",
+      null,
+      "Catalogo statico verificato: quattro ricette, intervalli 95–170. La copertura personale dipende da conoscenza e rango. Probabilità stimata lineare fra giallo e grigio, non confermata da Blizzard. Catalogo di gilda, ricette del personaggio e ricette con soglie verificate sono insiemi distinti.",
+    ),
+    reference,
+  );
+  for (const url of [
+    ...new Set(
+      MagazGrowth.recipes.flatMap((r) => [r.source, r.threshold_source]).filter((u) => u && u !== MagazGrowth.source),
+    ),
+  ]) {
+    const link = node("a", null, "Bronze Battle Axe: fonte delle soglie e acquisizione");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    notes.append(link);
+  }
+  target.append(notes);
+  let sequence = 0;
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const generation = accountGeneration,
-      observed = members.find((m) => String(m.id) === who.value),
-      m = observed
-        ? {
-            ...observed,
-            primary_professions: observed.primary_professions.map((p) => ({
-              ...p,
-              recipes: (state.data.craftables || [])
-                .filter(
-                  (r) => r.profession_id === p.id && r.crafters?.some((c) => String(c.id) === String(observed.id)),
-                )
-                .map((r) => ({ id: r.recipe_id })),
-            })),
-          }
-        : null,
+    const serial = ++sequence,
+      generation = accountGeneration,
+      m = getMember(),
       from = Number(start.value),
       to = Number(end.value);
-    let routes = MagazGrowth.recipes.map((r) => MagazGrowth.route(r, from, to, m)).filter(Boolean);
-    output.replaceChildren();
-    if (!routes.length) {
-      output.append(
-        empty("Intervallo non coperto dai dati verificati. Prova un obiettivo entro 155 partendo da almeno 95."),
-      );
-      return;
-    }
-    const ids = [...new Set(routes.flatMap((r) => r.materials.map((m) => m.id)))];
-    button.disabled = true;
-    let quotes = [];
-    try {
-      if (shared.me) quotes = (await auctionApi("/auction/quotes?ids=" + ids.join(","))).items;
-    } catch (_) {
-    } finally {
-      button.disabled = false;
-    }
-    if (generation !== accountGeneration || !target.isConnected) return;
-    routes = routes.map((r) => MagazGrowth.route(r.recipe, from, to, m, quotes));
-    routes.sort((a, b) => (a.total_copper ?? Infinity) - (b.total_copper ?? Infinity) || a.recipe.id - b.recipe.id);
-    for (const [index, r] of routes.entries()) {
-      const section = node("section", "detail-section");
-      section.append(
-        node(
-          "h3",
-          null,
-          `${index === 0 && r.total_copper !== null ? "Percorso confrontabile: " : "Alternativa: "}${r.recipe.name}`,
-        ),
-        node(
-          "p",
-          null,
-          `${from}–${to}: ${r.guaranteed ? "Guadagni garantiti" : "Stima"} · ${r.crafts} creazioni · ${r.output} oggetti prodotti`,
-        ),
-        node(
-          "p",
-          null,
-          r.known
-            ? "Ricetta conosciuta. Costo apprendimento: 0."
-            : "Da acquisire: costo e requisito di apprendimento non verificati; esclusa dal confronto completo.",
-        ),
-      );
-      const list = node("ul");
-      for (const material of r.materials)
-        list.append(
-          node(
-            "li",
-            null,
-            `${material.name}: ${material.quantity} per creazione × ${r.crafts} = ${material.total_quantity} · ${material.copper === null ? "Prezzo sconosciuto" : formatCopper(material.copper)}${material.observed_at ? " · " + auctionSnapshot(material.observed_at) : ""}${material.stale ? " · Ultimo prezzo noto" : ""}`,
-          ),
-        );
-      section.append(
-        node("h4", null, "Lista della spesa consolidata"),
-        list,
-        node(
-          "p",
-          null,
-          `Totale stimato materiali e apprendimento: ${r.total_copper === null ? "Sconosciuto (prezzi o prerequisiti incompleti)" : formatCopper(r.total_copper)}`,
-        ),
-        node(
-          "p",
-          "muted",
-          r.prerequisite
-            ? "Massimo professione osservato sufficiente; nessun nuovo rango necessario."
-            : "Verifica il rango professione e l'apprendimento prima di procedere.",
-        ),
-      );
-      const npc = MagazGuides.npcs[String(r.recipe.trainer_id)];
-      if (npc) {
-        const a = node("a", null, `${npc.name} · ${npc.zone} · trainer`);
-        a.href = npc.source;
-        a.target = "_blank";
-        a.rel = "noopener";
-        section.append(a);
+    function draw(quotes, loading = false) {
+      if (serial !== sequence || generation !== accountGeneration || !target.isConnected) return;
+      const plan = MagazGrowth.plan(from, to, m, quotes);
+      output.replaceChildren(node("h3", null, "Percorso con ricette conosciute"));
+      if (plan.invalid) {
+        output.append(empty("Inserisci un intervallo valido tra 1 e 300."));
+        return;
       }
-      if (!shared.me)
-        section.append(
+      if (loading) output.append(node("p", "muted", "Percorso disponibile; aggiornamento prezzi condivisi in corso…"));
+      for (const gap of plan.gaps)
+        output.append(
           node(
             "p",
-            "muted",
-            "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance. Nessun prezzo mancante è considerato zero.",
+            "availability",
+            `Intervallo ${gap.from}–${gap.to} non pianificabile con le tue ricette e i dati verificati.`,
           ),
         );
-      output.append(section);
+      for (const step of plan.steps) {
+        const card = node("article", "growth-step"),
+          heading = node("div", "profession-identity");
+        heading.append(
+          equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }),
+          node("h4", null, step.recipe.name),
+        );
+        card.append(
+          heading,
+          node(
+            "p",
+            null,
+            `${step.start}–${step.target} · ${step.crafts} creazioni ${step.guaranteed ? "con guadagni garantiti" : "stimate"} · ${step.known ? "Ricetta conosciuta" : "Da apprendere"}`,
+          ),
+        );
+        const list = node("ul");
+        for (const material of step.materials)
+          list.append(
+            node(
+              "li",
+              null,
+              `${material.name}: ${material.quantity} × ${step.crafts} = ${material.total_quantity} · ${material.copper === null ? "Prezzo sconosciuto" : formatCopper(material.copper)}${material.observed_at ? " · " + auctionSnapshot(material.observed_at) : ""}${material.stale ? " · Ultimo prezzo noto" : ""}`,
+            ),
+          );
+        card.append(
+          list,
+          node(
+            "p",
+            null,
+            `Costo materiali stimato: ${step.materials_copper === null ? "Sconosciuto" : formatCopper(step.materials_copper)}. Apprendimento: 0 per ricetta conosciuta.`,
+          ),
+        );
+        output.append(card);
+      }
+      output.append(
+        node(
+          "p",
+          null,
+          `Totale percorso: ${plan.total_copper === null ? "Sconosciuto (prezzi, copertura o prerequisiti incompleti)" : formatCopper(plan.total_copper)}`,
+        ),
+      );
+      const shopping = new Map();
+      for (const step of plan.steps)
+        for (const m of step.materials)
+          shopping.set(m.id, { name: m.name, quantity: (shopping.get(m.id)?.quantity || 0) + m.total_quantity });
+      if (shopping.size) {
+        output.append(node("h4", null, "Lista della spesa consolidata"));
+        const list = node("ul");
+        for (const m of shopping.values()) list.append(node("li", null, `${m.name} × ${m.quantity}`));
+        output.append(list);
+      }
+      const alternatives = MagazGrowth.recipes
+        .filter((r) => !m?.primary_professions?.find((p) => p.id === 164)?.recipes.some((k) => k.id === r.id))
+        .map((r) => MagazGrowth.route(r, from, to, m, quotes))
+        .filter(Boolean);
+      if (alternatives.length) {
+        const box = node("details", "context-sources");
+        box.append(node("summary", null, "Alternative da apprendere"));
+        for (const r of alternatives) {
+          const npc = MagazGuides.npcs[String(r.recipe.trainer_id)],
+            source = node("a", null, "Fonte acquisizione");
+          source.href = r.recipe.source;
+          source.target = "_blank";
+          source.rel = "noopener";
+          box.append(
+            node("h4", null, r.recipe.name),
+            node(
+              "p",
+              null,
+              `${r.crafts} creazioni stimate · materiali ${r.materials_copper === null ? "sconosciuti" : formatCopper(r.materials_copper)}. ${npc?.name || "Trainer"} · ${npc?.zone || "zona non verificata"}. ${r.recipe.learn_skill ? "Requisito riportato: Blacksmithing " + r.recipe.learn_skill : "Requisito di apprendimento non verificato"}. Tariffa Forever non verificata: esclusa dal confronto completo.`,
+            ),
+            source,
+          );
+        }
+        output.append(box);
+      }
+      if (!shared.me)
+        output.append(node("p", "muted", "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance."));
+    }
+    draw([], !!shared.me);
+    if (!shared.me) return;
+    const ids = [...new Set(MagazGrowth.recipes.flatMap((r) => r.materials.map((m) => m.id)))];
+    button.disabled = true;
+    try {
+      const data = await auctionApi("/auction/quotes?ids=" + ids.join(","));
+      draw(data.items);
+    } catch (_) {
+      draw([]);
+    } finally {
+      button.disabled = false;
     }
   });
 }
@@ -1422,6 +1473,7 @@ function resetAuction() {
   auction.owner = null;
   auction.loadedAt = 0;
   auction.sequence++;
+  auctionSeries.clear();
   auction.ids = [];
   auction.favorites = [];
   auction.watches = [];
@@ -1467,54 +1519,169 @@ async function pumpAuctionIcons() {
   }
   auctionIcons.running = false;
 }
-async function loadAuctionHistory(item, target) {
-  if (target.dataset.loading === "true" || !shared.me) return;
-  const generation = accountGeneration;
-  target.dataset.loading = "true";
-  target.replaceChildren(node("p", "muted", "Caricamento storico; il prezzo corrente resta disponibile."));
-  try {
-    const data = await auctionApi("/auction/history/" + item.id);
-    if (generation !== accountGeneration || !shared.me || !target.isConnected) return;
-    target.replaceChildren(node("h4", null, "Ultime rilevazioni: acquisto minimo per unità"));
-    target.append(
-      node(
-        "p",
-        "muted",
-        `${data.points.length}/30 osservazioni · ${data.source} · ${data.resolution === "hour" ? "rilevazioni orarie" : "osservazioni locali"}${data.stale ? " · Ultimo storico noto; fonte non disponibile" : ""}`,
-      ),
+const auctionSeries = new Map();
+function priceSeries(points) {
+  const byTime = new Map();
+  for (const p of points || [])
+    if (Number.isFinite(Date.parse(p.observed_at))) byTime.set(new Date(p.observed_at).toISOString(), p);
+  const ordered = [...byTime.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-30)
+    .map(([time, p]) => ({ ...p, observed_at: time }));
+  const first = Date.parse(ordered[0]?.observed_at),
+    last = Date.parse(ordered.at(-1)?.observed_at),
+    values = ordered.filter((p) => numeric(p.copper)).map((p) => p.copper),
+    low = Math.min(...values),
+    high = Math.max(...values);
+  return ordered.map((p) => ({
+    ...p,
+    x: first === last ? 300 : 35 + (530 * (Date.parse(p.observed_at) - first)) / (last - first),
+    y: numeric(p.copper) ? (low === high ? 72 : 120 - (100 * (p.copper - low)) / (high - low)) : 145,
+  }));
+}
+function drawAuctionHistory(data, target) {
+  target.replaceChildren(node("h4", null, "Acquisto minimo per unità"));
+  target.append(
+    node(
+      "p",
+      "muted",
+      `${data.points.length}/30 osservazioni · ${data.source}${data.stale ? " · Ultimo storico noto" : ""}${data.refresh_pending ? " · verifica in background richiesta" : ""}`,
+    ),
+  );
+  if (!data.points.length) {
+    target.append(node("p", "muted", "Storico non ancora disponibile."));
+    return;
+  }
+  const points = priceSeries(data.points),
+    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+    detail = node("p", "history-selection"),
+    select = node("select", "history-select");
+  svg.setAttribute("viewBox", "0 0 600 190");
+  svg.classList.add("price-line-chart");
+  svg.setAttribute("aria-label", "Prezzo nel tempo: rilevazioni della fonte");
+  detail.setAttribute("role", "status");
+  const add = (tag, attrs) => {
+    const e = document.createElementNS(svg.namespaceURI, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  const show = (p) => {
+    detail.replaceChildren(node("small", null, auctionSnapshot(p.observed_at) + " · "));
+    if (p.quantity === 0) detail.append(document.createTextNode("Nessuna inserzione"));
+    else if (numeric(p.copper)) detail.append(coinPrice(p.copper));
+    else detail.append(document.createTextNode("Prezzo non disponibile"));
+    select.value = p.observed_at;
+  };
+  let previous = null,
+    previousDay = null;
+  for (const [i, p] of points.entries()) {
+    if (previous && numeric(previous.copper) && numeric(p.copper))
+      svg.append(add("line", { x1: previous.x, y1: previous.y, x2: p.x, y2: p.y }));
+    const group = add("g", {
+      role: "button",
+      tabindex: "0",
+      "aria-label":
+        auctionSnapshot(p.observed_at) +
+        ": " +
+        (p.quantity === 0
+          ? "Nessuna inserzione"
+          : numeric(p.copper)
+            ? formatCopper(p.copper)
+            : "Prezzo non disponibile"),
+    });
+    group.classList.add("history-point");
+    group.append(add("circle", { cx: p.x, cy: p.y, r: 4, ...(!numeric(p.copper) ? { class: "missing-marker" } : {}) }));
+    group.addEventListener("click", () => show(p));
+    group.addEventListener("focus", () => show(p));
+    group.addEventListener("keydown", (e) => {
+      if (["Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        show(p);
+      }
+      if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        svg
+          .querySelectorAll("[role=button]")
+          [Math.max(0, Math.min(points.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))].focus();
+      }
+    });
+    svg.append(group);
+    const date = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short" }).format(
+      new Date(p.observed_at),
     );
-    if (!data.points.length) {
-      target.append(node("p", "muted", "Storico non ancora disponibile. Nessuna osservazione inventata."));
-      return;
-    }
-    const values = data.points.filter((p) => numeric(p.copper)),
-      max = Math.max(1, ...values.map((p) => p.copper));
-    const chart = node("div", "history-chart"),
-      label = node("p", "history-selection");
-    label.setAttribute("role", "status");
-    for (const p of data.points) {
-      const description = `${auctionSnapshot(p.observed_at)}: ${p.quantity === 0 ? "Nessuna inserzione" : numeric(p.copper) ? formatCopper(p.copper) : "Prezzo sconosciuto"}`;
-      const point = action(description, () => {
-        label.textContent = description;
+    if (i === 0 || i === points.length - 1 || date !== previousDay || i % 6 === 0) {
+      const tick = add("text", {
+        x: p.x,
+        y: 164,
+        "text-anchor": i === 0 ? "start" : i === points.length - 1 ? "end" : "middle",
       });
-      point.className = "history-point";
-      point.title = description;
-      point.setAttribute("aria-label", description);
-      point.style.setProperty("--height", numeric(p.copper) ? 8 + Math.round((p.copper / max) * 76) + "px" : "4px");
-      point.textContent = "";
-      if (!numeric(p.copper)) point.classList.add("history-gap");
-      chart.append(point);
+      tick.textContent = new Intl.DateTimeFormat("it-IT", {
+        timeZone: "Europe/Rome",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(p.observed_at));
+      svg.append(tick);
+      if (date !== previousDay) {
+        const day = add("text", { x: p.x, y: 182, "text-anchor": i === 0 ? "start" : "middle" });
+        day.textContent = date;
+        svg.append(day);
+      }
     }
-    target.append(
-      chart,
-      label,
-      node("small", "muted", "Tocca una colonna per prezzo e orario esatti. Le lacune non sono interpolate."),
-    );
+    const option = node("option", null, auctionSnapshot(p.observed_at));
+    option.value = p.observed_at;
+    select.append(option);
+    previous = p;
+    previousDay = date;
+  }
+  svg.addEventListener("pointerdown", (e) => {
+    const rect = svg.getBoundingClientRect(),
+      x = ((e.clientX - rect.left) * 600) / rect.width;
+    show(points.reduce((best, p) => (Math.abs(p.x - x) < Math.abs(best.x - x) ? p : best), points[0]));
+  });
+  select.addEventListener("change", () => show(points.find((p) => p.observed_at === select.value)));
+  const label = node("label", null, "Rilevazione");
+  label.append(select);
+  target.append(
+    svg,
+    label,
+    detail,
+    node(
+      "small",
+      "muted",
+      "Segmenti tra osservazioni, non prezzi intermedi verificati. Le lacune senza prezzo restano interrotte.",
+    ),
+  );
+  show(points.at(-1));
+}
+async function loadAuctionHistory(item, target, refresh = false) {
+  if (!shared.me || target.dataset.loading === "true") return;
+  const generation = accountGeneration;
+  if (refresh) auctionSeries.set(item.id, { data: auctionSeries.get(item.id)?.data, at: 0 });
+  const old = auctionSeries.get(item.id);
+  if (old?.data) drawAuctionHistory(old.data, target);
+  if (old?.data && Date.now() - old.at < 60000 && !refresh) return;
+  target.dataset.loading = "true";
+  if (!old?.data)
+    target.replaceChildren(node("p", "muted", "Caricamento storico; il prezzo corrente resta disponibile."));
+  let entry = old;
+  try {
+    if (!entry?.promise) {
+      entry = { ...old, promise: auctionApi("/auction/history/" + item.id + (refresh ? "?refresh=1" : "")) };
+      auctionSeries.set(item.id, entry);
+    }
+    const data = await entry.promise;
+    if (generation !== accountGeneration || !shared.me) return;
+    auctionSeries.set(item.id, { data, at: Date.now() });
+    if (target.isConnected) drawAuctionHistory(data, target);
   } catch (_) {
-    if (generation === accountGeneration && shared.me && target.isConnected)
-      target.replaceChildren(
-        node("p", "availability", "Storico temporaneamente non disponibile. Il prezzo corrente resta valido."),
-      );
+    if (generation === accountGeneration && shared.me && target.isConnected) {
+      if (old?.data) drawAuctionHistory({ ...old.data, stale: true }, target);
+      else
+        target.replaceChildren(
+          node("p", "availability", "Storico temporaneamente non disponibile. Il prezzo corrente resta valido."),
+        );
+    }
+    if (auctionSeries.get(item.id) === entry) auctionSeries.delete(item.id);
   } finally {
     target.dataset.loading = "false";
   }
@@ -1540,7 +1707,7 @@ function renderAuction() {
       ? "Caricamento dei preferiti, degli avvisi e dei prezzi…"
       : !allowed
         ? "Preferiti e avvisi disponibili dopo l’accesso."
-        : !auction.favorites.length && !auction.watches.length
+        : !auction.favorites.length && !auction.watches.some((w) => w.enabled)
           ? "Nessun preferito o avviso. Cerca un oggetto e salvalo con la stella o configura un avviso prezzo."
           : "Preferiti e avvisi sincronizzati con il tuo account.");
   $("#auction-write-status").textContent = auction.favoriteError;
@@ -1577,7 +1744,9 @@ function renderAuction() {
       ahPrice.href = "https://ahprice.com/item/" + encodeURIComponent(String(item.id));
       ahPrice.target = "_blank";
       ahPrice.rel = "noopener noreferrer";
-      body.append(ahPrice);
+      const sources = node("details", "context-sources");
+      sources.append(node("summary", null, "Fonti"), ahPrice);
+      body.append(sources);
       if (target.id === "auction-results" && item.retained_query && item.retained_query !== auction.query)
         body.append(node("small", "availability", "Risultato precedente per " + item.retained_query));
       if (item.kind === "empty")
@@ -1629,8 +1798,9 @@ function renderAuction() {
         body.append(node("p", "availability", auction.favoriteError));
       if (target.id === "auction-results") {
         const history = node("section", "auction-history"),
-          open = action("Storico prezzi", () => loadAuctionHistory(item, history));
-        body.append(open, history);
+          open = action("Storico prezzi", () => loadAuctionHistory(item, history)),
+          refresh = action("Aggiorna storico", () => loadAuctionHistory(item, history, true));
+        body.append(open, refresh, history);
         if (items.length === 1) queueMicrotask(() => loadAuctionHistory(item, history));
       }
       const watch = auction.watches.find((entry) => entry.item_id === item.id),
@@ -1646,7 +1816,7 @@ function renderAuction() {
     }
   }
   const savedItems = new Map(auction.favorites.map((item) => [item.id, { ...item }]));
-  for (const watch of auction.watches) {
+  for (const watch of auction.watches.filter((w) => w.enabled)) {
     const known =
       savedItems.get(watch.item_id) ||
       [...auction.results, ...auction.favorites].find((item) => item.id === watch.item_id);
@@ -1654,7 +1824,11 @@ function renderAuction() {
       ...known,
       id: watch.item_id,
       name: watch.name || known?.name || "Oggetto non disponibile",
-      copper: watch.copper ?? known?.copper ?? watch.last_price_copper ?? null,
+      copper: watch.kind === "empty" ? null : (watch.copper ?? known?.copper ?? watch.last_price_copper ?? null),
+      observed_at: known?.observed_at || watch.observed_at || null,
+      quantity: known?.quantity ?? watch.quantity ?? null,
+      kind: known?.kind || watch.kind || "unknown",
+      stale: known?.stale ?? watch.stale,
       watch,
     });
   }
@@ -1719,7 +1893,7 @@ async function loadAuctionFavorites() {
   }
 }
 async function editAuctionWatch(item, existing) {
-  const content = sharedDialog(existing ? "Modifica avviso prezzo" : "Crea avviso prezzo"),
+  const content = sharedDialog(existing?.enabled ? "Modifica avviso prezzo" : "Crea avviso prezzo"),
     form = node("form", "shared-form"),
     target = Number.isSafeInteger(existing?.target_copper) && existing.target_copper >= 0 ? existing.target_copper : 0,
     current = [Math.floor(target / 10000), Math.floor((target % 10000) / 100), target % 100],
@@ -1730,6 +1904,13 @@ async function editAuctionWatch(item, existing) {
     coins = node("div", "coin-inputs");
   operator.value = existing?.operator === "lte" ? "lte" : "gte";
   field(form, "Avvisa quando", operator);
+  form.append(
+    node(
+      "p",
+      "muted",
+      "L’avviso viene pubblicato nel canale Telegram della gilda: lo vedono tutti gli iscritti, non è un messaggio privato. Scatta quando una nuova rilevazione raggiunge o attraversa la soglia nella direzione scelta; rileggere la stessa istantanea non lo ripete.",
+    ),
+  );
   for (const [unit, value, max] of [
     ["Oro", current[0], ""],
     ["Argento", current[1], "99"],
@@ -1775,6 +1956,9 @@ async function editAuctionWatch(item, existing) {
   goldInput.focus();
 }
 async function saveAuctionWatch(item, targetCopper, operator, enabled, button) {
+  auction.favoriteVersion++;
+  const generation = accountGeneration,
+    owner = shared.me?.account_id;
   button.disabled = true;
   $("#shared-message").textContent = "Salvataggio avviso in corso…";
   try {
@@ -1784,11 +1968,15 @@ async function saveAuctionWatch(item, targetCopper, operator, enabled, button) {
       operator,
       enabled,
     });
+    if (generation !== accountGeneration || shared.me?.account_id !== owner) return;
+    auction.favoriteVersion++;
     auction.watches = data.watches || [];
     auction.favoriteError = "";
     $("#shared-dialog").close();
   } catch (error) {
-    $("#shared-message").textContent = "Avviso non modificato. " + error.message;
+    if (generation === accountGeneration && shared.me?.account_id === owner)
+      $("#shared-message").textContent =
+        "Esito avviso non confermato. Aggiorna gli avvisi prima di riprovare. " + error.message;
   } finally {
     button.disabled = false;
     renderAuction();
@@ -2464,45 +2652,45 @@ function questGuide(d) {
     node(
       "p",
       "muted",
-      "Guida statica: diario attivo e completamenti non verificati tramite API Forever. Nessuno stato personale dedotto.",
+      "Diario e completamenti quest del personaggio non disponibili: mostriamo la guida, senza dedurre il tuo stato.",
     ),
   );
   if (!quests?.length) {
-    section.append(
-      node(
-        "p",
-        "muted",
-        "Guida per questa istanza non ancora verificata. Copertura attuale: catena Alliance di The Deadmines.",
-      ),
-    );
+    section.append(node("p", "muted", "Guida per questa istanza non ancora verificata."));
     return section;
   }
-  const list = node("ol");
-  for (const q of quests) {
+  const list = node("ol", "quest-steps");
+  for (const [index, q] of quests.entries()) {
     const npc = MagazGuides.npcs[String(q.start_npc)],
       row = node("li"),
-      source = node("a", null, `${q.name} #${q.id}`);
-    source.href = q.source;
-    source.target = "_blank";
-    source.rel = "noopener";
-    row.append(
-      source,
+      step = node("details"),
+      source = node("a", null, "Fonte del record Forever");
+    step.append(
+      node("summary", null, `${index + 1}. ${q.name}`),
+      node("p", null, `${npc.name} · ${npc.zone}`),
       node(
         "p",
         null,
-        `${npc.name} · ${npc.zone} · ${q.faction} · livello minimo ${q.minimum_level}${q.prerequisite ? " · prima completa #" + q.prerequisite : ""}`,
+        `${q.faction} · livello minimo ${q.minimum_level} · ${q.prerequisite ? "Prima completa #" + q.prerequisite : "Inizio della catena"}`,
       ),
     );
+    source.href = q.source;
+    source.target = "_blank";
+    source.rel = "noopener";
+    step.append(source);
+    row.append(step);
     list.append(row);
   }
-  section.append(
-    list,
+  const notes = node("details", "context-sources");
+  notes.append(
+    node("summary", null, "Fonti e copertura"),
     node(
       "p",
       "muted",
-      "Ordine e identificatori da record Forever; restrizioni specifiche Skyborne non confermate. Verifica l'offerta del quest giver in gioco.",
+      "Catena Alliance di The Deadmines, identificatori e ordine da record Forever. Restrizioni specifiche Skyborne non confermate. Verifica l'offerta del quest giver in gioco. Nessuna evidenza di diario o completamento è disponibile tramite una sessione autorizzata in questa verifica. Il completamento del dungeon non completa queste quest.",
     ),
   );
+  section.append(list, notes);
   return section;
 }
 function dungeonDetails(d) {
@@ -2978,6 +3166,8 @@ function renderProposalTarget() {
   box.append(back);
   target.append(box);
 }
+const calendarExpansion = new Map();
+let calendarLinkedProposal = null;
 function renderCalendar() {
   renderProposalTarget();
   sharedStatus();
@@ -2995,29 +3185,40 @@ function renderCalendar() {
     );
   const now = sharedNow().getTime();
   if (shared.snapshot.days) {
-    for (const day of shared.snapshot.days) {
-      const section = node("section", "calendar-day");
-      section.append(
-        node(
-          "h2",
-          null,
-          new Intl.DateTimeFormat("it-IT", {
-            timeZone: "Europe/Rome",
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          }).format(new Date(day.starts_at)),
-        ),
-      );
+    const linkedId = requestedProposal(),
+      linked = shared.snapshot.groups.find((g) => g.proposal_id === linkedId) || proposalTarget.data?.proposal;
+    if (linkedId && linked && calendarLinkedProposal !== linkedId) {
+      calendarExpansion.set(linked.departure_day || linked.slot.slice(0, 10), true);
+      calendarLinkedProposal = linkedId;
+    }
+    if (!linkedId) calendarLinkedProposal = null;
+    for (const [index, day] of shared.snapshot.days.entries()) {
       const groups = shared.snapshot.groups.filter(
         (g) =>
           !g.cancelled &&
           (g.departure_day || g.slot.slice(0, 10)) === day.date &&
           Date.parse(g.expires_at || new Date(Date.parse(g.starts_at) + 3600000).toISOString()) > now,
       );
-      for (const group of groups) section.append(groupCard(group, group));
-      section.append(node("p", "muted", `${groups.length}/3 proposte attive`));
-      if (groups.length < 3) section.append(action("Proponi dungeon", () => groupDialog(day, null), true));
+      const section = node("details", "calendar-day"),
+        summary = node("summary");
+      section.dataset.day = day.date;
+      const date = new Intl.DateTimeFormat("it-IT", {
+        timeZone: "Europe/Rome",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }).format(new Date(day.starts_at));
+      summary.textContent = `${date.charAt(0).toUpperCase() + date.slice(1)} · ${groups.length} ${groups.length === 1 ? "gruppo" : "gruppi"} su 3`;
+      section.open = calendarExpansion.has(day.date) ? calendarExpansion.get(day.date) : index === 0;
+      section.addEventListener("toggle", () => {
+        if (section.isConnected) calendarExpansion.set(day.date, section.open);
+      });
+      section.append(summary);
+      const body = node("div", "calendar-day-body");
+      for (const group of groups) body.append(groupCard(group, group));
+      if (groups.length < 3) body.append(action("Proponi dungeon", () => groupDialog(day, null), true));
+      else body.append(node("p", "muted", "Tre gruppi già proposti. Annullarne uno libera spazio."));
+      section.append(body);
       list.append(section);
     }
     for (const g of shared.snapshot.groups.filter(
@@ -3292,6 +3493,7 @@ function route() {
     known = ["home", "characters", "news", "guild", "professions", "dungeons", "calendar", "auction", "account"];
   const view = known.includes(requested) ? requested : "home";
   state.route = view;
+  if (view !== "calendar") calendarLinkedProposal = null;
   state.professionPage =
     view === "professions" && ["craftables", "growth"].includes(hashParts[1]) ? hashParts[1] : "rankings";
   for (const id of known) $("#view-" + id).hidden = id !== view;
@@ -3317,6 +3519,7 @@ function route() {
     renderNews();
   }
   if (view === "dungeons" && state.data) renderDungeons();
+  if (view === "calendar" && requestedProposal() && matchMedia("(max-width:700px)").matches) setSidebar(false);
   if (view === "calendar" && state.data) {
     renderCalendar();
     if (requestedProposal()) loadProposalTarget();
@@ -3626,6 +3829,7 @@ if (typeof module !== "undefined")
     professionObservationStatus,
     reliableXP,
     featuredEquipment,
+    priceSeries,
     verifiedRange,
     completionState,
     fullCompletion,

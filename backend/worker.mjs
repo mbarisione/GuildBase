@@ -218,7 +218,7 @@ function reservation({ guard, mutate }, actor, body, now) {
     [body.slot, actor.id, body.character_id, body.role, body.slot, actor.id, body.revision, now.toISOString()],
   );
 }
-export async function handle(request, env, now = new Date()) {
+export async function handle(request, env, now = new Date(), ctx = null) {
   const origin = request.headers.get("Origin"),
     allowed = (env.ALLOWED_ORIGINS || "https://mbarisione.github.io").split(",").map((v) => v.trim());
   const sameOrigin = origin === new URL(request.url).origin;
@@ -303,7 +303,7 @@ export async function handle(request, env, now = new Date()) {
     await cleanup(env, now);
     const accountRoute = await Accounts.route(request, env, now);
     if (accountRoute) return accountRoute;
-    const auctionRoute = await Auction.route(request, env, now);
+    const auctionRoute = await Auction.route(request, env, now, ctx);
     if (auctionRoute) return auctionRoute;
     const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
     if (request.method === "GET" && path === "/organizer") {
@@ -624,7 +624,7 @@ export async function handle(request, env, now = new Date()) {
 }
 export default {
   async fetch(request, env, ctx) {
-    const response = await handle(request, env);
+    const response = await handle(request, env, new Date(), ctx);
     if (ctx && response.ok && request.method === "POST" && Telegram.configured(env))
       ctx.waitUntil(Telegram.drain(env).catch(() => {}));
     return response;

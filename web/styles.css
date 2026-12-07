@@ -2535,3 +2535,10 @@ html {
 :root[data-theme="dark"] .craftable-row[data-quality="WOW_TOKEN"] {
   --quality-color: #63ddff;
 }
+
+/* Candidate disclosures and equipment are independent of metadata availability. */
+.calendar-day{display:block;padding:.35rem 0}.calendar-day>summary{cursor:pointer;padding:.85rem .35rem;font-weight:700;min-height:44px}.calendar-day-body{display:grid;gap:.75rem;padding:.5rem 0 1rem}.equipment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.5rem;list-style:none;padding:0}.equipment-grid>li{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.6rem;border:1px solid var(--line);border-radius:12px}.equipment-grid .craftable-name{overflow-wrap:anywhere;white-space:normal;text-align:left}.equipment-grid .equipment-icon{flex-shrink:0}.quest-steps{list-style:none;padding:0;display:grid;gap:.5rem}.quest-steps summary,.context-sources summary{cursor:pointer;padding:.6rem 0;min-height:44px}.quest-steps>li{border-bottom:1px solid var(--line)}.context-sources{font-size:.875rem}.price-line-chart{display:block;width:100%;height:auto;overflow:visible}.price-line-chart line{stroke:var(--accent);stroke-width:2}.price-line-chart circle{fill:var(--accent);stroke:var(--text);stroke-width:1}.price-line-chart text{fill:var(--muted);font-size:11px}.price-line-chart [role=button]:focus{outline:none}.price-line-chart [role=button]:focus circle{stroke:var(--text);stroke-width:4}.price-line-chart .missing-marker{fill:var(--surface);stroke-dasharray:2 2}.history-selection{min-height:3em}.history-select{max-width:100%;width:100%}
+
+.price-line-chart .history-point{height:auto;fill:none;cursor:pointer;background:none;border:0}.price-line-chart{touch-action:pan-y}.price-line-chart line{stroke:#5f8c46}.price-line-chart circle{fill:#8caf63}
+
+.growth-step{border:1px solid var(--line);border-radius:12px;padding:.8rem;margin:.75rem 0}.growth-step h4{margin:0}.growth-step ul{padding-left:1.2rem}

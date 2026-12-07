@@ -1,5 +1,7 @@
 # Next candidate: isolated acceptance (5 December 2026)
 
+**Current follow-up:** [7 December integration and acceptance](pr20-followup.md). The measurements below describe the earlier candidate.
+
 Baseline main: `62b69aa1ffab908b00de21e29b0c6e8ffb55f5d2`. Preserves Blacklotunz/SabaNapo's integrated commits, including PR #19. Candidate branch: `candidate/day-groups-growth-history`. This is a draft for Matteo and Blacklotunz; **not a production release**.
 
 Test app: https://guildbase-telegram-test.personal-migration.workers.dev/app/
