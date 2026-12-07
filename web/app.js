@@ -304,11 +304,44 @@ function playerGroups(data, mapping) {
 function score(p) {
   return numeric(p.current) ? `${p.current}${numeric(p.max) ? `/${p.max}` : ""}` : "dato non disponibile";
 }
+function compactDate(value) {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return "Data non disponibile";
+  const parts = new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const part = (t) => parts.find((p) => p.type === t)?.value;
+  return `${Number(part("day"))}/${Number(part("month"))}, ${part("hour")}:${part("minute")}`;
+}
+function fullObservation(value) {
+  return new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value));
+}
+function observedTime(value, prefix = "") {
+  const time = node("time", "observed-time", prefix + compactDate(value));
+  if (typeof value === "string" && Number.isFinite(Date.parse(value))) {
+    time.dateTime = value;
+    time.title = fullObservation(value);
+    time.setAttribute("aria-label", prefix + fullObservation(value));
+  }
+  return time;
+}
 function freshLabel(value) {
   if (!value) return "Osservazione non disponibile";
   const stale =
     Date.parse(value) < Date.parse(state.data.last_success_at) || Date.now() - Date.parse(value) > 6 * 3600000;
-  return `${stale ? "Dato non aggiornato · " : "Osservato il "}${formatDate(value)}`;
+  return `${stale ? "Dato non aggiornato · " : ""}${compactDate(value)}`;
 }
 function action(text, handler, primary = false) {
   const button = node("button", `button ${primary ? "primary" : "quiet"}`, text);
@@ -456,8 +489,18 @@ function characterCard(member, label = "", featured = false, controls = true, co
   identity.append(
     node("h3", "character-name", member.name),
     identityIcons(member),
-    node("p", "class-name", classDescription(member)),
+    node(
+      "p",
+      "class-name" + (Object.hasOwn(ENGLISH_CLASSES, member.class?.id) ? " class-icon-present" : ""),
+      classDescription(member),
+    ),
   );
+  const classImg = identity.querySelector(".class-icon img"),
+    classText = identity.querySelector(".class-name");
+  if (classImg) {
+    classImg.addEventListener("error", () => classText.classList.remove("class-icon-present"), { once: true });
+    if (classImg.complete && !classImg.naturalWidth) classText.classList.remove("class-icon-present");
+  }
   const level = node("div", "level");
   level.append(node("small", null, "Livello"), document.createTextNode(String(member.level ?? "—")));
   if (compact) {
@@ -550,7 +593,15 @@ function characterDetails(member, personal = false) {
       row.append(professionIcon(p), body);
       section.append(row);
     }
-    if (!personal) section.append(node("small", "freshness", freshLabel(member.freshness?.professions)));
+    if (!personal) {
+      const value = member.freshness?.professions,
+        timestamp = node("small", "freshness", freshLabel(value));
+      if (value && Number.isFinite(Date.parse(value))) {
+        timestamp.title = fullObservation(value);
+        timestamp.setAttribute("aria-label", fullObservation(value));
+      }
+      section.append(timestamp);
+    }
     content.append(section);
   }
   const gear = node("section", "detail-section");
@@ -619,16 +670,7 @@ function renderFeed(target, events, emptyText, replace = true, intervals = true)
       ),
       node("span", "change-score", `${event.before} → ${event.after}`),
     );
-    body.append(
-      description,
-      node(
-        "small",
-        null,
-        intervals && event.detail?.observed_since
-          ? `Variazione osservata tra ${formatDate(event.detail.observed_since)} e ${formatDate(event.observed_at)}`
-          : `${intervals ? "Variazione tra scansioni, osservata il" : "Osservato il"} ${formatDate(event.observed_at)}`,
-      ),
-    );
+    body.append(description, observedTime(event.observed_at));
     const gain = node("span", "gain-icon");
     gain.setAttribute("aria-hidden", "true");
     if (event.kind !== "level")
@@ -660,8 +702,13 @@ function renderNews() {
     levels = $("#news-levels").checked,
     professions = $("#news-professions").checked;
   $("#news-last-change").textContent = events.length
-    ? "Ultima variazione rilevata il " + formatDate(events[0].observed_at)
+    ? "Ultima variazione rilevata il " + compactDate(events[0].observed_at)
     : "Nessuna variazione ancora rilevata.";
+  if (events.length)
+    $("#news-last-change").setAttribute(
+      "aria-label",
+      "Ultima variazione rilevata il " + fullObservation(events[0].observed_at),
+    );
   const filtered = filterGuildEvents(events, { query, levels, professions }),
     target = $("#guild-feed");
   $("#news-filter-status").textContent =
@@ -715,10 +762,14 @@ function personalSummary(member, personal = true) {
     node(
       "p",
       "summary-freshness",
-      observed ? "Ultimo aggiornamento il " + formatDate(observed) : "Aggiornamento profilo non disponibile",
+      observed ? "Ultimo aggiornamento il " + compactDate(observed) : "Aggiornamento profilo non disponibile",
     ),
     characterCard(member, "", true, false, true),
   );
+  if (observed) {
+    wrap.firstElementChild.title = fullObservation(observed);
+    wrap.firstElementChild.setAttribute("aria-label", "Ultimo aggiornamento il " + fullObservation(observed));
+  }
   const button = action(`Dettagli di ${member.name}`, () => {
     if (!personal) {
       openCharacter(member);
@@ -781,7 +832,7 @@ function projectDisclosure() {
           node(
             "p",
             null,
-            `${label} · ${typeof value === "string" && Number.isFinite(Date.parse(value)) ? formatDate(value) : "Osservazione non disponibile"}`,
+            `${label} · ${typeof value === "string" && Number.isFinite(Date.parse(value)) ? fullObservation(value) : "Osservazione non disponibile"}`,
           ),
         );
       }
@@ -824,7 +875,7 @@ function projectDisclosure() {
         node(
           "p",
           null,
-          `${member.name} \u00b7 ${value && Number.isFinite(Date.parse(value)) ? formatDate(value) : "Osservazione non disponibile"}`,
+          `${member.name} \u00b7 ${value && Number.isFinite(Date.parse(value)) ? fullObservation(value) : "Osservazione non disponibile"}`,
         ),
       );
     }
@@ -855,6 +906,14 @@ function projectDisclosure() {
         );
     }
   }
+  if (state.route === "dungeons")
+    content.append(
+      node(
+        "p",
+        null,
+        "Missing include chi non ha un completamento verificato: una statistica assente non dimostra che l'istanza non sia stata completata. L'idoneit\u00e0 usa solo fasce verificate; se mancano, non si presume l'idoneit\u00e0. Gli orari sono osservazioni. Correzioni manuali prevalgono finch\u00e9 non ripristini il rilevamento automatico. Gli elenchi Boss/Quest sono la copertura verificata disponibile, non una garanzia di completezza.",
+      ),
+    );
   $("#project-dialog").showModal();
 }
 function renderHome() {
@@ -1339,10 +1398,16 @@ function renderProfessions() {
     .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0];
   const latest = latestProfessionObservation(data);
   $("#profession-updated").textContent = change
-    ? "Ultima variazione rilevata il " + formatDate(change.observed_at)
+    ? "Ultima variazione rilevata il " + compactDate(change.observed_at)
     : latest
-      ? "Ultimo aggiornamento il " + formatDate(latest)
+      ? "Ultimo aggiornamento il " + compactDate(latest)
       : "Osservazioni delle professioni non disponibili.";
+  if (change || latest)
+    $("#profession-updated").setAttribute(
+      "aria-label",
+      (change ? "Ultima variazione rilevata il " : "Ultimo aggiornamento il ") +
+        fullObservation(change?.observed_at || latest),
+    );
   $("#profession-coverage").textContent = "";
   for (const [key, title] of [
     ["primary_professions", "Professioni primarie"],
@@ -2266,11 +2331,16 @@ async function api(path, body, credential = shared.credential, signal) {
   return data;
 }
 function sharedStatus() {
+  if (shared.snapshot?.server_time)
+    $("#agenda-status").setAttribute(
+      "aria-label",
+      "Aggiornamento gruppi: " + fullObservation(shared.snapshot.server_time),
+    );
   $("#agenda-status").textContent = shared.busy
     ? "Operazione in corso…"
     : shared.error ||
       (shared.snapshot
-        ? `Gruppi condivisi aggiornati il ${formatDate(shared.snapshot.server_time)}. ${shared.snapshot.retention_days} giorni di conservazione.`
+        ? `Aggiornamento gruppi: ${compactDate(shared.snapshot.server_time)}`
         : "Caricamento dei gruppi condivisi…");
 }
 async function refreshAgenda() {
@@ -2622,7 +2692,8 @@ function questGuide(d) {
     ["quests", "Quest"],
   ]) {
     if (!guide?.[key]?.length) continue;
-    section.append(node("h3", null, title));
+    const column = node("section", "dungeon-link-section");
+    column.append(node("h3", null, title));
     const list = node("ul", "dungeon-links");
     for (const entry of guide[key]) {
       const row = node("li"),
@@ -2636,23 +2707,23 @@ function questGuide(d) {
         link.append(name);
         row.append(link);
       } else row.append(name);
+      if (entry.optional) row.append(node("small", "muted", "Opzionale"));
+      if (entry.faction) row.append(node("small", "muted", entry.faction === "Horde" ? "Orda" : "Alleanza"));
       list.append(row);
     }
-    section.append(list);
+    column.append(list);
+    section.append(column);
   }
+  if (guide?.partial !== false)
+    section.append(
+      node("small", "coverage-note", guide ? "Copertura verificata parziale" : "Copertura non disponibile"),
+    );
   return section;
 }
 function dungeonDetails(d) {
   const content = node("div"),
     completions = shared.snapshot?.manual_completions || [];
   content.append(questGuide(d));
-  content.append(
-    node(
-      "p",
-      "muted",
-      "Missing include chi non ha un completamento verificato: le statistiche mancanti restano sconosciute. Gli orari indicano osservazioni, non la data della run.",
-    ),
-  );
   const all = completionPeople(d, state.data.members, completions, shared.snapshot?.completion_overrides || []),
     visible = completionPeople(d, guildDisplayData().members, completions, shared.snapshot?.completion_overrides || []);
   for (const [title, people] of [
@@ -2662,24 +2733,19 @@ function dungeonDetails(d) {
     const section = node("section", "dungeon-people");
     section.append(node("h3", null, title));
     if (!shared.snapshot) section.append(node("p", "muted", "Conferme non disponibili."));
-    else if (!people.length)
-      section.append(
-        node(
-          "p",
-          "muted",
-          title === "Missing" && !verifiedRange(d)
-            ? "Fascia sconosciuta: idoneit\u00e0 non determinabile."
-            : title === "Completed"
-              ? "Nessun completamento confermato."
-              : "Nessun personaggio idoneo senza conferma.",
-        ),
-      );
+    else if (!people.length) section.append(node("p", "muted", "Nessuno"));
     else {
       const icons = node("div", "completion-icons");
       for (const m of people) {
         const proof = completionState(m, d, completions, shared.snapshot?.completion_overrides || []);
-        const label = `${m.name} \u00b7 ${proof.provenance}${proof.observed_at ? " \u00b7 osservato il " + formatDate(proof.observed_at) : ""}`;
-        icons.append(characterPeek(m, label, label));
+        const label = `${m.name} \u00b7 ${proof.provenance}${proof.observed_at ? " \u00b7 " + fullObservation(proof.observed_at) : ""}`;
+        icons.append(
+          characterPeek(
+            m,
+            label,
+            `${m.name} \u00b7 ${proof.provenance}${proof.observed_at ? " \u00b7 " + compactDate(proof.observed_at) : ""}`,
+          ),
+        );
       }
       section.append(icons);
     }
@@ -2693,11 +2759,12 @@ function dungeonDetails(d) {
     a.rel = "noopener";
     content.append(a);
   }
-  if (d.wowhead_url) {
-    const a = node("a", "button quiet", "More details");
-    a.href = d.wowhead_url;
+  const guide = MagazGuides.links[d.id];
+  if (guide?.dungeon_url) {
+    const a = node("a", "button quiet", "Dettagli su Questing.wiki");
+    a.href = guide.dungeon_url;
     a.target = "_blank";
-    a.rel = "noopener";
+    a.rel = "noopener noreferrer";
     content.append(a);
   }
   if (!shared.me) {
@@ -2714,6 +2781,12 @@ function dungeonDetails(d) {
     );
     return content;
   }
+  content.append(action("Conferma manuale", () => completionDialog(d, members), true));
+  return content;
+}
+function completionDialog(d, members) {
+  const content = sharedDialog("Conferma manuale \u00b7 " + d.name),
+    completions = shared.snapshot?.manual_completions || [];
   const form = node("form", "shared-form"),
     character = field(form, "Personaggio selezionato", selectOptions(members.map((m) => [String(m.id), m.name]))),
     mode = field(
@@ -2739,7 +2812,7 @@ function dungeonDetails(d) {
       "La correzione manuale prevale sulle scansioni successive, finché non ripristini il rilevamento automatico.",
     ),
   );
-  const button = node("button", "button primary", "Salva conferma condivisa"),
+  const button = node("button", "button primary", "Salva conferma"),
     feedback = node("p", "availability");
   feedback.setAttribute("role", "status");
   feedback.textContent = dungeonView.errors[d.id] || "";
@@ -3452,9 +3525,12 @@ function groupDialog(slot, group) {
   }
   content.append(people);
   if (!group.participants.length) content.append(node("p", "muted", "Nessun posto prenotato."));
-  if (creator) content.append(action("Modifica proposta", () => proposalEditor(group, group)));
-  if (mine) content.append(action("Modifica prenotazione", () => bookingEditor(group, group)));
-  else if (!group.enrollment_closed) content.append(action("Prenota posto", () => bookingEditor(group, group), true));
+  const edits = node("div", "calendar-edit-actions");
+  if (creator) edits.append(action("Modifica proposta", () => proposalEditor(group, group)));
+  if (mine) edits.append(action("Modifica prenotazione", () => bookingEditor(group, group)));
+  content.append(edits);
+  if (!mine && !group.enrollment_closed)
+    content.append(action("Prenota posto", () => bookingEditor(group, group), true));
   if (creator && group.departure_day) {
     const enrollment = action(group.enrollment_closed ? "Riapri iscrizioni" : "Chiudi iscrizioni", () =>
       mutateShared(
@@ -3900,6 +3976,7 @@ if (typeof module !== "undefined")
   module.exports = {
     publicJSON,
     romeDay,
+    compactDate,
     todayChanges,
     readSelection,
     saveSelection,

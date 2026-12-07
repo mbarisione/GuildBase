@@ -24,3 +24,7 @@ for(const profile of [null,undefined,'bad','2027-01-01T00:00:00Z'])assert.equal(
 test('growth starting score uses a valid successful profession observation; zero and unknown differ',()=>{
 const {growthStartingScore}=require('../web/app.js');const m={freshness:{professions:'2026-12-01T10:00:00Z'},primary_professions:[{id:164,current:130}]};assert.equal(growthStartingScore(m,164),130);m.primary_professions[0].current=0;assert.equal(growthStartingScore(m,164),0);m.primary_professions[0].current=null;assert.equal(growthStartingScore(m,164),null);m.primary_professions[0].current=130;delete m.freshness.professions;assert.equal(growthStartingScore(m,164),null);
 });
+
+test('compact timestamps retain Rome calendar and DST instead of host time',()=>{
+const {compactDate}=require('../web/app.js');assert.equal(compactDate('2026-12-07T08:06:00Z'),'7/12, 09:06');assert.equal(compactDate('2026-07-07T08:06:00Z'),'7/7, 10:06');assert.equal(compactDate(null),'Data non disponibile');
+});

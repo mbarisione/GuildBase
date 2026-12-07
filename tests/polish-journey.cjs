@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{go}=require('./ui-journey.cjs');
 module.exports=async function(p,{fixture=false}={}){
  await go(p,'news');const full=await p.evaluate(()=>gainEvents(state.data));assert.equal(await p.locator('#news-search').inputValue(),'');assert.equal(await p.locator('#news-levels').isChecked(),true);assert.equal(await p.locator('#news-professions').isChecked(),true);
- const latest=await p.locator('#news-last-change').innerText();if(full.length)assert.ok(latest.includes(await p.evaluate(v=>formatDate(v),full[0].observed_at)));
+ const latest=await p.locator('#news-last-change').innerText();if(full.length)assert.ok(latest.includes(await p.evaluate(v=>compactDate(v),full[0].observed_at)));
  const name=(full.find(e=>e.kind.startsWith('profession:'))||full[0])?.member_name||'Muriz';const query=name.slice(0,4).toUpperCase();await p.locator('#news-search').fill(query);await p.locator('#news-levels').uncheck();
  const count=full.filter(e=>e.kind.startsWith('profession:')&&e.member_name.toLowerCase().includes(query.toLowerCase())).length;assert.equal(await p.locator('#guild-feed .feed-item').count(),count);assert.equal(await p.locator('#news-last-change').innerText(),latest);
  await p.locator('#news-professions').uncheck();assert.match(await p.locator('#guild-feed').innerText(),/Attiva/);await p.getByRole('button',{name:'Ripristina filtri',exact:true}).click();assert.equal(await p.locator('#news-search').inputValue(),'');
