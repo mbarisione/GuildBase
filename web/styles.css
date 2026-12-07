@@ -2542,3 +2542,7 @@ html {
 .price-line-chart .history-point{height:auto;fill:none;cursor:pointer;background:none;border:0}.price-line-chart{touch-action:pan-y}.price-line-chart line{stroke:#5f8c46}.price-line-chart circle{fill:#8caf63}
 
 .growth-step{border:1px solid var(--line);border-radius:12px;padding:.8rem;margin:.75rem 0}.growth-step h4{margin:0}.growth-step ul{padding-left:1.2rem}
+
+.auction-history-region{grid-column:1/-1;min-width:0}.price-line-chart text{font-size:12px}.auction-history-region .actions{gap:.5rem}.history-select{min-height:44px}
+
+.calendar-editor fieldset{border:0;padding:0;margin:0;display:grid;gap:1rem;min-width:0}.saved-proposal{font-weight:600}.calendar-editor[aria-busy=true]{opacity:.85}

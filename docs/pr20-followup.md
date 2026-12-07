@@ -1,5 +1,7 @@
 # PR #20 follow-up ? 7 December 2026
 
+**Calendar field-report follow-up:** [separate proposal/booking editors and reproduction](pr20-calendar-edit.md).
+
 Candidate branch: `candidate/day-groups-growth-history`. Draft PR: https://github.com/mbarisione/GuildBase/pull/20 . Test app: https://guildbase-telegram-test.personal-migration.workers.dev/app/ . Production is unchanged; test Telegram stays disabled. This supersedes UI/coverage descriptions in next-candidate.md; its earlier measurements remain historical evidence.
 
 ## Integration and migration safety

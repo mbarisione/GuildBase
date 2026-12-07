@@ -378,7 +378,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       ["/admin/participants", "/admin/rotate", "/admin/characters", "/admin/revoke"].includes(path)
     )
       fail(403, "I profili vengono collegati con identità e proprietà verificate Battle.net.");
-    if (actor.account_id && ["/propose", "/change-dungeon"].includes(path)) {
+    if (actor.account_id && ["/propose", "/change-dungeon", "/edit-proposal"].includes(path)) {
       await Accounts.refreshOwnership(env, actor, now);
       if (!actor.organizer && !(await Accounts.owned(env, actor, now)).length)
         fail(403, "È richiesto almeno un personaggio verificato del roster.");
@@ -460,6 +460,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
         "/leave",
         "/cancel",
         "/change-dungeon",
+        "/edit-proposal",
         "/enrollment",
         "/suggested-time",
         "/completion",
@@ -467,8 +468,24 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       ].includes(path)
     )
       fail(404, "Operazione non trovata.");
-    if (["/propose", "/change-dungeon", "/completion"].includes(path))
+    if (["/propose", "/change-dungeon", "/edit-proposal", "/completion"].includes(path))
       await validateDungeon(env, body.dungeon_id, path !== "/completion");
+    if (path === "/edit-proposal" && (!Number.isInteger(body.revision) || body.revision < 1))
+      fail(400, "Revisione della proposta non valida.");
+    if (
+      path === "/edit-proposal" &&
+      body.expected_time != null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.expected_time)
+    )
+      fail(400, "Orario salvato non valido: riapri l'editor.");
+    if (path === "/reserve" && (Object.hasOwn(body, "dungeon_id") || Object.hasOwn(body, "suggested_time")))
+      fail(400, "Per cambiare dungeon o orario usa Modifica proposta. La prenotazione non modifica la proposta.");
+    if (
+      path === "/edit-proposal" &&
+      body.suggested_time != null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time)
+    )
+      fail(400, "Orario indicativo non valido.");
     if (body.character_id) await validateCharacter(env, body.character_id);
     // Resolve stable links before authorization guards; never accept an arbitrary alias.
     if (body.proposal_id && path !== "/propose") {
@@ -559,6 +576,31 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))",
           [body.slot, now.toISOString(), bookingCutoff(now)],
         );
+        if (path === "/edit-proposal") {
+          guard("EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
+            body.slot,
+            actor.id,
+            body.revision,
+          ]);
+          const day = await env.DB.prepare("SELECT suggested_time FROM day_proposals WHERE slot=?")
+            .bind(body.slot)
+            .first();
+          if (day) {
+            if (!Object.hasOwn(body, "expected_time")) fail(400, "Riapri l'editor dalla proposta salvata.");
+            guard("EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)", [
+              body.slot,
+              body.expected_time,
+            ]);
+            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+              body.suggested_time || null,
+              body.slot,
+            ]);
+          } else if (body.suggested_time != null) fail(400, "L'orario della proposta storica resta invariato.");
+          mutate(
+            "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND $ONCE",
+            [body.dungeon_id, body.dungeon_id, now.toISOString(), body.slot],
+          );
+        }
         if (["/enrollment", "/suggested-time"].includes(path)) {
           guard(
             "EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)",

@@ -1520,7 +1520,7 @@ async function pumpAuctionIcons() {
   auctionIcons.running = false;
 }
 const auctionSeries = new Map();
-function priceSeries(points) {
+function priceSeries(points, width = 600) {
   const byTime = new Map();
   for (const p of points || [])
     if (Number.isFinite(Date.parse(p.observed_at))) byTime.set(new Date(p.observed_at).toISOString(), p);
@@ -1535,7 +1535,7 @@ function priceSeries(points) {
     high = Math.max(...values);
   return ordered.map((p) => ({
     ...p,
-    x: first === last ? 300 : 35 + (530 * (Date.parse(p.observed_at) - first)) / (last - first),
+    x: first === last ? width / 2 : 35 + ((width - 70) * (Date.parse(p.observed_at) - first)) / (last - first),
     y: numeric(p.copper) ? (low === high ? 72 : 120 - (100 * (p.copper - low)) / (high - low)) : 145,
   }));
 }
@@ -1552,11 +1552,12 @@ function drawAuctionHistory(data, target) {
     target.append(node("p", "muted", "Storico non ancora disponibile."));
     return;
   }
-  const points = priceSeries(data.points),
+  const chartWidth = Math.max(240, Math.round(target.clientWidth) || 600);
+  const points = priceSeries(data.points, chartWidth),
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
     detail = node("p", "history-selection"),
     select = node("select", "history-select");
-  svg.setAttribute("viewBox", "0 0 600 190");
+  svg.setAttribute("viewBox", `0 0 ${chartWidth} 190`);
   svg.classList.add("price-line-chart");
   svg.setAttribute("aria-label", "Prezzo nel tempo: rilevazioni della fonte");
   detail.setAttribute("role", "status");
@@ -1635,7 +1636,7 @@ function drawAuctionHistory(data, target) {
   }
   svg.addEventListener("pointerdown", (e) => {
     const rect = svg.getBoundingClientRect(),
-      x = ((e.clientX - rect.left) * 600) / rect.width;
+      x = ((e.clientX - rect.left) * chartWidth) / rect.width;
     show(points.reduce((best, p) => (Math.abs(p.x - x) < Math.abs(best.x - x) ? p : best), points[0]));
   });
   select.addEventListener("change", () => show(points.find((p) => p.observed_at === select.value)));
@@ -1796,11 +1797,15 @@ function renderAuction() {
       button.disabled = auction.pending.has(item.id);
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
+      let chartRegion = null;
       if (target.id === "auction-results") {
         const history = node("section", "auction-history"),
           open = action("Storico prezzi", () => loadAuctionHistory(item, history)),
           refresh = action("Aggiorna storico", () => loadAuctionHistory(item, history, true));
-        body.append(open, refresh, history);
+        chartRegion = node("section", "auction-history-region");
+        const controls = node("div", "actions");
+        controls.append(open, refresh);
+        chartRegion.append(controls, history);
         if (items.length === 1) queueMicrotask(() => loadAuctionHistory(item, history));
       }
       const watch = auction.watches.find((entry) => entry.item_id === item.id),
@@ -1812,6 +1817,7 @@ function renderAuction() {
       const actions = node("div", "auction-card-actions");
       actions.append(button, watchButton);
       card.append(icon, body, actions);
+      if (chartRegion) card.append(chartRegion);
       target.append(card);
     }
   }
@@ -2353,6 +2359,7 @@ async function mutateShared(path, body, button, feedback = $("#shared-message"))
   if (shared.busy || (ACCOUNT_MODE && !shared.me)) return false;
   const generation = accountGeneration,
     key = JSON.stringify([shared.me?.account_id || shared.me?.id, path, body]);
+  const dialogTitle = $("#shared-content").firstElementChild;
   let command = shared.pending.get(key);
   if (!command) {
     command = { ...body, request_id: crypto.randomUUID() };
@@ -2366,6 +2373,19 @@ async function mutateShared(path, body, button, feedback = $("#shared-message"))
     const snapshot = await api(path, command);
     if (ACCOUNT_MODE && generation !== accountGeneration) throw sessionChangedError();
     shared.snapshot = snapshot;
+    if (path === "/edit-proposal") {
+      const saved = snapshot.groups?.find((g) =>
+        body.proposal_id ? g.proposal_id === body.proposal_id : g.slot === body.slot,
+      );
+      if (
+        !saved ||
+        saved.dungeon_id !== body.dungeon_id ||
+        (Object.hasOwn(body, "suggested_time") && (saved.suggested_time || null) !== (body.suggested_time || null))
+      )
+        throw Error(
+          "Il server non ha confermato le modifiche richieste. L'editor resta aperto: aggiorna i dati prima di riprovare.",
+        );
+    }
     shared.pending.delete(key);
     shared.error = "";
     if (path === "/completion") {
@@ -2377,7 +2397,8 @@ async function mutateShared(path, body, button, feedback = $("#shared-message"))
             : "Conferma rimossa. Completamento escluso manualmente. Elenco aggiornato.";
       delete dungeonView.errors[body.dungeon_id];
     }
-    if ($("#shared-dialog").open) $("#shared-dialog").close();
+    if ($("#shared-dialog").open && dialogTitle?.isConnected && $("#shared-content").contains(dialogTitle))
+      $("#shared-dialog").close();
     return true;
   } catch (error) {
     shared.error = error.message;
@@ -3274,7 +3295,13 @@ function groupCard(slot, group, readonly = false) {
       people.append(row);
     }
     card.append(people);
-    if (!readonly) card.append(action("Apri gruppo", () => groupDialog(slot, group)));
+    if (!readonly) {
+      card.append(action("Apri gruppo", () => groupDialog(slot, group)));
+      if (shared.me?.id === group.creator_id)
+        card.append(action("Modifica proposta", () => proposalEditor(slot, group)));
+      if (group.participants.some((p) => p.participant_id === shared.me?.id))
+        card.append(action("Modifica prenotazione", () => bookingEditor(slot, group)));
+    }
   } else if (Date.parse(slot.starts_at) <= sharedNow().getTime()) {
     card.append(node("p", "muted", "Partenza passata: nuove proposte non disponibili."));
   } else {
@@ -3285,123 +3312,233 @@ function groupCard(slot, group, readonly = false) {
   }
   return card;
 }
+function currentGroup(group) {
+  return (
+    shared.snapshot?.groups.find(
+      (g) => g.slot === group.slot && (!group.proposal_id || g.proposal_id === group.proposal_id),
+    ) || group
+  );
+}
+function groupAddress(group) {
+  return group.proposal_id ? { proposal_id: group.proposal_id } : { slot: group.slot };
+}
+function savedGroupHeader(content, group) {
+  content.append(
+    node("h3", null, dungeonById(group.dungeon_id)?.name || group.dungeon_id),
+    node(
+      "p",
+      "saved-proposal",
+      group.departure_day
+        ? `${group.departure_day} · ${group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"}`
+        : formatDate(group.starts_at),
+    ),
+  );
+}
+function editorForm(content, group, build, payload, path, submitLabel = "Salva") {
+  const form = node("form", "shared-form calendar-editor"),
+    fields = node("fieldset"),
+    message = node("p", "availability");
+  message.setAttribute("role", "status");
+  message.setAttribute("aria-live", "polite");
+  const values = build(fields),
+    save = node("button", "button primary", submitLabel),
+    cancel = action("Annulla modifiche", () => (group ? groupDialog(group, group) : $("#shared-dialog").close()));
+  save.type = "submit";
+  const actions = node("div", "actions");
+  actions.append(save, cancel);
+  fields.append(actions);
+  form.append(fields, message);
+  content.append(form);
+  let saving = false;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (saving) return;
+    if (shared.busy) {
+      message.textContent = "Attendi il completamento dell’operazione in corso, poi riprova.";
+      return;
+    }
+    const body = payload(values);
+    if (!body) return;
+    saving = true;
+    fields.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    try {
+      await mutateShared(path, body, save, message);
+    } finally {
+      saving = false;
+      fields.disabled = false;
+      form.setAttribute("aria-busy", "false");
+    }
+  });
+  return form;
+}
+function proposalEditor(slot, group = null) {
+  if (!shared.me) {
+    connectDialog();
+    return;
+  }
+  if (group) {
+    group = currentGroup(group);
+    if (group.creator_id !== shared.me.id) return;
+  }
+  const content = sharedDialog(group ? "Modifica proposta" : "Proponi un gruppo");
+  if (group) savedGroupHeader(content, group);
+  content.append(
+    node(
+      "p",
+      "muted",
+      group
+        ? "Cambiare dungeon richiede la riconferma dei posti. Cambiare solo l'orario non modifica la conferma."
+        : "Scegli dungeon e orario indicativo. Prenotare un posto è facoltativo.",
+    ),
+  );
+  editorForm(
+    content,
+    group,
+    (fields) => {
+      const dungeon = field(
+        fields,
+        "Dungeon da cinque giocatori",
+        selectOptions(shared.catalog.dungeons.filter((d) => d.party_size === 5).map((d) => [d.id, d.name])),
+      );
+      if (group) dungeon.value = group.dungeon_id;
+      let time = null;
+      if (slot.date || group?.departure_day) {
+        const input = node("input");
+        input.type = "time";
+        input.value = group?.suggested_time || "";
+        time = field(fields, "Orario indicativo (facoltativo)", input);
+      }
+      let character = null,
+        role = null;
+      if (!group) {
+        character = field(
+          fields,
+          "Personaggio per il posto",
+          selectOptions(
+            state.data.members
+              .filter((m) => shared.me.character_ids.includes(String(m.id)))
+              .map((m) => [String(m.id), m.name]),
+            "Non prenotare un posto",
+          ),
+        );
+        role = field(
+          fields,
+          "Ruolo",
+          selectOptions([
+            ["tank", "Tank"],
+            ["healer", "Healer"],
+            ["dps", "DPS"],
+          ]),
+        );
+      }
+      return { dungeon, time, character, role };
+    },
+    (v) =>
+      group
+        ? {
+            ...groupAddress(group),
+            revision: group.revision,
+            dungeon_id: v.dungeon.value,
+            ...(group.departure_day
+              ? { suggested_time: v.time.value || null, expected_time: group.suggested_time || null }
+              : {}),
+          }
+        : {
+            ...(slot.date ? { date: slot.date, suggested_time: v.time?.value || null } : { slot: slot.slot }),
+            dungeon_id: v.dungeon.value,
+            ...(v.character.value ? { character_id: v.character.value, role: v.role.value } : {}),
+          },
+    group ? "/edit-proposal" : "/propose",
+    group ? "Salva" : "Pubblica proposta",
+  );
+}
+function bookingEditor(slot, group) {
+  if (!shared.me) {
+    connectDialog();
+    return;
+  }
+  group = currentGroup(group);
+  const mine = group.participants.find((p) => p.participant_id === shared.me.id),
+    content = sharedDialog(mine ? "Modifica prenotazione" : "Prenota un posto");
+  savedGroupHeader(content, group);
+  if (mine?.confirmed_revision !== undefined && mine.confirmed_revision !== group.revision)
+    content.append(node("p", "availability", "Dungeon cambiato: salva per riconfermare il tuo posto."));
+  const members = state.data.members.filter((m) => shared.me.character_ids.includes(String(m.id)));
+  if (!members.length) {
+    content.append(node("p", "availability", "Scegli un personaggio verificato del roster prima di prenotare."));
+    return;
+  }
+  editorForm(
+    content,
+    group,
+    (fields) => {
+      const character = field(
+          fields,
+          "Personaggio per il posto",
+          selectOptions(members.map((m) => [String(m.id), m.name])),
+        ),
+        role = field(
+          fields,
+          "Ruolo",
+          selectOptions([
+            ["tank", "Tank"],
+            ["healer", "Healer"],
+            ["dps", "DPS"],
+          ]),
+        );
+      character.value = mine?.character_id || String(personalMain(state.data, state.selection)?.id || members[0].id);
+      if (!character.value) character.value = String(members[0].id);
+      role.value = mine?.role || "tank";
+      return { character, role };
+    },
+    (v) => ({ ...groupAddress(group), revision: group.revision, character_id: v.character.value, role: v.role.value }),
+    "/reserve",
+    mine ? "Salva" : "Prenota posto",
+  );
+}
 function groupDialog(slot, group) {
   if (!shared.me) {
     connectDialog();
     return;
   }
-  const content = sharedDialog(
-      `${group ? "Gestisci gruppo" : "Proponi un gruppo"} · ${slot.date || group?.departure_day ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long" }).format(new Date(slot.starts_at)) : formatDate(slot.starts_at)}`,
-    ),
-    members = ownSelected();
-  const booked = group?.participants.find((p) => p.participant_id === shared.me.id),
-    bookedMember = state.data.members.find((m) => String(m.id) === booked?.character_id);
-  if (bookedMember && !members.includes(bookedMember) && shared.me.character_ids.includes(String(bookedMember.id)))
-    members.push(bookedMember);
-  if (shared.error) content.append(node("p", "availability", shared.error));
-  const mine = group?.participants.find((p) => p.participant_id === shared.me.id),
-    creator = group?.creator_id === shared.me.id;
-  const form = node("form", "shared-form");
-  let dungeon;
-  let suggested;
-  if (slot.date || group?.departure_day) {
-    if (!group || creator) {
-      const input = node("input");
-      input.type = "time";
-      input.value = group?.suggested_time || "";
-      suggested = field(form, "Orario indicativo (facoltativo)", input);
-    } else
-      form.append(
-        node("p", "muted", group.suggested_time ? "Orario indicativo " + group.suggested_time : "Orario da concordare"),
-      );
+  if (!group) {
+    proposalEditor(slot);
+    return;
   }
-  if (!group || creator) {
-    dungeon = field(
-      form,
-      "Dungeon da cinque giocatori",
-      selectOptions(shared.catalog.dungeons.filter((d) => d.party_size === 5).map((d) => [d.id, d.name])),
-    );
-    if (group) dungeon.value = group.dungeon_id;
-  } else content.append(node("p", null, dungeonById(group.dungeon_id)?.name || group.dungeon_id));
-  if (!members.length)
-    form.append(
-      node(
-        "p",
-        "availability",
-        "Scegli un personaggio verificato prima di prenotare. Puoi proporre anche senza prenotare.",
+  group = currentGroup(group);
+  const content = sharedDialog("Gruppo salvato"),
+    mine = group.participants.find((p) => p.participant_id === shared.me.id),
+    creator = group.creator_id === shared.me.id;
+  savedGroupHeader(content, group);
+  if (shared.error) content.append(node("p", "availability", shared.error));
+  const people = node("ul", "party-list");
+  for (const person of group.participants) {
+    const row = node("li"),
+      member = state.data.members.find((m) => String(m.id) === person.character_id);
+    if (member) row.append(characterIcon(member));
+    row.append(node("strong", null, `${characterName(person.character_id)} · ${roleLabel(person.role)}`));
+    if (person.confirmed_revision !== group.revision)
+      row.append(node("span", "availability", "Dungeon cambiato: da riconfermare"));
+    people.append(row);
+  }
+  content.append(people);
+  if (!group.participants.length) content.append(node("p", "muted", "Nessun posto prenotato."));
+  if (creator) content.append(action("Modifica proposta", () => proposalEditor(group, group)));
+  if (mine) content.append(action("Modifica prenotazione", () => bookingEditor(group, group)));
+  else if (!group.enrollment_closed) content.append(action("Prenota posto", () => bookingEditor(group, group), true));
+  if (creator && group.departure_day) {
+    const enrollment = action(group.enrollment_closed ? "Riapri iscrizioni" : "Chiudi iscrizioni", () =>
+      mutateShared(
+        "/enrollment",
+        { ...groupAddress(group), revision: group.revision, closed: !group.enrollment_closed },
+        enrollment,
       ),
     );
-  const character = field(
-    form,
-    "Personaggio per il posto",
-    selectOptions(
-      members.map((m) => [String(m.id), m.name]),
-      group ? "Scegli un personaggio" : "Non prenotare un posto",
-    ),
-  );
-  if (mine && members.some((m) => String(m.id) === mine.character_id)) character.value = mine.character_id;
-  else if (members[0]) character.value = String(members[0].id);
-  const role = field(
-    form,
-    "Ruolo",
-    selectOptions([
-      ["tank", "Tank"],
-      ["healer", "Healer"],
-      ["dps", "DPS"],
-    ]),
-  );
-  if (mine) role.value = mine.role;
-  if (!group || (members.length && !group.enrollment_closed)) {
-    const button = node(
-      "button",
-      "button primary",
-      group ? (mine ? "Salva e riconferma posto" : "Prenota posto") : "Pubblica proposta",
-    );
-    button.type = "submit";
-    form.append(button);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (group && !character.value) {
-        $("#shared-message").textContent = "Scegli un personaggio selezionato e associato.";
-        return;
-      }
-      mutateShared(
-        group ? "/reserve" : "/propose",
-        {
-          ...(group?.proposal_id
-            ? { proposal_id: group.proposal_id }
-            : slot.date
-              ? { date: slot.date, suggested_time: suggested?.value || null }
-              : { slot: slot.slot }),
-          ...(!group ? { dungeon_id: dungeon.value } : { revision: group.revision }),
-          ...(character.value ? { character_id: character.value, role: role.value } : {}),
-        },
-        button,
-      );
-    });
-  }
-  content.append(form);
-  if (creator && group.departure_day) {
-    const base = { proposal_id: group.proposal_id, revision: group.revision };
-    const enrollment = action(group.enrollment_closed ? "Riapri iscrizioni" : "Chiudi iscrizioni", () =>
-      mutateShared("/enrollment", { ...base, closed: !group.enrollment_closed }, enrollment),
-    );
-    const time = action("Salva orario indicativo", () =>
-      mutateShared("/suggested-time", { ...base, suggested_time: suggested.value || null }, time),
-    );
-    content.append(enrollment, time);
-  }
-  if (creator) {
-    content.append(
-      node("p", "availability", "Cambiare dungeon richiede la riconferma di tutti i posti già prenotati."),
-    );
-    const change = action("Cambia dungeon e richiedi riconferma", () =>
-      mutateShared("/change-dungeon", { slot: slot.slot, dungeon_id: dungeon.value, revision: group.revision }, change),
-    );
-    content.append(change);
+    content.append(enrollment);
   }
   if (mine) {
-    const leave = action("Lascia il gruppo", () => mutateShared("/leave", { slot: slot.slot }, leave));
+    const leave = action("Lascia il gruppo", () => mutateShared("/leave", groupAddress(group), leave));
     content.append(leave);
   }
   if (creator) {
@@ -3410,7 +3547,7 @@ function groupDialog(slot, group) {
       box.append(node("p", null, "Tutti i posti di questo gruppo saranno liberati."));
       const confirm = action(
         "Conferma annullamento",
-        () => mutateShared("/cancel", { slot: slot.slot, revision: group.revision }, confirm),
+        () => mutateShared("/cancel", { ...groupAddress(group), revision: group.revision }, confirm),
         true,
       );
       box.append(confirm);

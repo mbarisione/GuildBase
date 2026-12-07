@@ -51,3 +51,19 @@ test('legacy live groups and closed groups count toward daily cap; links stay ac
  assert.equal((await s.call('/proposals/'+group.proposal_id,null,s.b.credential)).status,'active');
  }finally{s.env.DB.close()}
 });
+
+test('owner proposal edit is atomic, isolated and reconfirmable; time-only saves keep confirmations',async()=>{
+const s=await setup();try{
+const made=await s.call('/propose',{date:'2026-12-05',dungeon_id:'d',suggested_time:'21:00',character_id:'a',role:'tank'},s.a.credential),g=made.groups[0];await s.call('/propose',{date:'2026-12-05',dungeon_id:'d',suggested_time:'21:00'},s.a.credential);
+await s.call('/reserve',{proposal_id:g.proposal_id,character_id:'b',role:'healer',revision:1},s.b.credential);
+const command={request_id:crypto.randomUUID(),proposal_id:g.proposal_id,revision:1,dungeon_id:'e',suggested_time:'22:30',expected_time:'21:00'};
+assert.equal((await s.call('/edit-proposal',command,s.b.credential)).status,409);
+assert.equal((await s.call('/edit-proposal',command,s.a.credential)).status,200);assert.equal((await s.call('/edit-proposal',command,s.a.credential)).status,200);
+let agenda=await s.call('/agenda'),changed=agenda.groups.find(r=>r.proposal_id===g.proposal_id),parallel=agenda.groups.find(r=>r.proposal_id!==g.proposal_id);assert.equal(changed.dungeon_id,'e');assert.equal(changed.suggested_time,'22:30');assert.equal(changed.revision,2);assert.ok(changed.participants.every(p=>p.confirmed_revision===1));assert.equal(parallel.dungeon_id,'d');assert.equal(parallel.suggested_time,'21:00');assert.equal(parallel.participants.length,0);
+assert.equal((await s.call('/reserve',{proposal_id:g.proposal_id,character_id:'b',role:'healer',revision:2},s.b.credential)).status,200);
+assert.equal((await s.call('/edit-proposal',{...command,request_id:crypto.randomUUID(),revision:2,expected_time:'22:30',suggested_time:'23:00'},s.a.credential)).status,200);
+assert.equal((await s.call('/edit-proposal',{...command,request_id:crypto.randomUUID(),revision:2,expected_time:'22:30',suggested_time:'20:00'},s.a.credential)).status,409);
+changed=(await s.call('/agenda')).groups.find(r=>r.proposal_id===g.proposal_id);assert.equal(changed.revision,2);assert.equal(changed.participants.find(p=>p.character_id==='b').confirmed_revision,2);assert.equal(changed.suggested_time,'23:00');
+assert.equal((await s.call('/reserve',{proposal_id:g.proposal_id,character_id:'b',role:'healer',revision:2,dungeon_id:'d'},s.b.credential)).status,400);
+assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM proposal_instances').first()).n,2);
+}finally{s.env.DB.close()}});

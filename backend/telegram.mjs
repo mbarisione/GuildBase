@@ -26,6 +26,7 @@ const groupPaths = new Set([
   "/leave",
   "/cancel",
   "/change-dungeon",
+  "/edit-proposal",
   "/enrollment",
   "/suggested-time",
   "/admin/correct",
