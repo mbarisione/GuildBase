@@ -12,7 +12,7 @@ Read-only actual inspection: test had 0001?0006, 0007_day_proposals.sql and 0008
 
 Disposable SQLite upgrades exercise both branches' recorded histories: preserve the recorded order, apply only missing full filenames, then verify original bookings, accounts, watch rows, quote observations and history rows unchanged, foreign keys valid, and new watch/history writes usable. No table deletion, rename, record transfer or production dump. Local adapter supports both sets. Test remote upgrade applies only `0007_game_data.sql` and `0008_auction_watches.sql`. Existing candidate files remain recorded.
 
-Before remote changes: 4 groups, 2 reservations, 4 stable instances/outbox rows, 2 accounts/preferences, 90 history points. Original-row digests are retained only in ignored artifacts, including existing Telegram bindings without printing their destinations. The owner's two day proposals are for **7 December**, open and uncancelled, one with one reservation and one empty. They remain available until their existing Rome-midnight expiry; the release does not reschedule or recreate them.
+Before remote changes: 4 groups, 2 reservations, 4 stable instances/outbox rows, 2 accounts/preferences, 90 history points. Original-row digests are retained only in ignored artifacts, including existing Telegram bindings without printing their destinations. The owner's two day proposals are for **7 December**, open and uncancelled, one with one reservation and one empty. That was the initial read-only state. Concurrent authenticated testing subsequently changed it as recorded below; the release does not reschedule, recreate or undo either group.
 
 ## Calendar
 
@@ -86,11 +86,18 @@ Deadmines remains seven short ordered touch-friendly disclosures with giver, zon
 
 85 Python tests, 128 JavaScript tests and 99 generated-Worker tests passed, including both migration histories. Prettier, both builds, upload allowlist/public paths. Isolated HTTPS: two accounts, saved-open phone navigation/deep-link/OAuth restoration without joining, explicit seat booking, calendar expansion persistence, empty/occupied groups, watch/history save/reload/remove, account isolation, equipment with missing fields, mobile touch/desktop keyboard, both themes, session expiry and late response fencing. Legacy authenticated/calendar and public /GuildBase/ browser suites still pass. Real read-only source evidence is separated above from these fixtures.
 
-No remote synthetic proposals, reservations, watches or alerts were created. Existing owner groups, preferences, bindings and 90 points must match pre-change digests after upgrade. Test TELEGRAM_ENABLED=false/channel is verified before writes and from deployed version metadata. Existing personal Free resources only; production stays unchanged. Test rollout and final source/version are in the PR handoff. No merge or real channel test is authorized here.
+No remote synthetic proposals, reservations, watches or alerts were created. Both disposable migration paths preserve their original records. Remote digest monitoring detected legitimate concurrent test commands rather than freezing or overwriting them; see the timeline below. Test TELEGRAM_ENABLED=false/channel is verified before writes and from deployed version metadata. Existing personal Free resources only; production stays unchanged. Test rollout and final source/version are in the PR handoff. No merge or real channel test is authorized here.
 
 Shortest human check on TEST:
 
-1. Accedete in due: aprite il link della proposta di oggi, controllate i due gruppi (uno vuoto, uno Tank), prenotate esplicitamente e verificate l'indipendenza. Dopo mezzanotte serve una nuova proposta: le regole non sono state aggirate.
+1. Accedete in due: aprite il link della proposta di oggi; un gruppo è ancora vuoto/attivo, l'altro è stato annullato durante il test autenticato. Per ripetere il confronto create esplicitamente un nuovo gruppo, senza ripristinare lo storico, e verificate l'indipendenza. Dopo mezzanotte serve una nuova proposta: le regole non sono state aggirate.
 2. Smazzi: Linen Cloth, Light Feather e 7067; aprite storico, toccate/usate tastiera sui punti, salvate/rimuovete stella e campanella. Telegram resta spento.
 3. Crescita: Muriz e Burro, 120?140; controllate ricette conosciute, materiali e prezzi mancanti. Aprite gli oggetti anche senza item level.
 4. Quest: verificate la guida Deadmines; diario personale, aggregate/render/Armory e reali invii Telegram restano verifiche autorizzate separate, non risultati acquisiti.
+
+
+### Concurrent owner acceptance during preparation
+
+The initial remote fingerprints were taken at 14:20:47Z. While implementation was running, a third real test account was created at 14:35:34Z. The actual isolated audit records /reserve at 14:47:18Z, /change-dungeon at 14:48:41Z and 14:48:49Z, /reserve at 14:49:05Z and 14:49:30Z, and /cancel at **14:50:32Z** (15:50:32 Rome). The two additive main migrations were then applied at **14:50:54Z**. Thus those changes predate migration and were not caused by migration SQL. Deployment was paused on the digest mismatch, this timeline was checked read-only, and no booking/account/history repair was attempted. The day group formerly containing Tank is now cancelled (revision 2); the other is still active and empty. All 90 history points are unchanged.
+
+This is evidence of real authenticated operations on the previous candidate; it is not a claim that two people accepted the newly deployed UI, a particular role, or a Telegram message. No agent-created remote booking, account or watch was introduced. The new current state is preserved through deployment, rather than restoring the original snapshot over the testers' work.
