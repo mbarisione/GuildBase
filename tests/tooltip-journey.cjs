@@ -11,7 +11,7 @@ module.exports=async function(p){
    const colors=await button.evaluate(b=>({text:getComputedStyle(b).color,bg:getComputedStyle(b.closest('.craftable-row')).backgroundColor,title:getComputedStyle(b.nextElementSibling.querySelector('.craftable-tooltip-title')).color}));assert.ok(contrast(colors.text,colors.bg)>=4.5,'rarity '+i+' '+JSON.stringify(colors));assert.ok(contrast(colors.title,colors.bg)>=4.5);
    assert.match(await tip.innerText(),/Copper Bar/);await p.keyboard.press('Escape');assert.equal(await tip.isHidden(),true);assert.equal(await button.getAttribute('aria-expanded'),'false');
   }
-  await p.keyboard.press('Tab');await buttons.first().focus();assert.equal(await buttons.first().locator('xpath=following-sibling::*[1]').isVisible(),true);await p.keyboard.press('Escape');assert.equal(await buttons.first().evaluate(b=>b===document.activeElement),true);
+  await p.keyboard.press('Tab');await buttons.first().focus();await buttons.first().locator('xpath=following-sibling::*[1]').waitFor({state:'visible'});await p.keyboard.press('Escape');assert.equal(await buttons.first().evaluate(b=>b===document.activeElement),true);
   await buttons.last().tap().catch(()=>buttons.last().click());assert.equal(await buttons.last().getAttribute('aria-expanded'),'true');await p.mouse.click(3,p.viewportSize().height-3);assert.equal(await buttons.last().getAttribute('aria-expanded'),'false');
   if(p.viewportSize().width>=700){await p.locator('#craftable-search').focus();await buttons.first().hover();assert.equal(await buttons.first().getAttribute('aria-expanded'),'true');await p.mouse.move(3,p.viewportSize().height-3);assert.equal(await buttons.first().getAttribute('aria-expanded'),'false');}
   assert.deepEqual(network,[]);

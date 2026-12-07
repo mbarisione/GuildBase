@@ -3,6 +3,17 @@ const SELECTION_KEY = "guildbase.characters.v1";
 const ACCOUNT_MODE = typeof location !== "undefined" && location.pathname.startsWith("/app/");
 // Relative on Pages; the personal Worker proxies the same public JSON under /app/.
 const DATA_ROOT = "";
+const REFERENCE_VERSION =
+  typeof document !== "undefined" ? document.querySelector('meta[name="magaz-reference-version"]')?.content || "" : "";
+const ART_VERSION =
+  typeof document !== "undefined" ? document.querySelector('meta[name="magaz-art-version"]')?.content || "" : "";
+const assetURL = (url) => (ART_VERSION && url.startsWith("assets/game/") ? url + "?v=" + ART_VERSION : url);
+const referenceURL = () =>
+  DATA_ROOT + (REFERENCE_VERSION ? "data/catalog.json?v=" + REFERENCE_VERSION : "data/dungeons.json");
+const SNAPSHOT_PATH =
+  typeof document !== "undefined"
+    ? document.querySelector('meta[name="magaz-snapshot"]')?.content || "data/site.json"
+    : "data/site.json";
 const ENGLISH_PROFESSIONS = {
   129: "First Aid",
   164: "Blacksmithing",
@@ -397,7 +408,7 @@ function gameIcon(kind, id, label, fallback = "?") {
           : false;
   if (allowed) {
     const img = node("img");
-    img.src = `assets/game/${kind}-${id}.jpg`;
+    img.src = assetURL(`assets/game/${kind}-${id}.jpg`);
     img.alt = "";
     img.width = 56;
     img.height = 56;
@@ -429,7 +440,7 @@ function equipmentIcon(item) {
       },
       { once: true },
     );
-    img.src = url;
+    img.src = assetURL(url);
     img.alt = "";
     img.width = 40;
     img.height = 40;
@@ -1185,7 +1196,55 @@ function dismissCraftableTooltipsExcept(button) {
       other.nextElementSibling.hidden = true;
     }
 }
+let craftableLoad = null;
+async function ensureCraftables() {
+  const data = state.data,
+    url = data?.craftable_catalog;
+  if (!url || data.craftables_loaded) return;
+  if (!/^data\/craftables\.[a-f0-9]{12}\.json$/.test(url)) return;
+  if (craftableLoad?.url === url) return craftableLoad.promise;
+  const entry = { url };
+  craftableLoad = entry;
+  entry.promise = (async () => {
+    let definitions;
+    try {
+      const source = await publicJSON(DATA_ROOT + url, { reference: true });
+      if (source.version !== 1 || !Array.isArray(source.recipes)) throw Error();
+      definitions = source.recipes;
+    } catch (_) {
+      const full = await publicJSON(DATA_ROOT + "data/site.json");
+      if (!Array.isArray(full.craftables)) throw Error();
+      definitions = full.craftables;
+    }
+    if (state.data !== data) return;
+    const byId = new Map(definitions.map((r) => [r.profession_id + ":" + r.recipe_id, r]));
+    data.craftables = (data.craftables || []).map((r) => {
+      const definition = byId.get(r.profession_id + ":" + r.recipe_id);
+      return { ...definition, ...r, crafted_item: { ...definition?.crafted_item, ...r.crafted_item } };
+    });
+    data.craftables_loaded = true;
+    if (state.route === "professions" && state.professionPage === "craftables") renderCraftables(guildDisplayData());
+  })()
+    .catch(() => {
+      if (state.data === data && state.professionPage === "craftables")
+        $("#craftable-results").replaceChildren(
+          empty("Catalogo temporaneamente non disponibile. Riapri la vista per riprovare."),
+        );
+    })
+    .finally(() => {
+      if (craftableLoad === entry) craftableLoad = null;
+    });
+  return entry.promise;
+}
 function renderCraftables(data) {
+  if (state.data?.craftable_catalog && !state.data.craftables_loaded) {
+    if (state.route === "professions" && state.professionPage === "craftables") {
+      $("#craftable-results").replaceChildren(empty("Caricamento catalogo degli oggetti…"));
+      ensureCraftables();
+    }
+    return;
+  }
+
   const target = $("#craftable-results"),
     status = $("#craftable-search-status");
   target.replaceChildren();
@@ -1370,7 +1429,7 @@ function routeCost(steps, learning = false, gaps = []) {
     priced: priced.length,
   };
 }
-function growthRouteView(steps, { learning = false, gaps = [], from, to } = {}) {
+function growthRouteView(steps, { learning = false, gaps = [], from, to, icons = true } = {}) {
   const route = node("div", "growth-route"),
     cost = routeCost(steps, learning, gaps);
   for (const gap of gaps)
@@ -1394,10 +1453,11 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to } = {}) 
       name.target = "_blank";
       name.rel = "noopener noreferrer";
     }
-    heading.append(equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }), name);
+    if (icons) heading.append(equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }));
+    heading.append(name);
     card.append(heading, node("p", "growth-count", `${step.crafts} creazioni stimate`));
     const tiles = node("div", "material-tiles");
-    for (const material of step.materials) tiles.append(materialTile(material));
+    for (const material of step.materials) tiles.append(materialTile(material, icons));
     card.append(tiles);
     if (learning) {
       const line = node("p", "learning-line");
@@ -1445,7 +1505,7 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to } = {}) 
   route.append(total);
   return route;
 }
-function materialTile(material) {
+function materialTile(material, icons = true) {
   const tile = node("div", "material-tile"),
     button = action("", () => {
       const open = button.getAttribute("aria-expanded") !== "true";
@@ -1454,10 +1514,8 @@ function materialTile(material) {
   button.className = "material-disclosure";
   button.setAttribute("aria-label", material.name);
   button.setAttribute("aria-expanded", "false");
-  button.append(
-    equipmentIcon({ item_id: material.id, name: material.name }),
-    node("span", "material-name", material.name),
-  );
+  if (icons) button.append(equipmentIcon({ item_id: material.id, name: material.name }));
+  button.append(node("span", "material-name", material.name));
   button.addEventListener("blur", () => button.setAttribute("aria-expanded", "false"));
   button.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1470,8 +1528,80 @@ function materialTile(material) {
   price.append(
     material.copper === null ? node("small", "muted", "Prezzo non disponibile") : coinPrice(material.copper),
   );
+  if (material.stale) price.append(node("small", "muted", "Ultimo prezzo noto"));
+  if (material.observed_at && Number.isFinite(Date.parse(material.observed_at)))
+    price.title = fullObservation(material.observed_at);
   tile.append(price);
   return tile;
+}
+const quoteMemory = new Map(),
+  quoteRequests = new Map();
+function rememberPrices(items, generation = accountGeneration) {
+  if (generation !== accountGeneration || !shared.me) return;
+  for (const item of items || []) {
+    const old = quoteMemory.get(item.id);
+    if (old?.observed_at && (!item.observed_at || Date.parse(old.observed_at) > Date.parse(item.observed_at))) continue;
+    quoteMemory.set(item.id, { ...item, memory_checked_at: Date.now() });
+  }
+}
+function knownPrices(ids) {
+  return ids.map((id) => quoteMemory.get(id)).filter(Boolean);
+}
+function memoryPriceFresh(item) {
+  return (
+    item &&
+    !item.needs_refresh &&
+    !item.lookup_failed &&
+    Date.now() - (Date.parse(item.checked_at) || item.memory_checked_at || 0) < 15 * 60000
+  );
+}
+async function readKnownAuction(path, onData, controller) {
+  const generation = accountGeneration;
+  const cached = await auctionApi(path + (path.includes("?") ? "&" : "?") + "cached=1", null, controller);
+  if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+  onData(cached, !!cached.refresh_needed);
+  if (!cached.refresh_needed) return cached;
+  const data = await auctionApi(path, null, controller);
+  if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+  onData(data, false);
+  return data;
+}
+function growthRelevantIds(member, from, to, professionId = 164) {
+  const profession = member?.primary_professions?.find((p) => p.id === professionId);
+  if (!profession || !Number.isInteger(from) || !Number.isInteger(to) || to <= from || to > 300) return [];
+  const recipes = MagazGrowth.recipes.filter(
+    (r) =>
+      r.profession_id === professionId &&
+      MagazGrowth.route(
+        r,
+        Math.max(from, r.model_start ?? r.orange),
+        Math.min(to, r.grey, profession.max ?? to),
+        member,
+        [],
+      ),
+  );
+  return [...new Set(recipes.flatMap((r) => r.materials.map((m) => m.id)))].sort((a, b) => a - b);
+}
+function growthPrices(ids, onData) {
+  if (ids.every((id) => memoryPriceFresh(quoteMemory.get(id)))) {
+    onData(knownPrices(ids), false);
+    return Promise.resolve();
+  }
+  const key = accountGeneration + ":" + ids.join(",");
+  let entry = quoteRequests.get(key);
+  if (!entry) {
+    entry = { listeners: new Set() };
+    quoteRequests.set(key, entry);
+    entry.promise = readKnownAuction("/auction/quotes?ids=" + ids.join(","), (data, pending) => {
+      if (!Array.isArray(data.items)) throw Error("Prezzi non disponibili");
+      rememberPrices(data.items);
+      for (const listener of entry.listeners) listener(knownPrices(ids), pending);
+    }).finally(() => {
+      if (quoteRequests.get(key) === entry) quoteRequests.delete(key);
+    });
+  }
+  entry.listeners.add(onData);
+  return entry.promise.finally(() => entry.listeners.delete(onData));
 }
 function renderGrowth() {
   const target = $("#growth-content");
@@ -1480,13 +1610,13 @@ function renderGrowth() {
   const members = state.data.members.filter((m) =>
       (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
     ),
-    main = personalMain(state.data, state.selection);
-  const member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
+    main = personalMain(state.data, state.selection),
+    member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
   const form = node("form", "shared-form growth-form"),
     who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
   if (member) who.value = String(member.id);
-  const profession = field(form, "Professione", selectOptions([["164", "Blacksmithing"]]));
-  const start = node("output", "growth-start"),
+  const profession = field(form, "Professione", selectOptions([["164", "Blacksmithing"]])),
+    start = node("output", "growth-start"),
     end = node("input");
   end.type = "number";
   end.min = "1";
@@ -1501,20 +1631,29 @@ function renderGrowth() {
   target.append(
     form,
     node("p", "muted growth-hint", "Prima le ricette che conosci e puoi usare."),
-    node("p", "muted growth-hint", "Le quantit\u00e0 indicano il fabbisogno. L'inventario non viene letto."),
+    node("p", "muted growth-hint", "Le quantità indicano il fabbisogno. L'inventario non viene letto."),
   );
   const output = node("div", "growth-result");
   output.setAttribute("aria-live", "polite");
   target.append(output);
-  let sequence = 0;
+  let sequence = 0,
+    renderedSignature = null,
+    renderedInput = "";
   const getMember = () =>
     MagazGrowth.knowledge(
       members.find((m) => String(m.id) === who.value),
       state.data.craftables,
     );
-  function defaults() {
+  function invalidate() {
     sequence++;
+    status.classList.remove("growth-progress");
+    form.dataset.pricing = "false";
+  }
+  function defaults() {
+    invalidate();
     output.replaceChildren();
+    renderedSignature = null;
+    renderedInput = "";
     growthEvidence = null;
     const score = growthStartingScore(getMember(), Number(profession.value));
     start.value = score === null ? "Non disponibile" : String(score);
@@ -1524,6 +1663,10 @@ function renderGrowth() {
   }
   who.addEventListener("change", defaults);
   profession.addEventListener("change", defaults);
+  end.addEventListener("input", () => {
+    invalidate();
+    status.textContent = "Obiettivo modificato. Calcola percorso.";
+  });
   defaults();
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1532,57 +1675,104 @@ function renderGrowth() {
       to = Number(end.value);
     if (from === null) return;
     const serial = ++sequence,
-      generation = accountGeneration;
-    function draw(quotes, loading = false) {
-      if (serial !== sequence || generation !== accountGeneration || !output.isConnected) return;
+      generation = accountGeneration,
+      ids = growthRelevantIds(m, from, to, Number(profession.value));
+    const inputKey = JSON.stringify([m.id, profession.value, from, to]);
+    let signature = renderedInput === inputKey ? renderedSignature : null;
+    const valid = () => serial === sequence && generation === accountGeneration && output.isConnected;
+    function draw(quotes, pending = false) {
+      if (!valid()) return;
       const plan = MagazGrowth.plan(from, to, m, quotes);
       growthEvidence = { member: m, quotes };
-      output.replaceChildren();
       if (plan.invalid) {
-        output.append(empty("Inserisci un intervallo valido tra 1 e 300."));
+        output.replaceChildren(empty("Inserisci un intervallo valido tra 1 e 300."));
         return;
       }
-      if (loading)
-        output.append(node("p", "muted", "Percorso disponibile; aggiornamento prezzi condivisi in corso\u2026"));
+      const p = m?.primary_professions?.find((p) => p.id === Number(profession.value));
+      const alternatives = MagazGrowth.recipes
+        .filter((r) => !p?.recipes.some((k) => k.id === r.id))
+        .map((r) =>
+          MagazGrowth.route(
+            r,
+            Math.max(from, r.model_start ?? r.orange),
+            Math.min(to, r.grey, p?.max ?? to),
+            m,
+            quotes,
+          ),
+        )
+        .filter(Boolean);
+      const stamp = JSON.stringify(
+        [plan.steps, alternatives].map((steps) =>
+          steps.map((s) => [
+            s.recipe.id,
+            s.start,
+            s.target,
+            s.crafts,
+            s.materials.map((m) => [m.id, m.total_quantity]),
+          ]),
+        ),
+      );
+      // Do not change route twice for cached and fresh stages of one check.
+      if (signature && signature !== stamp && pending) return;
       const comparison = node("div", "growth-comparison"),
         known = node("section", "growth-known"),
         unknown = node("section", "growth-alternatives");
       known.append(
         node("h3", null, "Percorso con ricette conosciute"),
-        growthRouteView(plan.steps, { gaps: plan.gaps, from, to }),
+        growthRouteView(plan.steps, { gaps: plan.gaps, from, to, icons: signature !== stamp }),
       );
       unknown.append(node("h3", null, "Percorso con ricette non conosciute"));
-      const professionData = m?.primary_professions?.find((p) => p.id === Number(profession.value));
-      const alternatives = MagazGrowth.recipes
-        .filter((r) => !professionData?.recipes.some((k) => k.id === r.id))
-        .map((r) => {
-          const start = Math.max(from, r.model_start ?? r.orange),
-            end = Math.min(to, r.grey, professionData?.max ?? to);
-          return MagazGrowth.route(r, start, end, m, quotes);
-        })
-        .filter(Boolean);
       if (alternatives.length)
-        for (const step of alternatives) unknown.append(growthRouteView([step], { learning: true, from, to }));
+        for (const step of alternatives)
+          unknown.append(growthRouteView([step], { learning: true, from, to, icons: signature !== stamp }));
       else
         unknown.append(
           empty("Nessun percorso verificato disponibile con ricette non conosciute per questo intervallo."),
         );
       comparison.append(known, unknown);
-      output.append(comparison);
-      if (!shared.me)
-        output.append(node("p", "muted", "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance."));
+      if (signature === stamp) {
+        for (const selector of [".material-subtotal", ".growth-total", ".learning-line", ".learning-fee"]) {
+          const old = output.querySelectorAll(selector),
+            next = comparison.querySelectorAll(selector);
+          old.forEach((element, i) => {
+            if (element.innerHTML !== next[i]?.innerHTML) element.replaceChildren(...next[i].childNodes);
+            element.title = next[i]?.title || "";
+          });
+        }
+      } else {
+        const scroll = window.scrollY,
+          changed = signature !== null;
+        output.replaceChildren(comparison);
+        if (!shared.me)
+          output.append(node("p", "muted", "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance."));
+        if (changed) {
+          status.textContent = "Percorso aggiornato in base ai prezzi disponibili.";
+          window.scrollTo(0, scroll);
+        }
+        signature = stamp;
+        renderedSignature = stamp;
+        renderedInput = inputKey;
+      }
     }
-    draw([], !!shared.me);
-    if (!shared.me) return;
-    const ids = [...new Set(MagazGrowth.recipes.flatMap((r) => r.materials.map((m) => m.id)))];
-    button.disabled = true;
+    status.textContent = "";
+    draw(knownPrices(ids), !!shared.me);
+    if (!shared.me || !ids.length) return;
+    form.dataset.pricing = "true";
+    status.classList.add("growth-progress");
+    status.textContent = "Percorso disponibile; aggiornamento prezzi condivisi in corso…";
     try {
-      const data = await auctionApi("/auction/quotes?ids=" + ids.join(","));
-      draw(data.items);
+      await growthPrices(ids, draw);
+      if (valid() && status.textContent.startsWith("Percorso disponibile")) status.textContent = "";
     } catch (_) {
-      draw([]);
+      if (valid()) {
+        draw(knownPrices(ids));
+        status.textContent = "Prezzi non aggiornati. Percorso e ultimi prezzi noti disponibili.";
+      }
     } finally {
-      if (serial === sequence && generation === accountGeneration) button.disabled = false;
+      if (valid()) {
+        form.dataset.pricing = "false";
+        status.classList.remove("growth-progress");
+      }
     }
   });
 }
@@ -1803,6 +1993,9 @@ function resetAuction() {
   auction.loadedAt = 0;
   auction.sequence++;
   auctionSeries.clear();
+  quoteMemory.clear();
+  quoteRequests.clear();
+  auctionRefreshPromise = null;
   auction.ids = [];
   auction.favorites = [];
   auction.results = [];
@@ -2236,7 +2429,16 @@ async function openAuction() {
   }
   await refreshAuction();
 }
-async function refreshAuction() {
+let auctionRefreshPromise = null;
+function refreshAuction() {
+  if (auctionRefreshPromise) return auctionRefreshPromise;
+  const task = refreshAuctionData().finally(() => {
+    if (auctionRefreshPromise === task) auctionRefreshPromise = null;
+  });
+  auctionRefreshPromise = task;
+  return auctionRefreshPromise;
+}
+async function refreshAuctionData() {
   if (auction.loading) return;
   const generation = accountGeneration;
   await loadAuctionFavorites();
@@ -2252,14 +2454,17 @@ async function loadAuctionFavorites() {
   auction.error = "";
   renderAuction();
   try {
-    const data = await auctionApi("/auction/favorites");
-    if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
-    if (shared.me?.account_id !== owner || generation !== accountGeneration || version !== auction.favoriteVersion)
-      return;
-    auction.ids = data.favorite_ids;
-    auction.favorites = data.items;
-    auction.loadedAt = Date.now();
-    auction.favoriteError = "";
+    await readKnownAuction("/auction/favorites", (data) => {
+      if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
+      if (shared.me?.account_id !== owner || generation !== accountGeneration || version !== auction.favoriteVersion)
+        return;
+      auction.ids = data.favorite_ids;
+      auction.favorites = data.items;
+      auction.loadedAt = Date.now();
+      auction.favoriteError = "";
+      rememberPrices(data.items);
+      renderAuction();
+    });
   } catch (error) {
     if (shared.me?.account_id === owner && generation === accountGeneration) {
       auction.favorites = retainedAuctionQuotes(auction.favorites);
@@ -2288,19 +2493,29 @@ async function searchAuction(q, sequence) {
   auction.searchStatus = "Ricerca in corso…";
   renderAuction();
   try {
-    const data = await auctionApi("/auction/search?q=" + encodeURIComponent(q), null, controller);
-    if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
-    if (sequence !== auction.sequence || shared.me?.account_id !== owner || generation !== accountGeneration) return;
-    if (version === auction.favoriteVersion) auction.ids = data.favorite_ids;
-    auction.searchSucceeded = !data.search_unavailable;
-    auction.results = data.search_unavailable && !data.items.length ? auction.results : data.items;
-    if (data.search_unavailable) auction.searchStatus = "Ricerca temporaneamente non disponibile. Riprova tra poco.";
-    else if (!data.items.length) auction.searchStatus = "Nessun oggetto corrisponde alla ricerca.";
-    else if (data.items.some((m) => m.lookup_failed))
-      auction.searchStatus = "Aggiornamento della fonte non riuscito. Gli eventuali prezzi noti restano visibili.";
-    else auction.searchStatus = "";
-    const current = new Map(data.items.map((m) => [m.id, m]));
-    auction.favorites = auction.favorites.map((m) => current.get(m.id) || m);
+    await readKnownAuction(
+      "/auction/search?q=" + encodeURIComponent(q),
+      (data, pending) => {
+        if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
+        if (sequence !== auction.sequence || shared.me?.account_id !== owner || generation !== accountGeneration)
+          return;
+        if (pending && !data.items.length) return;
+        if (version === auction.favoriteVersion) auction.ids = data.favorite_ids;
+        auction.searchSucceeded = !data.search_unavailable;
+        auction.results = data.search_unavailable && !data.items.length ? auction.results : data.items;
+        if (data.search_unavailable)
+          auction.searchStatus = "Ricerca temporaneamente non disponibile. Riprova tra poco.";
+        else if (!data.items.length) auction.searchStatus = "Nessun oggetto corrisponde alla ricerca.";
+        else if (data.items.some((m) => m.lookup_failed))
+          auction.searchStatus = "Aggiornamento della fonte non riuscito. Gli eventuali prezzi noti restano visibili.";
+        else auction.searchStatus = "";
+        const current = new Map(data.items.map((m) => [m.id, m]));
+        auction.favorites = auction.favorites.map((m) => current.get(m.id) || m);
+        rememberPrices(data.items);
+        renderAuction();
+      },
+      controller,
+    );
   } catch (error) {
     if (sequence !== auction.sequence || shared.me?.account_id !== owner || generation !== accountGeneration) return;
     auction.searchStatus = error.message + (auction.results.length ? " Ultimi risultati noti conservati." : "");
@@ -2514,8 +2729,13 @@ function acceptAccount(me, generation = accountGeneration) {
     expireAccountSession(true);
     throw sessionChangedError();
   }
-  if (shared.me?.account_id !== me?.account_id || shared.me?.csrf_token !== me?.csrf_token) accountGeneration++;
+  const changed = shared.me?.account_id !== me?.account_id || shared.me?.csrf_token !== me?.csrf_token;
+  if (changed) {
+    accountGeneration++;
+    resetAuction();
+  }
   shared.me = me;
+  if (changed) renderAuction();
   scheduleAccountExpiry();
 }
 function expireAccountSession(force = false) {
@@ -3869,24 +4089,28 @@ function groupDialog(slot, group) {
 // Only public, non-account-specific JSON enters this in-flight map. HTTP
 // revalidation supplies freshness; resolved bodies are not persisted here.
 const publicRequests = new Map();
-function publicJSON(url) {
+function publicJSON(url, { reference = false } = {}) {
   if (!publicRequests.has(url)) {
-    const request = fetch(url, { cache: "no-cache", credentials: "omit" })
+    const request = fetch(url, { cache: reference ? "default" : "no-cache", credentials: "omit" })
       .then((response) => {
         if (!response.ok) throw Error("Dati pubblici non disponibili");
         return response.json();
       })
-      .finally(() => publicRequests.delete(url));
+      .catch((error) => {
+        publicRequests.delete(url);
+        throw error;
+      })
+      .finally(() => {
+        if (!reference) publicRequests.delete(url);
+      });
     publicRequests.set(url, request);
   }
   return publicRequests.get(url);
 }
-async function startShared() {
+async function startShared(loading) {
   try {
-    const [catalog, config] = await Promise.all([
-      publicJSON(DATA_ROOT + "data/dungeons.json"),
-      publicJSON("service.json"),
-    ]);
+    const [catalog, config] = await (loading ||
+      Promise.all([publicJSON(referenceURL(), { reference: true }), publicJSON("service.json")]));
     if (catalog.version !== 1 || !Array.isArray(catalog.dungeons)) throw Error();
     shared.catalog = catalog;
     shared.authMode = ACCOUNT_MODE ? "battlenet" : config.auth_mode || "legacy";
@@ -3994,12 +4218,20 @@ function navigate(view) {
   route();
 }
 async function start() {
+  const sharedLoad = Promise.all([publicJSON(referenceURL(), { reference: true }), publicJSON("service.json")]);
+  sharedLoad.catch(() => {});
+  const mappingLoad = publicJSON(DATA_ROOT + "data/players.json");
+  mappingLoad.catch(() => {});
   try {
-    const data = await publicJSON(DATA_ROOT + "data/site.json");
+    const data = await publicJSON(DATA_ROOT + SNAPSHOT_PATH);
     if (!Array.isArray(data.members) || !Array.isArray(data.events)) throw Error("Formato dati non disponibile");
     state.data = data;
+    state.selection = readSelection();
+    renderHome();
+    renderPersonal();
+    startShared(sharedLoad);
     try {
-      const mapping = await publicJSON(DATA_ROOT + "data/players.json");
+      const mapping = await mappingLoad;
       if (
         mapping.version !== 1 ||
         !Array.isArray(mapping.players) ||
@@ -4025,7 +4257,6 @@ async function start() {
     renderProfessions();
     renderNews();
     route();
-    startShared();
   } catch (_) {
     $("#source-status").dataset.status = "error";
     $("#source-status").textContent = "Impossibile caricare i dati. Ricarica la pagina tra poco.";
@@ -4285,6 +4516,7 @@ if (typeof document !== "undefined") {
 if (typeof module !== "undefined")
   module.exports = {
     publicJSON,
+    ENGLISH_PROFESSIONS,
     romeDay,
     romeTime,
     fiveDayEvents,
@@ -4311,6 +4543,7 @@ if (typeof module !== "undefined")
     professionObservationStatus,
     reliableXP,
     growthStartingScore,
+    growthRelevantIds,
     latestRosterObservation,
     routeCost,
     profileObservation,

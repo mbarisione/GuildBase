@@ -26,11 +26,11 @@ let itemStatsCalls=0;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  if(/^\/item-stats\/\d+$/.test(url.pathname)){itemStatsCalls++;res.statusCode=404;return res.end();}
- if(url.pathname==='/GuildBase/data/site.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(servedData));}
+ if(['/GuildBase/data/site.json','/GuildBase/data/dashboard.json'].includes(url.pathname)){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(servedData));}
  if(url.pathname==='/GuildBase/data/players.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(servedMapping));}
  if(url.pathname==='/GuildBase/data/dungeons.json'){res.setHeader('Content-Type','application/json');return res.end(fs.readFileSync(path.join(root,'dungeons.json')));}
  if(url.pathname==='/GuildBase/service.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({api_url:null}));}
- const name={'/GuildBase/':'index.html','/GuildBase/app.js':'app.js','/GuildBase/styles.css':'styles.css','/GuildBase/favicon.svg':'favicon.svg'}[url.pathname];
+ const relative=url.pathname.slice('/GuildBase/'.length);const name=url.pathname==='/GuildBase/'?'index.html':url.pathname.startsWith('/GuildBase/')&&!relative.includes('..')&&fs.existsSync(path.join(root,'dist',relative))?relative:null;
  if(!name){res.statusCode=404;return res.end();}
  res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':'text/html');
  res.end(fs.readFileSync(path.join(root,'dist',name)));

@@ -149,6 +149,14 @@ async function metadata(env, id, now, budget) {
 async function search(env, q, now, budget) {
   const cacheKey = "search:" + q.toLowerCase(),
     old = await cached(env, cacheKey);
+  if (budget.cacheOnly) {
+    const known = !old && /^\d+$/.test(q) ? await cached(env, "item:" + Number(q)) : null;
+    return {
+      items: old?.data || (known ? [known.data] : []),
+      unavailable: old?.failed === 1,
+      needs_refresh: known ? false : !fresh(old, now),
+    };
+  }
   if (fresh(old, now)) return { items: old.data, unavailable: old.failed === 1 };
   try {
     await verified(env, now, budget);
@@ -202,7 +210,32 @@ async function prices(env, items, now, budget) {
       ).bind(key(id), JSON.stringify(value), now.toISOString(), status),
     );
   }
-  const needed = items.filter((m) => !fresh(old.get(m.id), now));
+  const expired = items.filter((m) => !fresh(old.get(m.id), now)),
+    claims = [];
+  // Reuse the cache table for short per-item refresh claims. No personal data,
+  // quotas or additional queue; competing readers retain the stored quote.
+  if (!budget.cacheOnly && expired.length) {
+    const lease = crypto.randomUUID();
+    const results = await env.DB.batch(
+      expired.map((m) =>
+        env.DB.prepare(
+          "INSERT INTO auction_cache SELECT ?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM auction_cache WHERE key=? AND checked_at>CASE WHEN failed=1 THEN ? ELSE ? END) ON CONFLICT(key) DO UPDATE SET value=excluded.value,checked_at=excluded.checked_at WHERE auction_cache.checked_at<=? RETURNING key",
+        ).bind(
+          "refresh:quote:" + MARKET.house_key + ":" + m.id,
+          JSON.stringify({ lease }),
+          now.toISOString(),
+          key(m.id),
+          new Date(now - 60000).toISOString(),
+          new Date(now - MARKET.fresh_ms).toISOString(),
+          new Date(now - 35000).toISOString(),
+        ),
+      ),
+    );
+    results.forEach((r, i) => {
+      if (r.meta?.changes > 0) claims.push({ item: expired[i], lease });
+    });
+  }
+  const needed = claims.map((c) => c.item);
   if (needed.length) {
     try {
       await verified(env, now, budget);
@@ -273,8 +306,8 @@ async function prices(env, items, now, budget) {
       }
     }
   }
-  if (writes.length) {
-    await env.DB.batch(writes);
+  if (writes.length) await env.DB.batch(writes);
+  if (expired.length && !budget.cacheOnly) {
     const rows = (
       await env.DB.prepare("SELECT * FROM auction_cache WHERE key IN (" + items.map(() => "?").join(",") + ")")
         .bind(...items.map((m) => key(m.id)))
@@ -282,6 +315,15 @@ async function prices(env, items, now, budget) {
     ).results;
     for (const row of rows) old.set(Number(row.key.split(":").at(-1)), { ...row, data: JSON.parse(row.value) });
   }
+  if (claims.length)
+    await env.DB.batch(
+      claims.map((c) =>
+        env.DB.prepare("DELETE FROM auction_cache WHERE key=? AND json_extract(value,'$.lease')=?").bind(
+          "refresh:quote:" + MARKET.house_key + ":" + c.item.id,
+          c.lease,
+        ),
+      ),
+    );
   const result = [];
   for (const m of items) {
     const row = old.get(m.id),
@@ -290,6 +332,12 @@ async function prices(env, items, now, budget) {
       ...value,
       has_icon: value.has_icon ?? m.has_icon ?? null,
       from_cache: !needed.some((n) => n.id === m.id),
+      needs_refresh: !fresh(row, now),
+      refresh_pending:
+        !budget.cacheOnly &&
+        !fresh(row, now) &&
+        expired.some((n) => n.id === m.id) &&
+        !needed.some((n) => n.id === m.id),
       stale:
         !!row?.failed ||
         !!value.source_older ||
@@ -411,7 +459,7 @@ async function route(request, env, now = new Date(), ctx = null) {
   await Accounts.refreshOwnership(env, actor, now);
   if (!(await Accounts.owned(env, actor, now)).length)
     fail(403, "Asta richiede un personaggio verificato del roster della gilda.");
-  const budget = { deadline: Date.now() + 30000 };
+  const budget = { deadline: Date.now() + 30000, cacheOnly: url.searchParams.get("cached") === "1" };
   const historyMatch = url.pathname.match(/^\/auction\/history\/(\d+)$/);
   if (historyMatch && request.method === "GET") {
     const id = Number(historyMatch[1]);
@@ -458,15 +506,15 @@ async function route(request, env, now = new Date(), ctx = null) {
   if (url.pathname === "/auction/quotes" && request.method === "GET") {
     const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(Number))];
     if (!ids.length || ids.length > 20 || !ids.every(validId)) fail(400, "Elenco materiali non valido.");
-    return reply({
-      items: await prices(
-        env,
-        ids.map((id) => ({ id, name: "Item #" + id })),
-        now,
-        budget,
-      ),
-    });
+    const items = await prices(
+      env,
+      ids.map((id) => ({ id, name: "Item #" + id })),
+      now,
+      budget,
+    );
+    return reply({ items, refresh_needed: items.some((i) => i.needs_refresh) });
   }
+
   const iconMatch = url.pathname.match(/^\/auction\/icon\/(\d+)$/);
   if (iconMatch && request.method === "GET") {
     const id = Number(iconMatch[1]);
@@ -512,7 +560,8 @@ async function route(request, env, now = new Date(), ctx = null) {
   if (request.method !== "GET") fail(405, "Metodo non supportato.");
   const ids = await favorites();
   let items = [],
-    unavailable = false;
+    unavailable = false,
+    searchNeedsRefresh = false;
   if (url.pathname === "/auction/search") {
     const q = (url.searchParams.get("q") || "").trim();
     if ((q.length < 2 && !/^\d+$/.test(q)) || q.length > 60)
@@ -520,6 +569,7 @@ async function route(request, env, now = new Date(), ctx = null) {
     const found = await search(env, q, now, budget);
     items = found.items;
     unavailable = found.unavailable;
+    searchNeedsRefresh = !!found.needs_refresh;
   } else if (url.pathname === "/auction/favorites") {
     const rows = ids.length
       ? (
@@ -536,10 +586,12 @@ async function route(request, env, now = new Date(), ctx = null) {
     );
     items = ids.map((id) => names.get(id) || { id, name: "Item #" + id });
   } else fail(404, "Operazione asta non trovata.");
+  const quotes = await prices(env, items, now, budget);
   return reply({
+    refresh_needed: searchNeedsRefresh || quotes.some((i) => i.needs_refresh),
     market: { provider: MARKET.provider, label: MARKET.label, house_id: MARKET.house_id, house_key: MARKET.house_key },
     favorite_ids: ids,
-    items: await prices(env, items, now, budget),
+    items: quotes,
     search_unavailable: unavailable,
   });
 }
@@ -555,4 +607,4 @@ async function cleanup(env, now) {
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { route, cleanup, quote, house, historyPoints, history };
+export default { route, cleanup, quote, house, historyPoints, history, prices };

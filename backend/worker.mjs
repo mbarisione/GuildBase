@@ -251,7 +251,10 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       const conditional = new Headers();
       for (const name of ["If-None-Match", "If-Modified-Since"])
         if (request.headers.has(name)) conditional.set(name, request.headers.get(name));
-      if (["/data/site.json", "/data/players.json", "/data/dungeons.json"].includes(path)) {
+      if (
+        ["/data/site.json", "/data/dashboard.json", "/data/players.json", "/data/dungeons.json"].includes(path) ||
+        /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+      ) {
         const source = new URL("https://mbarisione.github.io/GuildBase" + path);
         const response = await gameResponse(env, path.split("/").pop(), source.href, 60, conditional);
         if (!response.ok && response.status !== 304)
@@ -261,7 +264,9 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           });
         const headers = new Headers({
           "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, no-cache",
+          "Cache-Control": /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+            ? "public, max-age=31536000, immutable"
+            : "public, no-cache",
           "X-Content-Type-Options": "nosniff",
         });
         for (const name of ["ETag", "Last-Modified"])
@@ -275,6 +280,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           "/app.js",
           "/growth.js",
           "/guides.js",
+          "/data/catalog.json",
           "/styles.css",
           "/favicon.svg",
           "/service.json",
@@ -298,7 +304,14 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Frame-Options", "DENY");
       headers.set("X-Content-Type-Options", "nosniff");
-      headers.set("Cache-Control", path === "/" || path === "/index.html" ? "no-store" : "public, no-cache");
+      headers.set(
+        "Cache-Control",
+        path === "/" || path === "/index.html"
+          ? "no-store"
+          : /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
+            ? "public, max-age=31536000, immutable"
+            : "public, no-cache",
+      );
       return new Response(asset.body, { status: asset.status, headers });
     }
     if (!env.DB) fail(503, "Servizio condiviso non configurato.");

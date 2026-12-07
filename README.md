@@ -123,3 +123,6 @@ Tooltips/profession filtering and JavaScript formatting are live through PR #18.
 See [contribution provenance, cache compatibility, measurements and rollback](docs/blacklotunz-integration.md).
 Development formatting uses the committed lockfile: `npm ci`, `npm run lint`, and `npm run format`.
 The formatter is development-only; its independent JavaScript quality workflow does not gate the hourly collector.
+
+
+Candidate PR #20 data-loading map, coverage and measurements: [docs/pr20-data-loading.md](docs/pr20-data-loading.md). Production rollout remains separate.

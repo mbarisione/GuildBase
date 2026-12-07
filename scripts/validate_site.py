@@ -12,6 +12,29 @@ def validate(root=Path('dist')):
     import hashlib
     for name, item in manifest['assets'].items():
         assert hashlib.sha256((root / 'assets/game' / (name + '.jpg')).read_bytes()).hexdigest() == item['sha256']
+    html=(root/'index.html').read_text(encoding='utf-8')
+    version=re.search(r'name="magaz-reference-version" content="([a-f0-9]{12})"',html)
+    if version:
+        allowed.add('data/catalog.json')
+        allowed.add('data/dashboard.json')
+        dashboard=json.loads((root/'data/dashboard.json').read_text(encoding='utf-8'))
+        feature=dashboard['craftable_catalog']
+        assert re.fullmatch(r'data/craftables\.[a-f0-9]{12}\.json',feature)
+        allowed.add(feature)
+        body=(root/feature).read_bytes()
+        assert hashlib.sha256(body).hexdigest()[:12] in feature
+        recipes=json.loads(body)['recipes']
+        assert all('crafters' not in r for r in recipes)
+        assert all(set(r.get('crafted_item',{}))<=set(('combat_stats_observed_at','combat_stats_checked_at')) for r in dashboard['craftables'])
+        ids=[(r['profession_id'],r['recipe_id']) for r in recipes]
+        assert len(set(ids))==len(ids)
+        assert all(set(r)<=set(('recipe_id','profession_id','crafters','crafted_item')) for r in dashboard['craftables'])
+        reference=json.loads((root/'data/catalog.json').read_text(encoding='utf-8'))
+        assert reference['reference_version']==version[1] and len(reference['dungeons'])==35
+        assert len({d['id'] for d in reference['coverage']})==35
+        for name in ('growth.js','guides.js'):
+            stamp=hashlib.sha256((root/name).read_bytes()).hexdigest()[:12]
+            assert f'src="{name}?v={stamp}"' in html
     actual = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
     if actual != allowed:
         raise ValueError('Unexpected or missing public files')
@@ -27,7 +50,7 @@ def validate(root=Path('dist')):
     js = (root / 'app.js').read_text(encoding='utf-8')
     assert re.search(r'href="styles\.css(?:\?v=[a-f0-9]+)?"', html)
     assert re.search(r'src="app\.js(?:\?v=[a-f0-9]+)?"', html)
-    assert re.search(r"publicJSON\(\s*DATA_ROOT\s*\+\s*[\"']data/site\.json[\"']", js)
+    assert "publicJSON(DATA_ROOT + SNAPSHOT_PATH)" in js or re.search(r"publicJSON\(\s*DATA_ROOT\s*\+\s*[\"']data/site\.json[\"']", js)
     assert '"scans"' not in (root / 'data/site.json').read_text(encoding='utf-8')
 
 

@@ -28,3 +28,9 @@ test('public Worker paths preserve validators and asset updates, without forward
  const config=await call('service.json'),etag=config.headers.get('ETag');assert.equal((await call('service.json',{'If-None-Match':etag})).status,304);
  assert.equal((await call('')).headers.get('Cache-Control'),'no-store');
 });
+
+ test('only versioned public reference assets get immutable caching; account paths remain no-store',async()=>{
+ const env={ASSETS:{fetch:async()=>new Response('public reference')}};
+ for(const path of ['guides.js','growth.js','data/catalog.json','assets/game/item-2838.jpg']){const r=await handle(new Request('https://fixture/app/'+path+'?v=123456abcdef'),env);assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'public, max-age=31536000, immutable');}
+ assert.equal((await handle(new Request('https://fixture/auction/favorites?cached=1&v=123456abcdef'),{DB:(await import('../backend/local-db.mjs')).localDB()})).headers.get('Cache-Control'),'no-store');
+ });

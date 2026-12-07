@@ -415,4 +415,20 @@ MagazGuides.item_icons = {
   2838: { url: "assets/game/item-2838.jpg", source: "https://questing.wiki/wow-forever/items/2838/" },
   2850: { url: "assets/game/item-2850.jpg", source: "https://questing.wiki/wow-forever/items/2850/" },
 };
+// Release-verified reported relationships, not a complete loot table or drop rates.
+MagazGuides.drops = [
+  { item_id: 2874, name: "An Unsent Letter" },
+  { item_id: 10399, name: "Blackened Defias Armor" },
+  { item_id: 5193, name: "Cape of the Brotherhood" },
+  { item_id: 5202, name: "Corsair's Overshirt" },
+  { item_id: 5191, name: "Cruel Barb" },
+  { item_id: 3637, name: "Head of VanCleef" },
+].map((item) => ({
+  ...item,
+  npc_id: 639,
+  dungeon_id: "the-deadmines",
+  reported: true,
+  checked_at: "2026-12-07",
+  source: "https://questing.wiki/wow-forever/npcs/639/",
+}));
 if (typeof module !== "undefined") module.exports = MagazGuides;

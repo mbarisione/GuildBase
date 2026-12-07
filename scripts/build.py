@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,9 +27,18 @@ def main() -> None:
     (DIST / "data").mkdir(exist_ok=True)
     (DIST / "data" / "players.json").write_text(json.dumps(players, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.copy2(ROOT / 'dungeons.json', DIST / 'data' / 'dungeons.json')
+    # Static reference catalog is validated before publication, not scraped at runtime.
+    subprocess.run(["node", str(ROOT / "scripts/reference_catalog.cjs"), str(DIST / "data/catalog.json")],check=True,cwd=ROOT)
+    catalog=json.loads((DIST / "data/catalog.json").read_text(encoding="utf-8"))
+    art_version=hashlib.sha256((ROOT / "docs/game-assets.json").read_bytes()).hexdigest()[:12]
     version = hashlib.sha256((WEB / "app.js").read_bytes() + (WEB / "styles.css").read_bytes()).hexdigest()[:12]
     html = (DIST / "index.html").read_text(encoding="utf-8")
     html = html.replace('href="styles.css"', f'href="styles.css?v={version}"').replace('src="app.js"', f'src="app.js?v={version}"')
+    for name in ("guides.js","growth.js"):
+        stamp=hashlib.sha256((WEB/name).read_bytes()).hexdigest()[:12]
+        html=html.replace(f'src="{name}"',f'src="{name}?v={stamp}"')
+    html=html.replace('name="magaz-reference-version" content=""',f'name="magaz-reference-version" content="{catalog["reference_version"]}"')
+    html=html.replace('name="magaz-art-version" content=""',f'name="magaz-art-version" content="{art_version}"')
     (DIST / "index.html").write_text(html, encoding="utf-8")
     data_file = DIST / "data" / "site.json"
     if not data_file.exists():
@@ -41,8 +51,38 @@ def main() -> None:
             '"events":[],"members":[],"retention_days":30}\n',
             encoding="utf-8",
         )
+    for name in ("site","dungeons","players"):
+        file=DIST/"data"/(name+".json")
+        file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")),ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+    snapshot=json.loads(data_file.read_text(encoding="utf-8"))
+    snapshot,feature,stamp=project_snapshot(snapshot)
+    for stale in (DIST/"data").glob("craftables.*.json"):
+        stale.unlink()  # only prior generated feature files in this build's data directory
+    name=f"craftables.{stamp}.json"
+    (DIST/"data"/name).write_text(feature,encoding="utf-8")
+    (DIST/"data/dashboard.json").write_text(json.dumps(snapshot,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+    html=(DIST/"index.html").read_text(encoding="utf-8").replace('name="magaz-snapshot" content="data/site.json"','name="magaz-snapshot" content="data/dashboard.json"')
+    (DIST/"index.html").write_text(html,encoding="utf-8")
     print(f"Build pronto in {DIST}")
 
+
+def project_snapshot(source):
+    """Split immutable recipe definitions from observed guild membership/freshness."""
+    import copy
+    snapshot=copy.deepcopy(source)
+    definitions=[]; observed=[]
+    for recipe in source.get("craftables",[]):
+        definition={k:copy.deepcopy(v) for k,v in recipe.items() if k!="crafters"}
+        membership={k:copy.deepcopy(recipe[k]) for k in ("recipe_id","profession_id","crafters") if k in recipe}
+        timestamps={key:definition.get("crafted_item",{}).pop(key) for key in ("combat_stats_observed_at","combat_stats_checked_at") if key in definition.get("crafted_item",{})}
+        if timestamps: membership["crafted_item"]=timestamps
+        definitions.append(definition);observed.append(membership)
+    definitions.sort(key=lambda r:(r.get("profession_id",0),r.get("recipe_id",0)))
+    feature=json.dumps({"version":1,"recipes":definitions},ensure_ascii=False,separators=(",",":"),sort_keys=True)
+    stamp=hashlib.sha256(feature.encode()).hexdigest()[:12]
+    snapshot["craftables"]=observed
+    snapshot["craftable_catalog"]=f"data/craftables.{stamp}.json"
+    return snapshot,feature,stamp
 
 def validate_players(data):
     if data.get("version") != 1 or not isinstance(data.get("players"), list):
