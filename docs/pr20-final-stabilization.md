@@ -98,3 +98,29 @@ Owner checklist (changed behavior only):
 - Vacancy posting has fixture acceptance only; real test delivery remains disabled.
 
 Production rollout requires a separate owner decision and migration review.
+
+
+## Focused Armory follow-up
+
+Owner field evidence: Smazzi accepted; Deadmines boss links and The Defias
+Brotherhood opened successfully on desktop and Questing.wiki is retained.
+Mobile dungeon readability still awaits owner feedback. Those views are unchanged.
+
+The owner verified these exact pages on a physical phone:
+- https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory/character/muriz-zone
+- https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory/guild/il-magazzino
+
+This supersedes the earlier conservative mapping requirement: use the existing
+collector roster slug at /armory/character/{encodeURIComponent(slug)}. The helper
+only receives the viewed record, so a guildmate never inherits the personal main.
+Missing/unusable slugs alone fall back to the official search. Unicode is retained
+and encoded once; no runtime lookup or new Blizzard request is introduced.
+A compact Gilda nell'Armory link is next to the I ragazzi heading.
+
+Focused unit checks cover Muriz, a different character, Unicode encoding and
+missing/invalid identifiers. The isolated authenticated browser journey selects
+Muriz, opens Burro Loco from I ragazzi, checks both exact hrefs and confirms the
+personal selection is unchanged. Builds, formatting and public paths are checked.
+Real navigation observations are reported separately from this fixture acceptance.
+Only the isolated Worker is deployed, with Telegram disabled; no migrations or
+production writes are needed for this follow-up.

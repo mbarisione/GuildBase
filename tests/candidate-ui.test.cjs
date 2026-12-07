@@ -1,12 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {armoryDestination,wikiDestination}=require('../web/app.js');
-test('Armory direct mappings require the exact verified identity; other members use official search',()=>{
-const member={id:'1',slug:'fixture'};
-const proof={character_id:'1',slug:'fixture',region:'eu',ruleset:'forever',verified:true,checked_at:'2026-12-07',url:'https://worldofwarcraft.blizzard.com/en-us/forever/eu/character/test/fixture'};
-assert.equal(armoryDestination(member,{'1':proof}).direct,true);
-for(const changes of [{slug:'other'},{character_id:'2'},{ruleset:'retail'},{verified:false},{url:'https://evil.example/'}]) assert.equal(armoryDestination(member,{'1':{...proof,...changes}}).direct,false);
-assert.equal(armoryDestination({id:'2',slug:'other'},{'1':proof}).direct,false);
-assert.equal(armoryDestination(member,{}).url,'https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory');
+test('Armory uses only the viewed character canonical slug and encodes Unicode once',()=>{
+const base='https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory';
+assert.deepEqual(armoryDestination({id:'1',slug:'muriz-zone'}),{url:base+'/character/muriz-zone',direct:true});
+assert.equal(armoryDestination({id:'2',slug:'burro-loco'}).url,base+'/character/burro-loco');
+assert.equal(armoryDestination({slug:'m\u00f9riz-zone'}).url,base+'/character/m%C3%B9riz-zone');
+for(const slug of [null,undefined,'','..','a/b','a?b','a#b','a%20b','a b'])assert.deepEqual(armoryDestination({slug}),{url:base,direct:false});
 });
 test('wiki series preferred, verified first quest fallback, missing pages plain text, foreign URLs excluded',()=>{
 const series='https://questing.wiki/wow-forever/quests/series/65/',first='https://questing.wiki/wow-forever/quests/65/';

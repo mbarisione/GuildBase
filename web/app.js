@@ -508,25 +508,12 @@ function characterCard(member, label = "", featured = false, controls = true, co
   return card;
 }
 const ARMORY_SEARCH = "https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory";
-function armoryDestination(member, links = typeof MagazGuides === "undefined" ? {} : MagazGuides.armory) {
-  // Only release-verified mappings can supply a direct link. A bare URL or a
-  // boolean on a member is not identity evidence, especially for guildmates.
-  const entry = links?.[String(member.id)];
-  if (
-    entry?.verified === true &&
-    String(entry.character_id) === String(member.id) &&
-    typeof member.slug === "string" &&
-    member.slug.length > 0 &&
-    entry.slug === member.slug &&
-    entry.url?.split("/").filter(Boolean).at(-1) === member.slug &&
-    entry.region === "eu" &&
-    entry.ruleset === "forever" &&
-    entry.checked_at &&
-    /^https:\/\/worldofwarcraft\.blizzard\.com\/en-us\/forever\/eu\/character\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(
-      entry.url,
-    )
-  )
-    return { url: entry.url, direct: true };
+function armoryDestination(member) {
+  // The collector's canonical roster slug is also used for profile requests.
+  // Never infer identity from the signed-in account or displayed main.
+  const slug = member?.slug;
+  if (typeof slug === "string" && slug.length > 0 && !/[\s/\\?#%\x00-\x1f]/.test(slug) && ![".", ".."].includes(slug))
+    return { url: ARMORY_SEARCH + "/character/" + encodeURIComponent(slug), direct: true };
   return { url: ARMORY_SEARCH, direct: false };
 }
 function wikiDestination(entry) {
