@@ -2,6 +2,7 @@
   "name": "guildbase",
   "private": true,
   "scripts": {
+    "start:devbackend": "node --input-type=module -e \"import crypto from 'node:crypto'; process.env.GUILDBASE_ORGANIZER_KEY ??= crypto.randomBytes(32).toString('hex'); process.env.BNET_TOKEN_KEY ??= crypto.randomBytes(32).toString('hex'); await import('./backend/local-server.mjs');\"",
     "format": "prettier --write \"{web,backend}/**/*.{js,mjs,cjs}\"",
     "lint": "prettier --check \"{web,backend}/**/*.{js,mjs,cjs}\""
   },
