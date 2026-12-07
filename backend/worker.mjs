@@ -285,7 +285,9 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           "/icon-512.png",
           "/manifest.webmanifest",
         ].includes(path) &&
-        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female))\.jpg$/.test(path)
+        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486))\.jpg$/.test(
+          path,
+        )
       )
         return new Response("Not found", { status: 404 });
       if (!env.ASSETS) return new Response("Account app not configured", { status: 503 });

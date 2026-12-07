@@ -28,3 +28,10 @@ const {growthStartingScore}=require('../web/app.js');const m={freshness:{profess
 test('compact timestamps retain Rome calendar and DST instead of host time',()=>{
 const {compactDate}=require('../web/app.js');assert.equal(compactDate('2026-12-07T08:06:00Z'),'7/12, 09:06');assert.equal(compactDate('2026-07-07T08:06:00Z'),'7/7, 10:06');assert.equal(compactDate(null),'Data non disponibile');
 });
+
+test('roster observation uses only successful roster fields and tolerates missing profiles',()=>{
+const {latestRosterObservation}=require('../web/app.js');assert.equal(latestRosterObservation({members:[{freshness:{roster:'2026-12-01T10:00:00Z'}},{freshness:{profile:'2026-12-07T10:00:00Z',roster:'2026-12-02T10:00:00Z'}}]}),'2026-12-02T10:00:00Z');assert.equal(latestRosterObservation({members:[],generated_at:'2026-12-07T00:00:00Z'}),null);
+});
+test('learning costs are counted once; unverified fees never silently become zero',()=>{
+const {routeCost}=require('../web/app.js');const step=fee=>({recipe:{id:1,learning:{verified:true,fee_verified:fee!==null,fee_copper:fee}},materials:[{copper:300}]});assert.equal(routeCost([step(200)],true).total_copper,500);assert.equal(routeCost([step(0)],true).total_copper,300);assert.equal(routeCost([step(null)],true).total_copper,null);assert.equal(routeCost([step(null)],true).material_copper,300);assert.equal(routeCost([step(200),step(200)],true).fees,200);assert.equal(routeCost([step(200)],false).total_copper,300);
+});

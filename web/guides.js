@@ -373,4 +373,10 @@ MagazGuides.links = {
     ],
   },
 };
+// Blizzard game artwork verified against the exact Forever item records.
+MagazGuides.item_icons = {
+  3486: { url: "assets/game/item-3486.jpg", source: "https://questing.wiki/wow-forever/items/3486/" },
+  2838: { url: "assets/game/item-2838.jpg", source: "https://questing.wiki/wow-forever/items/2838/" },
+  2850: { url: "assets/game/item-2850.jpg", source: "https://questing.wiki/wow-forever/items/2850/" },
+};
 if (typeof module !== "undefined") module.exports = MagazGuides;

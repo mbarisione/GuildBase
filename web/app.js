@@ -403,10 +403,11 @@ function professionIcon(p) {
 const failedEquipmentIcons = new Map();
 function equipmentIcon(item) {
   const box = gameIcon("equipment", null, item.name || "Oggetto", "◇"),
-    url = state.data?.item_icons?.[item.item_id]?.url;
+    url = MagazGuides.item_icons?.[item.item_id]?.url || state.data?.item_icons?.[item.item_id]?.url;
   if (
     typeof url === "string" &&
-    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\/icons\/56\/\d+\.jpg$/.test(url) &&
+    (/^https:\/\/render\.worldofwarcraft\.com\/forever-eu\/icons\/56\/\d+\.jpg$/.test(url) ||
+      (url === `assets/game/item-${item.item_id}.jpg` && MagazGuides.item_icons?.[item.item_id]?.url === url)) &&
     !(failedEquipmentIcons.get(url) > Date.now() - 60000)
   ) {
     const img = node("img");
@@ -758,17 +759,36 @@ function profileObservation(member, now = Date.now()) {
 function personalSummary(member, personal = true) {
   const wrap = node("div", "personal-summary"),
     observed = profileObservation(member);
-  wrap.append(
-    node(
+  if (personal) {
+    const stamp = node(
       "p",
       "summary-freshness",
       observed ? "Ultimo aggiornamento il " + compactDate(observed) : "Aggiornamento profilo non disponibile",
-    ),
-    characterCard(member, "", true, false, true),
-  );
-  if (observed) {
-    wrap.firstElementChild.title = fullObservation(observed);
-    wrap.firstElementChild.setAttribute("aria-label", "Ultimo aggiornamento il " + fullObservation(observed));
+    );
+    if (observed) {
+      stamp.title = fullObservation(observed);
+      stamp.setAttribute("aria-label", "Ultimo aggiornamento il " + fullObservation(observed));
+    }
+    wrap.append(stamp);
+  }
+  wrap.append(characterCard(member, "", true, false, true));
+  if (!personal && !observed) {
+    const explanation = node(
+        "p",
+        "profile-unavailable",
+        "Profilo non disponibile: il roster aggiornato non implica un aggiornamento dei dettagli.",
+      ),
+      toggle = action("?", () => {
+        explanation.hidden = !explanation.hidden;
+        toggle.setAttribute("aria-expanded", String(!explanation.hidden));
+      });
+    explanation.id = "profile-explanation-" + member.id;
+    toggle.setAttribute("aria-controls", explanation.id);
+    explanation.hidden = true;
+    toggle.className = "profile-help";
+    toggle.setAttribute("aria-label", "Perch\u00e9 i dettagli del profilo non sono disponibili?");
+    toggle.setAttribute("aria-expanded", "false");
+    wrap.append(toggle, explanation);
   }
   const button = action(`Dettagli di ${member.name}`, () => {
     if (!personal) {
@@ -914,6 +934,14 @@ function projectDisclosure() {
         "Missing include chi non ha un completamento verificato: una statistica assente non dimostra che l'istanza non sia stata completata. L'idoneit\u00e0 usa solo fasce verificate; se mancano, non si presume l'idoneit\u00e0. Gli orari sono osservazioni. Correzioni manuali prevalgono finch\u00e9 non ripristini il rilevamento automatico. Gli elenchi Boss/Quest sono la copertura verificata disponibile, non una garanzia di completezza.",
       ),
     );
+  if (state.route === "professions" && state.professionPage === "growth")
+    content.append(
+      node(
+        "p",
+        null,
+        "Bronze Shortsword: trainer e tariffa base di catalogo verificati su Questing.wiki; eventuali sconti personali non verificati. Icone Blizzard dei tre oggetti verificati tramite i record Forever di Questing.wiki e incluse localmente. Identificatori ricetta Blizzard conservati; lo spell 2742 identifica Bronze Shortsword nella fonte.",
+      ),
+    );
   $("#project-dialog").showModal();
 }
 function renderHome() {
@@ -1015,6 +1043,12 @@ function renderGuild() {
   const target = $("#player-groups");
   target.replaceChildren();
   const grouping = playerGroups(guildDisplayData(), state.mapping);
+  const roster = latestRosterObservation(state.data);
+  $("#roster-updated").textContent = roster
+    ? "Roster aggiornato il " + compactDate(roster)
+    : "Aggiornamento roster non disponibile";
+  if (roster) $("#roster-updated").setAttribute("aria-label", "Roster aggiornato il " + fullObservation(roster));
+  else $("#roster-updated").removeAttribute("aria-label");
   $("#mapping-status").hidden = !state.mappingError;
   $("#mapping-status").textContent = state.mappingError
     ? "Le associazioni condivise non sono disponibili. I personaggi restano consultabili qui."
@@ -1202,6 +1236,125 @@ function growthStartingScore(member, professionId) {
     ? p.current
     : null;
 }
+function latestRosterObservation(data) {
+  // Retained members may carry older roster observations. Never use profile or scan-attempt time.
+  const values = (data?.members || [])
+    .map((m) => m.freshness?.roster)
+    .filter((v) => typeof v === "string" && Number.isFinite(Date.parse(v)) && Date.parse(v) <= Date.now() + 300000);
+  return values.sort((a, b) => Date.parse(b) - Date.parse(a))[0] || null;
+}
+function routeCost(steps, learning = false, gaps = []) {
+  const materials = steps.flatMap((s) => s.materials),
+    priced = materials.filter((m) => Number.isSafeInteger(m.copper) && m.copper >= 0);
+  const material_copper = priced.reduce((n, m) => n + m.copper, 0),
+    material_complete = materials.length > 0 && priced.length === materials.length && gaps.length === 0;
+  const recipes = [...new Map(steps.map((s) => [s.recipe.id, s.recipe])).values()];
+  const fee_known =
+    !learning ||
+    recipes.every(
+      (r) =>
+        r.learning?.verified === true &&
+        r.learning.fee_verified === true &&
+        Number.isSafeInteger(r.learning.fee_copper) &&
+        r.learning.fee_copper >= 0,
+    );
+  const fees = learning
+    ? recipes.reduce(
+        (n, r) =>
+          n +
+          (r.learning?.verified === true &&
+          r.learning?.fee_verified === true &&
+          Number.isSafeInteger(r.learning.fee_copper) &&
+          r.learning.fee_copper >= 0
+            ? r.learning.fee_copper
+            : 0),
+        0,
+      )
+    : 0;
+  return {
+    material_copper,
+    material_complete,
+    fee_known,
+    fees,
+    total_copper: material_complete && fee_known ? material_copper + fees : null,
+    priced: priced.length,
+  };
+}
+function growthRouteView(steps, { learning = false, gaps = [], from, to } = {}) {
+  const route = node("div", "growth-route"),
+    cost = routeCost(steps, learning, gaps);
+  for (const gap of gaps)
+    route.append(
+      node(
+        "p",
+        "availability",
+        `Intervallo ${gap.from}\u2013${gap.to} non pianificabile con le tue ricette e i dati verificati.`,
+      ),
+    );
+  for (const step of steps) {
+    const card = node("article", "growth-step"),
+      heading = node("div", "profession-identity"),
+      facts = step.recipe.learning;
+    card.append(node("strong", "growth-interval", `${step.start} \u2192 ${step.target}`));
+    if (learning && (step.start !== from || step.target !== to))
+      card.append(node("small", "availability", "Copertura parziale dell'obiettivo"));
+    const name = node(facts?.verified && facts.recipe_url ? "a" : "h4", null, step.recipe.name);
+    if (name.tagName === "A") {
+      name.href = facts.recipe_url;
+      name.target = "_blank";
+      name.rel = "noopener noreferrer";
+    }
+    heading.append(equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }), name);
+    card.append(heading, node("p", "growth-count", `${step.crafts} creazioni stimate`));
+    const tiles = node("div", "material-tiles");
+    for (const material of step.materials) tiles.append(materialTile(material));
+    card.append(tiles);
+    if (learning) {
+      const line = node("p", "learning-line");
+      if (facts?.verified && facts.method === "trainer") {
+        line.append(document.createTextNode("Da apprendere da "));
+        const trainer = node("a", null, MagazGuides.npcs[facts.trainer_id]?.name || "Trainer");
+        trainer.href = facts.npc_url;
+        trainer.target = "_blank";
+        trainer.rel = "noopener noreferrer";
+        line.append(trainer, document.createTextNode(" \u00b7 " + facts.zone));
+      } else line.textContent = "Metodo di apprendimento non verificato";
+      card.append(line);
+      const fee = node("p", "learning-fee");
+      if (facts?.verified && facts.fee_verified && Number.isSafeInteger(facts.fee_copper) && facts.fee_copper >= 0) {
+        fee.append(
+          document.createTextNode("Apprendimento: "),
+          facts.fee_copper === 0 ? document.createTextNode("Gratuito") : coinPrice(facts.fee_copper),
+        );
+      } else fee.textContent = "Tariffa non verificata";
+      card.append(fee);
+    }
+    route.append(card);
+  }
+  const total = node("div", "growth-total");
+  total.append(
+    node(
+      "strong",
+      null,
+      learning && !cost.fee_known
+        ? "Costo materiali stimato"
+        : learning
+          ? "Costo totale stimato"
+          : "Costo materiali totale stimato",
+    ),
+  );
+  if (cost.total_copper !== null) total.append(coinPrice(cost.total_copper));
+  else if (cost.material_complete) total.append(coinPrice(cost.material_copper));
+  else if (cost.priced || cost.fees > 0)
+    total.append(
+      node("small", "availability", "Parziale: prezzi o copertura mancanti"),
+      coinPrice(cost.material_copper + cost.fees),
+    );
+  else total.append(node("small", "muted", "Non disponibile: prezzi o copertura mancanti"));
+  if (learning && !cost.fee_known) total.append(node("small", "muted", "Apprendimento escluso"));
+  route.append(total);
+  return route;
+}
 function materialTile(material) {
   const tile = node("div", "material-tile"),
     button = action("", () => {
@@ -1294,82 +1447,38 @@ function renderGrowth() {
       if (serial !== sequence || generation !== accountGeneration || !output.isConnected) return;
       const plan = MagazGrowth.plan(from, to, m, quotes);
       growthEvidence = { member: m, quotes };
-      output.replaceChildren(node("h3", null, "Percorso con ricette conosciute"));
+      output.replaceChildren();
       if (plan.invalid) {
         output.append(empty("Inserisci un intervallo valido tra 1 e 300."));
         return;
       }
       if (loading)
         output.append(node("p", "muted", "Percorso disponibile; aggiornamento prezzi condivisi in corso\u2026"));
-      for (const gap of plan.gaps)
-        output.append(
-          node(
-            "p",
-            "availability",
-            `Intervallo ${gap.from}\u2013${gap.to} non pianificabile con le tue ricette e i dati verificati.`,
-          ),
-        );
-      for (const step of plan.steps) {
-        const card = node("article", "growth-step"),
-          heading = node("div", "profession-identity");
-        card.append(node("strong", "growth-interval", `${step.start} \u2192 ${step.target}`));
-        heading.append(
-          equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }),
-          node("h4", null, step.recipe.name),
-        );
-        card.append(
-          heading,
-          node("p", "growth-count", `${step.crafts} creazioni ${step.guaranteed ? "garantite" : "stimate"}`),
-        );
-        const materials = node("div", "material-tiles");
-        for (const material of step.materials) materials.append(materialTile(material));
-        card.append(materials);
-        output.append(card);
-      }
-      const total = node("div", "growth-total");
-      total.append(node("strong", null, "Costo materiali totale stimato"));
-      const priced = plan.steps.flatMap((step) => step.materials).filter((m) => m.copper !== null);
-      if (plan.total_copper !== null) total.append(coinPrice(plan.total_copper));
-      else if (priced.length) {
-        total.append(
-          node("small", "availability", "Parziale: prezzi o copertura mancanti"),
-          coinPrice(priced.reduce((n, m) => n + m.copper, 0)),
-        );
-      } else total.append(node("p", "muted", "Non disponibile: prezzi o copertura mancanti"));
-      output.append(total);
+      const comparison = node("div", "growth-comparison"),
+        known = node("section", "growth-known"),
+        unknown = node("section", "growth-alternatives");
+      known.append(
+        node("h3", null, "Percorso con ricette conosciute"),
+        growthRouteView(plan.steps, { gaps: plan.gaps, from, to }),
+      );
+      unknown.append(node("h3", null, "Percorso con ricette non conosciute"));
+      const professionData = m?.primary_professions?.find((p) => p.id === Number(profession.value));
       const alternatives = MagazGrowth.recipes
-        .filter(
-          (r) =>
-            !m?.primary_professions?.find((p) => p.id === Number(profession.value))?.recipes.some((k) => k.id === r.id),
-        )
-        .map((r) => MagazGrowth.route(r, from, to, m, quotes))
+        .filter((r) => !professionData?.recipes.some((k) => k.id === r.id))
+        .map((r) => {
+          const start = Math.max(from, r.model_start ?? r.orange),
+            end = Math.min(to, r.grey, professionData?.max ?? to);
+          return MagazGrowth.route(r, start, end, m, quotes);
+        })
         .filter(Boolean);
-      if (alternatives.length) {
-        const section = node("section", "growth-alternatives");
-        section.append(node("h3", null, "Alternative da apprendere"));
-        for (const r of alternatives) {
-          const box = node("article", "growth-step"),
-            verified = MagazGuides.recipes?.[r.recipe.id],
-            url = verified?.verified === true ? wikiDestination({ url: verified.url }) : null;
-          const name = node(url ? "a" : "strong", null, r.recipe.name);
-          if (url) {
-            name.href = url;
-            name.target = "_blank";
-            name.rel = "noopener noreferrer";
-          }
-          box.append(name, node("p", null, `${r.crafts} creazioni ${r.guaranteed ? "garantite" : "stimate"}`));
-          const materials = node("div", "material-tiles");
-          for (const material of r.materials) materials.append(materialTile(material));
-          box.append(materials);
-          const fee = node("p", "muted", "Apprendimento: ");
-          fee.append(
-            r.fees_copper === null ? document.createTextNode("costo non disponibile") : coinPrice(r.fees_copper),
-          );
-          box.append(fee);
-          section.append(box);
-        }
-        output.append(section);
-      }
+      if (alternatives.length)
+        for (const step of alternatives) unknown.append(growthRouteView([step], { learning: true, from, to }));
+      else
+        unknown.append(
+          empty("Nessun percorso verificato disponibile con ricette non conosciute per questo intervallo."),
+        );
+      comparison.append(known, unknown);
+      output.append(comparison);
       if (!shared.me)
         output.append(node("p", "muted", "Accedi con Battle.net per i prezzi condivisi EU PvP Alliance."));
     }
@@ -3998,6 +4107,8 @@ if (typeof module !== "undefined")
     professionObservationStatus,
     reliableXP,
     growthStartingScore,
+    latestRosterObservation,
+    routeCost,
     profileObservation,
     armoryDestination,
     wikiDestination,

@@ -156,6 +156,21 @@
     "race-95-male": {
       "source": "https://wow.zamimg.com/images/wow/icons/large/race_skyborne_male.jpg",
       "sha256": "ce3a217557f83576d8d900bd5a2670b1eb4d50604666025f93b70c350f047656"
+    },
+    "item-3486": {
+      "source": "https://questing.wiki/wow-forever/reference-artwork/items/3b619b87a776.jpg",
+      "identity_source": "https://questing.wiki/wow-forever/items/3486/",
+      "sha256": "3b619b87a77683ebfcaf3e65d38de2ab1f41c60c2f57ac92eb52329511828200"
+    },
+    "item-2838": {
+      "source": "https://questing.wiki/wow-forever/reference-artwork/items/8d3cddb872e1.jpg",
+      "identity_source": "https://questing.wiki/wow-forever/items/2838/",
+      "sha256": "8d3cddb872e135ffdd0b12241e45b5a3c4e503971f8f9f1a86fef4bb52319f9e"
+    },
+    "item-2850": {
+      "source": "https://questing.wiki/wow-forever/reference-artwork/items/215c742167b6.jpg",
+      "identity_source": "https://questing.wiki/wow-forever/items/2850/",
+      "sha256": "215c742167b6bf176976e1e5d130c991b218b46bf79d8aa797a9b9b21bacbf88"
     }
   }
 }
