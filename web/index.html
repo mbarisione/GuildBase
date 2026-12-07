@@ -108,17 +108,17 @@
         <div id="agenda-list" class="agenda-list"></div><details id="past-agenda" class="catalog-notes"><summary>Gruppi passati · sola lettura · 30 giorni</summary><div id="past-groups"></div></details>
       </section>
       <section id="view-auction" class="view" aria-labelledby="auction-title" hidden>
-        <div class="page-heading"><p class="eyebrow">IL MERCATO DELLA GILDA</p><h1 id="auction-title">Smazzi</h1></div>
+        <div class="page-heading"><p class="eyebrow">Il mercato della gilda</p><h1 id="auction-title">Smazzi</h1><p>State attenti a quello che dice Franci</p></div>
         <form id="auction-search-form" class="auction-search-form" role="search" aria-label="Ricerca oggetti in asta">
-          <label id="auction-search-label" for="auction-search">Cerca un oggetto</label>
-          <div class="auction-search-controls"><input id="auction-search" name="q" type="search" enterkeyhint="search" placeholder="Light Fea oppure 7067" autocomplete="off" maxlength="60" aria-describedby="auction-help"><button id="auction-submit" class="button primary" type="submit">Cerca</button></div>
-          <p id="auction-help" class="muted">Nome inglese, anche parziale, o ID esatto. Prezzi verificati ogni 15 minuti.</p>
+          <label id="auction-search-label" for="auction-search">Nome dell’oggetto</label>
+          <div class="auction-search-controls"><input id="auction-search" name="q" type="search" enterkeyhint="search" placeholder="Cerca" autocomplete="off" maxlength="60" aria-describedby="auction-help"><button id="auction-submit" class="button primary" type="submit">Cerca</button></div>
+          <p id="auction-help" class="muted">Controllo prezzi ogni 15 min durante l’uso · Dati d’asta aggiornati circa ogni ora</p>
         </form>
         <div id="auction-gate"></div>
-        <section id="auction-results-section" class="subsection" aria-labelledby="auction-results-title" hidden><h2 id="auction-results-title">Risultati</h2><p id="auction-search-status" class="muted" role="status" aria-live="polite"></p><div id="auction-results" class="auction-list"></div></section>
+        <section id="auction-results-section" class="subsection" aria-labelledby="auction-results-title" hidden><h2 id="auction-results-title">Risultati</h2><p id="auction-results-count" class="muted"></p><p id="auction-results-freshness" class="freshness"></p><p id="auction-search-status" class="muted" role="status" aria-live="polite"></p><div id="auction-results" class="auction-list"></div></section>
         <p id="auction-write-status" class="availability" role="alert"></p>
-        <section class="subsection" aria-labelledby="favorites-title"><div class="section-heading"><h2 id="favorites-title">Preferiti e avvisi</h2><button id="auction-refresh" class="button quiet" type="button">Aggiorna prezzi</button></div><p id="favorites-status" class="muted" role="status" aria-live="polite"></p><div id="auction-favorites" class="auction-list"></div></section>
-        <p class="privacy-note">Dati: <a href="https://forever-ah.com/api/" target="_blank" rel="noopener">Forever AH</a> e Blizzard Battle.net API. Prezzi osservati, non una garanzia di disponibilità in gioco. Nessuna offerta o acquisto viene eseguito da MAGAZ.</p>
+        <section class="subsection" aria-labelledby="favorites-title"><div class="section-heading"><h2 id="favorites-title">Preferiti</h2><button id="auction-refresh" class="button quiet" type="button">Aggiorna prezzi</button></div><p id="favorites-status" class="muted" role="status" aria-live="polite"></p><p id="auction-favorites-freshness" class="freshness"></p><div id="auction-favorites" class="auction-list"></div></section>
+
       </section>
       <section id="view-account" class="view" aria-labelledby="account-title" hidden>
         <div class="page-heading"><p class="eyebrow">IL TUO ACCESSO PERSONALE</p><h1 id="account-title">Account Battle.net</h1><p>Personaggi verificati e preferenze sincronizzate sui tuoi dispositivi.</p></div>

@@ -924,14 +924,37 @@ function projectDisclosure() {
         );
       }
   }
-  if (state.route === "auction")
+  if (state.route === "auction") {
     content.append(
       node(
         "p",
         null,
-        "Prezzi: Forever AH e Blizzard Battle.net API. Snapshot del mercato EU PvP Alliance; nessun acquisto viene eseguito da MAGAZ.",
+        "Prezzi: Forever AH e Blizzard Battle.net API. Prezzo minimo di acquisto per unità nel mercato EU PvP Alliance. La quantità indica tutte le unità in vendita, non solo quelle al prezzo minimo. Snapshot circa orari; il controllo non crea una nuova rilevazione. Nessun acquisto viene eseguito da MAGAZ.",
       ),
     );
+    const source = node("a", null, "Forever AH · API e fonte dei prezzi");
+    source.href = "https://forever-ah.com/api/";
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    content.append(source);
+    content.append(
+      node(
+        "p",
+        null,
+        "Lo storico mostra osservazioni reali del prezzo minimo per unità, non prezzi intermedi verificati; i dati mancanti interrompono la linea. AHPrice è un riferimento esterno facoltativo e può usare un mercato diverso.",
+      ),
+    );
+    if (shared.me)
+      for (const item of new Map([...auction.results, ...auction.favorites].map((i) => [i.id, i])).values()) {
+        const link = node("a", "auction-ahprice", item.name + " · AHPrice");
+        link.href = "https://ahprice.com/item/" + encodeURIComponent(String(item.id));
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const row = node("p");
+        row.append(link);
+        content.append(row);
+      }
+  }
   if (state.route === "dungeons")
     content.append(
       node(
@@ -1687,6 +1710,7 @@ const auction = {
   loading: false,
   searching: false,
   hasSearch: false,
+  searchSucceeded: false,
   query: "",
   error: "",
   favoriteError: "",
@@ -1731,17 +1755,6 @@ function coinPrice(value) {
     box.append(amount, document.createTextNode(" "));
   }
   return box;
-}
-function auctionSnapshot(value) {
-  return new Intl.DateTimeFormat("it-IT", {
-    timeZone: "Europe/Rome",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date(value));
 }
 const AUCTION_REQUEST_MS = 35000;
 function requestWithinDeadline(operation, ms, controller = new AbortController()) {
@@ -1799,6 +1812,7 @@ function resetAuction() {
   auction.loading = false;
   auction.searching = false;
   auction.hasSearch = false;
+  auction.searchSucceeded = false;
   auction.query = "";
   auction.favoriteVersion++;
   auction.pending.clear();
@@ -1854,58 +1868,156 @@ function priceSeries(points, width = 600) {
     y: numeric(p.copper) ? (low === high ? 72 : 120 - (100 * (p.copper - low)) / (high - low)) : 145,
   }));
 }
-function drawAuctionHistory(data, target) {
-  target.replaceChildren(node("h4", null, "Acquisto minimo per unità"));
-  target.append(
-    node(
-      "p",
-      "muted",
-      `${data.points.length}/30 osservazioni · ${data.source}${data.stale ? " · Ultimo storico noto" : ""}${data.refresh_pending ? " · verifica in background richiesta" : ""}`,
-    ),
+function historyPointTime(value) {
+  const parts = new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const part = (key) => parts.find((p) => p.type === key).value;
+  return `${part("day")}/${part("month")}/${part("year")} · ${part("hour")}:${part("minute")}`;
+}
+function historyReferenceTicks(points, width = 600) {
+  const times = (points || []).map((p) => Date.parse(p.observed_at)).filter(Number.isFinite);
+  if (!times.length) return [];
+  const first = Math.min(...times),
+    last = Math.max(...times),
+    ticks = [];
+  const clock = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23" });
+  for (let at = Math.ceil(first / 3600000) * 3600000; at <= last; at += 3600000) {
+    const hour = Number(clock.format(new Date(at)));
+    if (![0, 6, 12, 18].includes(hour)) continue;
+    ticks.push({
+      observed_at: new Date(at).toISOString(),
+      x: first === last ? width / 2 : 35 + ((width - 70) * (at - first)) / (last - first),
+      midnight: hour === 0,
+      label:
+        hour === 0
+          ? new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit" }).format(
+              new Date(at),
+            )
+          : String(hour).padStart(2, "0"),
+    });
+  }
+  // Date anchors take precedence; crowded six-hour labels are omitted, never moved.
+  const shown = [];
+  for (const tick of [...ticks].sort((a, b) => Number(b.midnight) - Number(a.midnight) || a.x - b.x))
+    if (shown.every((t) => Math.abs(t.x - tick.x) >= 44)) shown.push(tick);
+  return shown.sort((a, b) => a.x - b.x);
+}
+function auctionGroupFreshness(items) {
+  if (!items.length) return "";
+  const times = items.map((i) => i.observed_at).filter((t) => t && Number.isFinite(Date.parse(t)));
+  if (!times.length) return "Rilevazione della fonte non disponibile";
+  const unique = [...new Set(times.map((t) => new Date(t).toISOString()))].sort();
+  const label = times.length === items.length && unique.length === 1 ? "Ultima rilevazione" : "Rilevazione più recente";
+  return (
+    label +
+    ": " +
+    new Intl.DateTimeFormat("it-IT", {
+      timeZone: "Europe/Rome",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(unique.at(-1)))
   );
+}
+function auctionResultCount(items) {
+  const n = items.length;
+  return n
+    ? `${n} ${n === 1 ? "oggetto visualizzato" : "oggetti visualizzati"} · Massimo 10 visualizzabili`
+    : "Nessun oggetto trovato";
+}
+function drawAuctionHistory(data, target) {
+  target.replaceChildren();
+  if (data.stale)
+    target.append(
+      node(
+        "p",
+        "history-status muted",
+        data.refresh_failed
+          ? "Aggiornamento non riuscito. Ultimo storico noto."
+          : data.refresh_pending
+            ? "Verifica richiesta. Ultimo storico noto."
+            : "Ultimo storico noto.",
+      ),
+    );
   if (!data.points.length) {
     target.append(node("p", "muted", "Storico non ancora disponibile."));
     return;
   }
-  const chartWidth = Math.max(240, Math.round(target.clientWidth) || 600);
-  const points = priceSeries(data.points, chartWidth),
+  const chartWidth = Math.max(180, Math.round(target.clientWidth) || 600),
+    points = priceSeries(data.points, chartWidth),
+    wrap = node("div", "history-chart-wrap"),
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    detail = node("p", "history-selection"),
-    select = node("select", "history-select");
-  svg.setAttribute("viewBox", `0 0 ${chartWidth} 190`);
+    tooltip = node("div", "history-tooltip"),
+    stamp = node("time"),
+    detail = node("p", "history-selection");
+  tooltip.append(stamp);
+  svg.setAttribute("viewBox", `0 0 ${chartWidth} 180`);
   svg.classList.add("price-line-chart");
-  svg.setAttribute("aria-label", "Prezzo nel tempo: rilevazioni della fonte");
+  svg.setAttribute("aria-label", "Storico del prezzo minimo per unità; usa le frecce per scegliere una rilevazione");
   detail.setAttribute("role", "status");
+  wrap.append(svg, tooltip);
+  target.append(wrap, detail);
   const add = (tag, attrs) => {
     const e = document.createElementNS(svg.namespaceURI, tag);
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
     return e;
   };
   const show = (p) => {
-    detail.replaceChildren(node("small", null, auctionSnapshot(p.observed_at) + " · "));
+    detail.replaceChildren(document.createTextNode("Prezzo "));
     if (p.quantity === 0) detail.append(document.createTextNode("Nessuna inserzione"));
     else if (numeric(p.copper)) detail.append(coinPrice(p.copper));
-    else detail.append(document.createTextNode("Prezzo non disponibile"));
-    select.value = p.observed_at;
+    else detail.append(document.createTextNode("non disponibile"));
+    detail.setAttribute(
+      "aria-label",
+      "Prezzo minimo per unità: " + (p.quantity === 0 ? "Nessuna inserzione" : formatCopper(p.copper)),
+    );
+    const dismiss = action("×", () => {
+      tooltip.hidden = true;
+    });
+    dismiss.className = "history-dismiss";
+    dismiss.setAttribute("aria-label", "Nascondi rilevazione");
+    detail.append(dismiss);
+    detail.dataset.observedAt = p.observed_at;
+    detail.dataset.copper = p.copper ?? "";
+    stamp.textContent = historyPointTime(p.observed_at);
+    stamp.dateTime = p.observed_at;
+    tooltip.hidden = false;
+    tooltip.style.left = `clamp(4px, calc(${(100 * p.x) / chartWidth}% - 80px), calc(100% - 164px))`;
+    tooltip.style.top = `max(4px, calc(${(100 * p.y) / 180}% - 34px))`;
+    for (const g of svg.querySelectorAll(".history-point")) {
+      const selected = g.dataset.observedAt === p.observed_at;
+      g.setAttribute("aria-pressed", String(selected));
+      g.setAttribute("tabindex", selected ? "0" : "-1");
+    }
   };
-  let previous = null,
-    previousDay = null;
+  let previous = null;
   for (const [i, p] of points.entries()) {
     if (previous && numeric(previous.copper) && numeric(p.copper))
       svg.append(add("line", { x1: previous.x, y1: previous.y, x2: p.x, y2: p.y }));
     const group = add("g", {
       role: "button",
-      tabindex: "0",
+      tabindex: "-1",
       "aria-label":
-        auctionSnapshot(p.observed_at) +
+        historyPointTime(p.observed_at) +
         ": " +
         (p.quantity === 0
           ? "Nessuna inserzione"
           : numeric(p.copper)
-            ? formatCopper(p.copper)
+            ? formatCopper(p.copper) + " per unità"
             : "Prezzo non disponibile"),
     });
     group.classList.add("history-point");
+    group.dataset.observedAt = p.observed_at;
     group.append(add("circle", { cx: p.x, cy: p.y, r: 4, ...(!numeric(p.copper) ? { class: "missing-marker" } : {}) }));
     group.addEventListener("click", () => show(p));
     group.addEventListener("focus", () => show(p));
@@ -1914,60 +2026,42 @@ function drawAuctionHistory(data, target) {
         e.preventDefault();
         show(p);
       }
-      if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
         e.preventDefault();
-        svg
-          .querySelectorAll("[role=button]")
-          [Math.max(0, Math.min(points.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))].focus();
+        const next =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? points.length - 1
+              : Math.max(0, Math.min(points.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)));
+        svg.querySelectorAll(".history-point")[next].focus();
       }
     });
     svg.append(group);
-    const date = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short" }).format(
-      new Date(p.observed_at),
-    );
-    if (i === 0 || i === points.length - 1 || date !== previousDay || i % 6 === 0) {
-      const tick = add("text", {
-        x: p.x,
-        y: 164,
-        "text-anchor": i === 0 ? "start" : i === points.length - 1 ? "end" : "middle",
-      });
-      tick.textContent = new Intl.DateTimeFormat("it-IT", {
-        timeZone: "Europe/Rome",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(p.observed_at));
-      svg.append(tick);
-      if (date !== previousDay) {
-        const day = add("text", { x: p.x, y: 182, "text-anchor": i === 0 ? "start" : "middle" });
-        day.textContent = date;
-        svg.append(day);
-      }
-    }
-    const option = node("option", null, auctionSnapshot(p.observed_at));
-    option.value = p.observed_at;
-    select.append(option);
     previous = p;
-    previousDay = date;
   }
-  svg.addEventListener("pointerdown", (e) => {
+  for (const t of historyReferenceTicks(points, chartWidth)) {
+    const tick = add("text", { x: t.x, y: 169, "text-anchor": "middle", class: "history-reference-tick" });
+    tick.textContent = t.label;
+    tick.dataset.observedAt = t.observed_at;
+    svg.append(tick);
+  }
+  const nearest = (e) => {
     const rect = svg.getBoundingClientRect(),
       x = ((e.clientX - rect.left) * chartWidth) / rect.width;
-    show(points.reduce((best, p) => (Math.abs(p.x - x) < Math.abs(best.x - x) ? p : best), points[0]));
+    return points.reduce((best, p) => (Math.abs(p.x - x) < Math.abs(best.x - x) ? p : best), points[0]);
+  };
+  svg.addEventListener("pointerdown", (e) => show(nearest(e)));
+  svg.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") show(nearest(e));
   });
-  select.addEventListener("change", () => show(points.find((p) => p.observed_at === select.value)));
-  const label = node("label", null, "Rilevazione");
-  label.append(select);
-  target.append(
-    svg,
-    label,
-    detail,
-    node(
-      "small",
-      "muted",
-      "Segmenti tra osservazioni, non prezzi intermedi verificati. Le lacune senza prezzo restano interrotte.",
-    ),
-  );
-  show(points.at(-1));
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      tooltip.hidden = true;
+    }
+  });
+  show([...points].reverse().find((p) => numeric(p.copper) && p.quantity !== 0) || points.at(-1));
 }
 async function loadAuctionHistory(item, target, refresh = false) {
   if (!shared.me || target.dataset.loading === "true") return;
@@ -1977,8 +2071,9 @@ async function loadAuctionHistory(item, target, refresh = false) {
   if (old?.data) drawAuctionHistory(old.data, target);
   if (old?.data && Date.now() - old.at < 60000 && !refresh) return;
   target.dataset.loading = "true";
-  if (!old?.data)
-    target.replaceChildren(node("p", "muted", "Caricamento storico; il prezzo corrente resta disponibile."));
+  if (!old?.data) target.replaceChildren();
+  const progress = node("p", "history-progress muted", "Aggiornamento in corso…");
+  target.append(progress);
   let entry = old;
   try {
     if (!entry?.promise) {
@@ -1991,14 +2086,18 @@ async function loadAuctionHistory(item, target, refresh = false) {
     if (target.isConnected) drawAuctionHistory(data, target);
   } catch (_) {
     if (generation === accountGeneration && shared.me && target.isConnected) {
-      if (old?.data) drawAuctionHistory({ ...old.data, stale: true }, target);
+      if (old?.data) drawAuctionHistory({ ...old.data, stale: true, refresh_failed: true }, target);
       else
         target.replaceChildren(
           node("p", "availability", "Storico temporaneamente non disponibile. Il prezzo corrente resta valido."),
         );
     }
-    if (auctionSeries.get(item.id) === entry) auctionSeries.delete(item.id);
+    if (auctionSeries.get(item.id) === entry) {
+      if (old?.data) auctionSeries.set(item.id, { data: { ...old.data, stale: true, refresh_failed: true }, at: 0 });
+      else auctionSeries.delete(item.id);
+    }
   } finally {
+    progress.remove();
     target.dataset.loading = "false";
   }
 }
@@ -2020,12 +2119,12 @@ function renderAuction() {
   $("#favorites-status").textContent =
     auction.error ||
     (auction.loading
-      ? "Caricamento dei preferiti, degli avvisi e dei prezzi…"
+      ? "Caricamento dei preferiti e dei prezzi…"
       : !allowed
-        ? "Preferiti e avvisi disponibili dopo l’accesso."
+        ? "Preferiti disponibili dopo l’accesso."
         : !auction.favorites.length
-          ? "Nessun preferito o avviso. Cerca un oggetto e salvalo con la stella o configura un avviso prezzo."
-          : "Preferiti e avvisi sincronizzati con il tuo account.");
+          ? "Nessun preferito. Cerca un oggetto e salvalo con la stella."
+          : "Preferiti sincronizzati con il tuo account.");
   $("#auction-write-status").textContent = auction.favoriteError;
   function list(target, items) {
     target.replaceChildren();
@@ -2047,14 +2146,7 @@ function renderAuction() {
         auctionIcons.queue.push({ img, placeholder, id: item.id });
       }
       const body = node("div", "auction-item-body");
-      body.append(node("h3", null, item.name), node("small", "muted", "ID " + item.id));
-      const ahPrice = node("a", "auction-ahprice", "Apri su AHPrice");
-      ahPrice.href = "https://ahprice.com/item/" + encodeURIComponent(String(item.id));
-      ahPrice.target = "_blank";
-      ahPrice.rel = "noopener noreferrer";
-      const sources = node("details", "context-sources");
-      sources.append(node("summary", null, "Fonti"), ahPrice);
-      body.append(sources);
+      body.append(node("h3", null, item.name));
       if (target.id === "auction-results" && item.retained_query && item.retained_query !== auction.query)
         body.append(node("small", "availability", "Risultato precedente per " + item.retained_query));
       if (item.kind === "empty")
@@ -2080,18 +2172,13 @@ function renderAuction() {
         node(
           "p",
           "muted",
-          item.quantity === null || item.quantity === undefined
-            ? "Quantità non disponibile"
-            : "In vendita: " + item.quantity,
-        ),
-        node(
-          "small",
-          "freshness",
-          item.observed_at
-            ? "Rilevato il " + auctionSnapshot(item.observed_at)
-            : "Rilevazione della fonte non disponibile",
+          item.quantity == null ? "In vendita: quantità non disponibile" : "In vendita: " + item.quantity,
         ),
       );
+      const observation = node("details", "auction-observation"),
+        summary = node("summary", null, "Rilevazione dell’oggetto");
+      observation.append(summary, observedTime(item.observed_at, "", false));
+      body.append(observation);
       if (item.lookup_failed)
         body.append(node("p", "availability", "Fonte temporaneamente non disponibile. Riprova tra poco."));
       const saved = auction.ids.includes(item.id),
@@ -2105,7 +2192,7 @@ function renderAuction() {
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
       let chartRegion = null;
-      if (target.id === "auction-results") {
+      {
         const history = node("section", "auction-history"),
           open = action("Storico prezzi", () => loadAuctionHistory(item, history)),
           refresh = action("Aggiorna storico", () => loadAuctionHistory(item, history, true));
@@ -2124,7 +2211,14 @@ function renderAuction() {
   list($("#auction-results"), allowed ? auction.results : []);
   $("#auction-results-section").hidden = !allowed || !auction.hasSearch;
   $("#auction-search-status").textContent = auction.searchStatus;
-  $("#auction-results-title").textContent = auction.query ? "Risultati per “" + auction.query + "”" : "Risultati";
+  $("#auction-results-title").textContent = auction.query ? "Risultati per «" + auction.query + "»" : "Risultati";
+  $("#auction-results-count").textContent =
+    allowed && !auction.searching && (auction.searchSucceeded || auction.results.length)
+      ? (auction.results.some((i) => i.retained) ? "Risultati precedenti conservati · " : "") +
+        auctionResultCount(auction.results)
+      : "";
+  $("#auction-results-freshness").textContent = auctionGroupFreshness(allowed ? auction.results : []);
+  $("#auction-favorites-freshness").textContent = auctionGroupFreshness(allowed ? auction.favorites : []);
   pumpAuctionIcons();
 }
 async function openAuction() {
@@ -2188,6 +2282,7 @@ async function searchAuction(q, sequence) {
   const version = auction.favoriteVersion;
   auction.results = retainedAuctionQuotes(auction.results, auction.query);
   auction.searching = true;
+  auction.searchSucceeded = false;
   auction.hasSearch = true;
   auction.query = q;
   auction.searchStatus = "Ricerca in corso…";
@@ -2197,14 +2292,13 @@ async function searchAuction(q, sequence) {
     if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
     if (sequence !== auction.sequence || shared.me?.account_id !== owner || generation !== accountGeneration) return;
     if (version === auction.favoriteVersion) auction.ids = data.favorite_ids;
+    auction.searchSucceeded = !data.search_unavailable;
     auction.results = data.search_unavailable && !data.items.length ? auction.results : data.items;
     if (data.search_unavailable) auction.searchStatus = "Ricerca temporaneamente non disponibile. Riprova tra poco.";
     else if (!data.items.length) auction.searchStatus = "Nessun oggetto corrisponde alla ricerca.";
     else if (data.items.some((m) => m.lookup_failed))
       auction.searchStatus = "Aggiornamento della fonte non riuscito. Gli eventuali prezzi noti restano visibili.";
-    else
-      auction.searchStatus =
-        data.items.length === 1 ? "Un oggetto trovato." : data.items.length + " oggetti trovati (massimo 10).";
+    else auction.searchStatus = "";
     const current = new Map(data.items.map((m) => [m.id, m]));
     auction.favorites = auction.favorites.map((m) => current.get(m.id) || m);
   } catch (error) {
@@ -2440,9 +2534,10 @@ function expireAccountSession(force = false) {
   state.preferenceError = "";
   $("#selection-options").replaceChildren();
   $("#main-choice").replaceChildren();
-  for (const id of ["shared-dialog", "character-dialog"]) if ($("#" + id).open) $("#" + id).close();
+  for (const id of ["shared-dialog", "character-dialog", "project-dialog"]) if ($("#" + id).open) $("#" + id).close();
   $("#shared-content").replaceChildren();
   $("#dialog-content").replaceChildren();
+  $("#project-content").replaceChildren();
   $("#shared-message").textContent = "";
   proposalTarget.sequence++;
   proposalTarget.data = null;
@@ -4222,6 +4317,10 @@ if (typeof module !== "undefined")
     armoryDestination,
     wikiDestination,
     priceSeries,
+    historyReferenceTicks,
+    historyPointTime,
+    auctionGroupFreshness,
+    auctionResultCount,
     verifiedRange,
     completionState,
     fullCompletion,
