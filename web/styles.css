@@ -2546,3 +2546,5 @@ html {
 .auction-history-region{grid-column:1/-1;min-width:0}.price-line-chart text{font-size:12px}.auction-history-region .actions{gap:.5rem}.history-select{min-height:44px}
 
 .calendar-editor fieldset{border:0;padding:0;margin:0;display:grid;gap:1rem;min-width:0}.saved-proposal{font-weight:600}.calendar-editor[aria-busy=true]{opacity:.85}
+
+.dungeon-links{list-style:none;padding:0;margin:0;display:grid;gap:.2rem}.dungeon-links li{padding:.35rem 0}.dungeon-links a{display:inline-block;padding:.35rem 0;min-height:44px}.game-icon img[hidden]{display:none}

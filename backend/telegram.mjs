@@ -56,6 +56,20 @@ function enqueue({ mutate }, env, actor, body, path, now) {
     [configured(env) ? "pending" : "disabled", now.toISOString(), body.slot],
   );
 }
+// Called inside the booking transaction, before deleting the actual seat. A no-op
+// or replay cannot create work; cancelling an event never calls this function.
+function enqueueWithdrawal({ mutate }, env, actor, body, now) {
+  mutate(
+    `UPDATE telegram_vacancies SET obsolete=1 WHERE parent_id IN(SELECT id FROM proposal_instances WHERE slot=?) AND seat IN(SELECT seat FROM reservations WHERE slot=? AND participant_id=?) AND $ONCE`,
+    [body.slot, body.slot, actor.id],
+  );
+  mutate(
+    `INSERT INTO telegram_vacancies(proposal_id,parent_id,seat,state,updated_at)
+    SELECT ?,p.id,r.seat,?,? FROM reservations r JOIN groups g ON g.slot=r.slot JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1
+    WHERE r.slot=? AND r.participant_id=? AND g.cancelled=0 AND $ONCE`,
+    [crypto.randomUUID(), configured(env) ? "pending" : "disabled", now.toISOString(), body.slot, actor.id],
+  );
+}
 async function readProposal(env, id) {
   const row = await env.DB.prepare(
     `SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?`,
@@ -145,7 +159,10 @@ function bindingConflict(error) {
   const text = String(error?.message || "") + " " + String(error?.cause?.message || "");
   return (
     /UNIQUE constraint failed/i.test(text) &&
-    ["bot_id", "chat_id", "message_id"].every((column) => text.includes("telegram_outbox." + column))
+    (text.includes("telegram message binding") ||
+      ["telegram_outbox", "telegram_vacancies"].some((table) =>
+        ["bot_id", "chat_id", "message_id"].every((column) => text.includes(table + "." + column)),
+      ))
   );
 }
 async function call(env, method, body) {
@@ -212,7 +229,7 @@ async function gameData(env) {
 // Database time is evaluated by SQLite when each statement executes, not when
 // JavaScript prepares it. Operator recovery uses the identical millisecond clock.
 const DB_NOW = "(CAST(strftime('%s','now') AS INTEGER)*1000+CAST(substr(strftime('%f','now'),4,3) AS INTEGER))";
-const WORK = `(paused=2 OR EXISTS(SELECT 1 FROM telegram_outbox WHERE state='pending' AND next_at<=${DB_NOW}) OR EXISTS(SELECT 1 FROM telegram_outbox WHERE state='sending'))`;
+const WORK = `(paused=2 OR EXISTS(SELECT 1 FROM telegram_outbox WHERE state='pending' AND next_at<=${DB_NOW}) OR EXISTS(SELECT 1 FROM telegram_outbox WHERE state='sending') OR EXISTS(SELECT 1 FROM telegram_vacancies v JOIN telegram_outbox o ON o.proposal_id=v.parent_id WHERE v.state='sending' OR (v.state='pending' AND v.next_at<=${DB_NOW} AND (v.obsolete=1 OR o.state IN ('synced','suppressed')))))`;
 const LEASE = `EXISTS(SELECT 1 FROM telegram_control WHERE id=1 AND lease_token=? AND lease_until>${DB_NOW})`;
 async function preflight(env, control, token) {
   const bytes = await crypto.subtle.digest(
@@ -271,35 +288,47 @@ async function drain(env, now = new Date()) {
     .bind(token)
     .first();
   if (!control) return { state: "busy" };
-  let job = null,
+  let queue = "telegram_outbox",
+    job = null,
     method = null,
     attempted = false,
     phase = "preflight";
   try {
     // Only the current live lease may classify an interrupted predecessor. A lost
     // first-send acknowledgement stays ambiguous even if the proposal has changed.
-    await env.DB.prepare(
-      `UPDATE telegram_outbox SET state=CASE WHEN message_id IS NULL THEN 'ambiguous' ELSE 'pending' END,last_error='interrupted_delivery' WHERE state='sending' AND ${LEASE}`,
-    )
-      .bind(token)
-      .run();
+    for (const table of ["telegram_outbox", "telegram_vacancies"]) {
+      await env.DB.prepare(
+        `UPDATE ${table} SET state=CASE WHEN message_id IS NULL THEN 'ambiguous' ELSE 'pending' END,last_error='interrupted_delivery' WHERE state='sending' AND ${LEASE}`,
+      )
+        .bind(token)
+        .run();
+    }
     job = await env.DB.prepare(
       `SELECT * FROM telegram_outbox WHERE state='pending' AND next_at<=${DB_NOW} AND ${LEASE} ORDER BY updated_at,proposal_id LIMIT 1`,
     )
       .bind(token)
       .first();
+    if (!job) {
+      queue = "telegram_vacancies";
+      job = await env.DB.prepare(
+        `SELECT v.* FROM telegram_vacancies v JOIN telegram_outbox o ON o.proposal_id=v.parent_id WHERE v.state='pending' AND v.next_at<=${DB_NOW} AND (v.obsolete=1 OR o.state IN ('synced','suppressed')) AND ${LEASE} ORDER BY v.rowid LIMIT 1`,
+      )
+        .bind(token)
+        .first();
+    }
     const resumedBot = control.paused === 2 ? await preflight(env, control, token) : null;
     if (!job) return { state: control.paused === 2 ? "queue_resumed" : "idle" };
     const botId = resumedBot ?? (await preflight(env, control, token)),
-      p = await readProposal(env, job.proposal_id);
+      p = await readProposal(env, job.parent_id || job.proposal_id);
     if (!p) return { state: "gone" };
     if (job.chat_id && (job.chat_id !== env.TELEGRAM_CHAT_ID || job.bot_id !== botId))
       throw problem("destination_changed");
-    if (!job.message_id && status(p, now) !== "active") {
+    const vacancy = queue === "telegram_vacancies";
+    if (!job.message_id && (status(p, now) !== "active" || (vacancy && (job.obsolete || p.enrollment_closed)))) {
       const suppressed = await env.DB.prepare(
-        `UPDATE telegram_outbox SET state='suppressed',delivered_version=version WHERE proposal_id=? AND version=? AND state='pending' AND message_id IS NULL AND ${LEASE}`,
+        `UPDATE ${queue} SET state='suppressed',delivered_version=version WHERE proposal_id=? AND version=? AND state='pending' AND message_id IS NULL AND ${LEASE}`,
       )
-        .bind(p.id, job.version, token)
+        .bind(job.proposal_id, job.version, token)
         .run();
       return { state: suppressed.meta.changes === 1 ? "suppressed" : "superseded" };
     }
@@ -307,6 +336,16 @@ async function drain(env, now = new Date()) {
     const app = announcementApp(env),
       { roster, catalog } = await gameData(env),
       body = { chat_id: env.TELEGRAM_CHAT_ID, ...message(p, roster, catalog, app, now) };
+    if (vacancy) {
+      const role = job.seat === 0 ? "Tank" : job.seat === 1 ? "Healer" : "DPS";
+      const dungeon = catalog.dungeons.find((d) => d.id === p.dungeon_id)?.name || p.dungeon_id;
+      body.text = `Si \u00e8 liberato un posto ${role} per ${String(dungeon)
+        .replace(/[\x00-\x1f]/g, " ")
+        .slice(0, 120)}.`;
+      body.reply_markup = {
+        inline_keyboard: [[{ text: "Apri il gruppo", url: app + "#calendar?proposal=" + encodeURIComponent(p.id) }]],
+      };
+    }
     method = job.message_id ? "editMessageText" : "sendMessage";
     if (job.message_id) body.message_id = job.message_id;
     else {
@@ -317,9 +356,9 @@ async function drain(env, now = new Date()) {
     // operation, so a proposal update cannot slip between a read and the claim.
     phase = "claim";
     const fenced = await env.DB.prepare(
-      `UPDATE telegram_outbox SET state='sending',chat_id=?,bot_id=?,attempts=attempts+1 WHERE proposal_id=? AND version=? AND state='pending' AND message_id IS ? AND delivered_version=? AND ${LEASE}`,
+      `UPDATE ${queue} SET state='sending',chat_id=?,bot_id=?,attempts=attempts+1 WHERE proposal_id=? AND version=? AND state='pending' AND message_id IS ? AND delivered_version=? AND ${LEASE}${vacancy ? ` AND obsolete=0 AND EXISTS(SELECT 1 FROM proposal_instances p JOIN groups g ON g.slot=p.slot LEFT JOIN day_proposals d ON d.slot=g.slot JOIN telegram_outbox o ON o.proposal_id=p.id WHERE p.id=${queue}.parent_id AND p.is_current=1 AND g.cancelled=0 AND g.revision=${Number(p.revision)} AND COALESCE(d.enrollment_closed,0)=0 AND o.state='synced' AND o.version=o.delivered_version AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=g.slot AND r.seat=${queue}.seat) AND ${DB_NOW}<ROUND((julianday(COALESCE(d.expires_at,datetime(g.starts_at,'+1 hour')))-2440587.5)*86400000))` : ""}`,
     )
-      .bind(env.TELEGRAM_CHAT_ID, botId, p.id, job.version, job.message_id, job.delivered_version, token)
+      .bind(env.TELEGRAM_CHAT_ID, botId, job.proposal_id, job.version, job.message_id, job.delivered_version, token)
       .run();
     if (fenced.meta.changes !== 1) return { state: "superseded" };
     attempted = true;
@@ -338,13 +377,13 @@ async function drain(env, now = new Date()) {
     let saved;
     try {
       saved = await env.DB.prepare(
-        `UPDATE telegram_outbox SET message_id=?,delivered_version=?,state=CASE WHEN version=? THEN 'synced' ELSE 'pending' END,last_error=NULL,attempts=0,next_at=${DB_NOW}+3200 WHERE proposal_id=? AND version>=? AND state='sending' AND message_id IS ? AND delivered_version=? AND ${LEASE}`,
+        `UPDATE ${queue} SET message_id=?,delivered_version=?,state=CASE WHEN version=? THEN 'synced' ELSE 'pending' END,last_error=NULL,attempts=0,next_at=${DB_NOW}+3200 WHERE proposal_id=? AND version>=? AND state='sending' AND message_id IS ? AND delivered_version=? AND ${LEASE}`,
       )
         .bind(
           result.message_id,
           job.version,
           job.version,
-          p.id,
+          job.proposal_id,
           job.version,
           job.message_id,
           job.delivered_version,
@@ -426,7 +465,7 @@ async function drain(env, now = new Date()) {
     // An old failure must not block/back off a newer proposal version. Unknown first
     // sends are the deliberate exception: ambiguity applies to the message identity.
     const saved = await env.DB.prepare(
-      `UPDATE telegram_outbox SET state=CASE WHEN version=? OR ?='ambiguous' THEN ? ELSE 'pending' END,next_at=CASE WHEN version=? THEN ${DB_NOW}+? ELSE 0 END,attempts=CASE WHEN version=? THEN MAX(0,attempts-?) ELSE 0 END,last_error=? WHERE proposal_id=? AND version${attempted ? ">=" : "="}? AND state=? AND message_id IS ? AND delivered_version=? AND ${LEASE} RETURNING state,version`,
+      `UPDATE ${queue} SET state=CASE WHEN version=? OR ?='ambiguous' THEN ? ELSE 'pending' END,next_at=CASE WHEN version=? THEN ${DB_NOW}+? ELSE 0 END,attempts=CASE WHEN version=? THEN MAX(0,attempts-?) ELSE 0 END,last_error=? WHERE proposal_id=? AND version${attempted ? ">=" : "="}? AND state=? AND message_id IS ? AND delivered_version=? AND ${LEASE} RETURNING state,version`,
     )
       .bind(
         job.version,
@@ -462,7 +501,7 @@ async function drain(env, now = new Date()) {
       if (paused.meta.changes !== 1) return { state: "lease_lost" };
     } else if (["permission_denied", "chat_not_authorized"].includes(reason) && saved.version === job.version) {
       const paused = await env.DB.prepare(
-        `UPDATE telegram_control SET paused=1 WHERE id=1 AND ${LEASE} AND EXISTS(SELECT 1 FROM telegram_outbox WHERE proposal_id=? AND version=? AND state='blocked' AND last_error=?)`,
+        `UPDATE telegram_control SET paused=1 WHERE id=1 AND ${LEASE} AND EXISTS(SELECT 1 FROM ${queue} WHERE proposal_id=? AND version=? AND state='blocked' AND last_error=?)`,
       )
         .bind(token, job.proposal_id, job.version, diagnostic)
         .run();
@@ -478,61 +517,9 @@ async function drain(env, now = new Date()) {
       .run();
   }
 }
-function copper(value) {
-  const gold = Math.floor(value / 10000),
-    silver = Math.floor((value % 10000) / 100),
-    copperValue = value % 100;
-  return (
-    [gold ? `${gold} oro` : "", silver ? `${silver} argento` : "", copperValue ? `${copperValue} rame` : ""]
-      .filter(Boolean)
-      .join(" ") || "0 rame"
-  );
-}
-async function drainAuctionAlerts(env, now = new Date()) {
-  if (!configured(env)) return { state: "disabled" };
-  const job = await env.DB.prepare(
-    "SELECT * FROM auction_alert_outbox WHERE state IN ('pending','failed') AND next_at<=? ORDER BY created_at LIMIT 1",
-  )
-    .bind(now.getTime())
-    .first();
-  if (!job) return { state: "idle" };
-  const claimed = await env.DB.prepare(
-    "UPDATE auction_alert_outbox SET state='sending',attempts=attempts+1,updated_at=? WHERE id=? AND state IN ('pending','failed')",
-  )
-    .bind(now.toISOString(), job.id)
-    .run();
-  if (claimed.meta.changes !== 1) return { state: "busy" };
-  try {
-    const direction = job.operator === "gte" ? "ha raggiunto almeno" : "è sceso a";
-    await call(env, "sendMessage", {
-      chat_id: env.TELEGRAM_CHAT_ID,
-      text: `🔔 ${String(job.item_name).slice(0, 200)} ${direction} ${copper(job.observed_copper)} (soglia ${copper(job.target_copper)}).`,
-      disable_web_page_preview: true,
-    });
-    await env.DB.prepare(
-      "UPDATE auction_alert_outbox SET state='sent',last_error=NULL,updated_at=? WHERE id=? AND state='sending'",
-    )
-      .bind(now.toISOString(), job.id)
-      .run();
-    return { state: "sent" };
-  } catch (error) {
-    const delay = error.reason === "rate_limited" ? error.retry : Math.min(3600, 30 * 2 ** Math.min(7, job.attempts));
-    await env.DB.prepare(
-      "UPDATE auction_alert_outbox SET state='failed',next_at=?,last_error=?,updated_at=? WHERE id=? AND state='sending'",
-    )
-      .bind(
-        now.getTime() + delay * 1000,
-        String(error.reason || "delivery_failed").slice(0, 80),
-        now.toISOString(),
-        job.id,
-      )
-      .run();
-    return { state: "failed" };
-  }
-}
 async function cleanup(env, now) {
   await env.DB.prepare("DELETE FROM proposal_instances WHERE starts_at<?")
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { configured, enqueue, readProposal, status, message, drain, drainAuctionAlerts, cleanup };
+export default { configured, enqueue, enqueueWithdrawal, readProposal, status, message, drain, cleanup };

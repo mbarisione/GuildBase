@@ -621,8 +621,10 @@ export async function handle(request, env, now = new Date(), ctx = null) {
             ]);
           }
         }
-        if (path === "/leave")
+        if (path === "/leave") {
+          Telegram.enqueueWithdrawal({ mutate }, env, actor, body, now);
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
+        }
         if (path === "/admin/correct")
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [
             body.slot,
@@ -675,11 +677,6 @@ export default {
     ctx.waitUntil(
       (async () => {
         if (event.cron === "* * * * *") {
-          await Auction.checkWatches(env);
-          for (let i = 0; i < 20; i++) {
-            const result = await Telegram.drainAuctionAlerts(env);
-            if (result.state !== "sent") break;
-          }
           await Telegram.drain(env);
         } else await cleanup(env);
       })().catch(() => {}),

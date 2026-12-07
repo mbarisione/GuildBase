@@ -367,21 +367,39 @@ function gameIcon(kind, id, label, fallback = "?") {
 function professionIcon(p) {
   return gameIcon("profession", p.id || LEGACY_NAMES[p.name], professionName(p), "⚒");
 }
+const failedEquipmentIcons = new Map();
 function equipmentIcon(item) {
   const box = gameIcon("equipment", null, "Equipaggiamento", "◇"),
     url = state.data?.item_icons?.[item.item_id]?.url;
   if (
     typeof url === "string" &&
-    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\/icons\/56\/\d+\.jpg$/.test(url)
+    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\/icons\/56\/\d+\.jpg$/.test(url) &&
+    !(failedEquipmentIcons.get(url) > Date.now() - 60000)
   ) {
     const img = node("img");
+    img.hidden = true;
+    img.addEventListener(
+      "load",
+      () => {
+        img.hidden = false;
+      },
+      { once: true },
+    );
     img.src = url;
     img.alt = "";
     img.width = 40;
     img.height = 40;
-    img.loading = "lazy";
+    img.loading = "eager";
     img.referrerPolicy = "no-referrer";
-    img.addEventListener("error", () => img.remove(), { once: true });
+    img.addEventListener(
+      "error",
+      () => {
+        img.remove();
+        failedEquipmentIcons.set(url, Date.now());
+        if (failedEquipmentIcons.size > 128) failedEquipmentIcons.delete(failedEquipmentIcons.keys().next().value);
+      },
+      { once: true },
+    );
     box.append(img);
   }
   return box;
@@ -489,22 +507,33 @@ function characterCard(member, label = "", featured = false, controls = true, co
   }
   return card;
 }
-function featuredEquipment(items) {
-  const known = items
-    .filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0 && !["SHIRT", "TABARD"].includes(i.slot))
-    .sort(
-      (a, b) =>
-        a.item_level - b.item_level ||
-        String(a.slot).localeCompare(String(b.slot)) ||
-        (a.item_id || 0) - (b.item_id || 0),
-    );
-  if (!known.length) return [];
-  if (known[0].item_level === known.at(-1).item_level)
-    return [[known.length === 1 ? "Unico item level verificato" : "Item level verificato identico", known]];
-  return [
-    ["Item level pi\u00f9 alto", known.filter((i) => i.item_level === known.at(-1).item_level)],
-    ["Item level pi\u00f9 basso", known.filter((i) => i.item_level === known[0].item_level)],
-  ];
+const ARMORY_SEARCH = "https://worldofwarcraft.blizzard.com/en-us/forever/eu/armory";
+function armoryDestination(member, links = typeof MagazGuides === "undefined" ? {} : MagazGuides.armory) {
+  // Only release-verified mappings can supply a direct link. A bare URL or a
+  // boolean on a member is not identity evidence, especially for guildmates.
+  const entry = links?.[String(member.id)];
+  if (
+    entry?.verified === true &&
+    String(entry.character_id) === String(member.id) &&
+    typeof member.slug === "string" &&
+    member.slug.length > 0 &&
+    entry.slug === member.slug &&
+    entry.url?.split("/").filter(Boolean).at(-1) === member.slug &&
+    entry.region === "eu" &&
+    entry.ruleset === "forever" &&
+    entry.checked_at &&
+    /^https:\/\/worldofwarcraft\.blizzard\.com\/en-us\/forever\/eu\/character\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(
+      entry.url,
+    )
+  )
+    return { url: entry.url, direct: true };
+  return { url: ARMORY_SEARCH, direct: false };
+}
+function wikiDestination(entry) {
+  const safe = (value) =>
+    typeof value === "string" &&
+    /^https:\/\/questing\.wiki\/wow-forever\/(?:npcs\/\d+|quests\/(?:series\/)?\d+)\/$/.test(value);
+  return [entry.series_url, entry.first_quest_url, entry.url].find(safe) || null;
 }
 function characterDetails(member) {
   const content = node("div", "character-details");
@@ -539,111 +568,12 @@ function characterDetails(member) {
   }
   const gear = node("section", "detail-section");
   gear.append(node("h3", null, "Equipaggiamento"));
-  if (
-    member.character_render?.verified === true &&
-    member.character_render?.url &&
-    /^https:\/\/render\.worldofwarcraft\.com\/forever-eu\//.test(member.character_render.url)
-  ) {
-    const image = node("img", "character-render");
-    image.src = member.character_render.url;
-    image.alt = member.name;
-    image.loading = "lazy";
-    image.onerror = () => image.remove();
-    gear.append(image);
-  }
-  const featured = featuredEquipment(member.equipment || []);
-  if (!featured.length)
-    gear.append(node("p", "muted", "Item level individuali non disponibili. Nessuna classifica deducibile."));
-  const knownItems = (member.equipment || []).filter((i) => Number.isSafeInteger(i.item_level) && i.item_level > 0);
-  if (knownItems.length)
-    gear.append(
-      node(
-        "p",
-        "muted",
-        `Item level verificato per ${knownItems.length}/${member.equipment.length} oggetti; valori mancanti esclusi dal confronto.`,
-      ),
-    );
-  for (const [label, items] of featured)
-    gear.append(
-      node("p", "muted", `${label}: ${items.map((i) => `${i.name || i.slot} (${i.item_level})`).join(", ")}`),
-    );
-  for (const [label, items] of [["Oggetti equipaggiati", member.equipment || []]]) {
-    gear.append(node("h4", null, label));
-    const list = node("ul", "equipment-list equipment-grid");
-    for (const item of items) {
-      const row = node("li"),
-        body = node("div"),
-        wrap = node("span", "craftable-tooltip-wrap");
-      const name = node("button", "craftable-name", item.name || "Nome non disponibile"),
-        tip = node("span", "craftable-tooltip");
-      name.type = "button";
-      name.setAttribute("aria-expanded", "false");
-      tip.id = `equipped-tooltip-${member.id}-${item.slot}`;
-      name.setAttribute("aria-describedby", tip.id);
-      name.setAttribute("aria-controls", tip.id);
-      tip.hidden = true;
-      tip.setAttribute("role", "tooltip");
-      const definition = state.data.craftables?.find((c) => c.crafted_item?.id === item.item_id)?.crafted_item || {};
-      const merged = {
-        ...definition,
-        ...Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null && v !== undefined)),
-      };
-      tip.append(node("strong", null, item.name || "Oggetto"));
-      const stats = node("dl", "craftable-tooltip-stats"),
-        status = node("small", "muted");
-      renderCraftableTooltipStats({}, merged, stats, status, null, tip);
-      tip.append(stats, status);
-      if (merged.damage)
-        tip.append(node("p", null, typeof merged.damage === "string" ? merged.damage : JSON.stringify(merged.damage)));
-      for (const effect of merged.effects || [])
-        if (typeof effect === "string" || effect?.description)
-          tip.append(node("p", null, effect.description || effect));
-      name.addEventListener("click", () => {
-        const pinned = name.dataset.pinned === "true";
-        dismissCraftableTooltips();
-        if (!pinned) {
-          name.dataset.pinned = "true";
-          showCraftableTooltip(name);
-        }
-      });
-      name.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse") showCraftableTooltip(name);
-      });
-      name.addEventListener("focus", () => {
-        if (inputModality === "keyboard") showCraftableTooltip(name);
-      });
-      name.addEventListener("pointerleave", () => {
-        if (name.dataset.pinned !== "true" && document.activeElement !== name) dismissCraftableTooltips();
-      });
-      name.addEventListener("blur", () => {
-        if (name.dataset.pinned !== "true") dismissCraftableTooltips();
-      });
-      wrap.append(name, tip);
-      body.append(
-        node("small", null, item.slot || "Slot non disponibile"),
-        wrap,
-        node(
-          "small",
-          null,
-          numeric(item.item_level) ? `Livello oggetto ${item.item_level}` : "Item level non disponibile",
-        ),
-      );
-      row.append(equipmentIcon(item), body);
-      list.append(row);
-    }
-    gear.append(list);
-  }
-  if (
-    member.armory?.verified === true &&
-    /^https:\/\/(?:worldofwarcraft\.blizzard\.com|worldofwarcraft\.com)\/.*forever/.test(member.armory.url || "")
-  ) {
-    const a = node("a", "button", "Apri Armory");
-    a.href = member.armory.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    gear.append(a);
-  }
-  gear.append(node("small", "freshness", freshLabel(member.freshness?.equipment)));
+  const armory = armoryDestination(member),
+    link = node("a", "button armory-link", armory.direct ? "Apri nell\u2019Armory" : "Cerca nell\u2019Armory");
+  link.href = armory.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  gear.append(link);
   content.append(gear);
   const progress = node("section", "detail-section");
   progress.append(node("h3", null, "Progressi osservati · ultimi 7 giorni"));
@@ -1365,7 +1295,6 @@ const auction = {
   owner: null,
   ids: [],
   favorites: [],
-  watches: [],
   results: [],
   sequence: 0,
   loading: false,
@@ -1476,7 +1405,6 @@ function resetAuction() {
   auctionSeries.clear();
   auction.ids = [];
   auction.favorites = [];
-  auction.watches = [];
   auction.results = [];
   auction.error = "";
   auction.favoriteError = "";
@@ -1708,7 +1636,7 @@ function renderAuction() {
       ? "Caricamento dei preferiti, degli avvisi e dei prezzi…"
       : !allowed
         ? "Preferiti e avvisi disponibili dopo l’accesso."
-        : !auction.favorites.length && !auction.watches.some((w) => w.enabled)
+        : !auction.favorites.length
           ? "Nessun preferito o avviso. Cerca un oggetto e salvalo con la stella o configura un avviso prezzo."
           : "Preferiti e avvisi sincronizzati con il tuo account.");
   $("#auction-write-status").textContent = auction.favoriteError;
@@ -1733,14 +1661,6 @@ function renderAuction() {
       }
       const body = node("div", "auction-item-body");
       body.append(node("h3", null, item.name), node("small", "muted", "ID " + item.id));
-      if (item.watch)
-        body.append(
-          node(
-            "p",
-            "availability",
-            (item.watch.operator === "gte" ? "Avvisa da " : "Avvisa fino a ") + formatCopper(item.watch.target_copper),
-          ),
-        );
       const ahPrice = node("a", "auction-ahprice", "Apri su AHPrice");
       ahPrice.href = "https://ahprice.com/item/" + encodeURIComponent(String(item.id));
       ahPrice.target = "_blank";
@@ -1808,37 +1728,12 @@ function renderAuction() {
         chartRegion.append(controls, history);
         if (items.length === 1) queueMicrotask(() => loadAuctionHistory(item, history));
       }
-      const watch = auction.watches.find((entry) => entry.item_id === item.id),
-        watchButton = action(watch?.enabled ? "🔔" : "🔕", () => editAuctionWatch(item, watch));
-      watchButton.classList.add("favorite-star");
-      watchButton.setAttribute("aria-label", (watch?.enabled ? "Modifica" : "Crea") + " avviso prezzo: " + item.name);
-      watchButton.title = watch?.enabled ? "Modifica avviso prezzo" : "Crea avviso prezzo";
-      watchButton.setAttribute("aria-pressed", String(!!watch?.enabled));
-      const actions = node("div", "auction-card-actions");
-      actions.append(button, watchButton);
-      card.append(icon, body, actions);
+      card.append(icon, body, button);
       if (chartRegion) card.append(chartRegion);
       target.append(card);
     }
   }
-  const savedItems = new Map(auction.favorites.map((item) => [item.id, { ...item }]));
-  for (const watch of auction.watches.filter((w) => w.enabled)) {
-    const known =
-      savedItems.get(watch.item_id) ||
-      [...auction.results, ...auction.favorites].find((item) => item.id === watch.item_id);
-    savedItems.set(watch.item_id, {
-      ...known,
-      id: watch.item_id,
-      name: watch.name || known?.name || "Oggetto non disponibile",
-      copper: watch.kind === "empty" ? null : (watch.copper ?? known?.copper ?? watch.last_price_copper ?? null),
-      observed_at: known?.observed_at || watch.observed_at || null,
-      quantity: known?.quantity ?? watch.quantity ?? null,
-      kind: known?.kind || watch.kind || "unknown",
-      stale: known?.stale ?? watch.stale,
-      watch,
-    });
-  }
-  list($("#auction-favorites"), allowed ? [...savedItems.values()] : []);
+  list($("#auction-favorites"), allowed ? auction.favorites : []);
   list($("#auction-results"), allowed ? auction.results : []);
   $("#auction-results-section").hidden = !allowed || !auction.hasSearch;
   $("#auction-search-status").textContent = auction.searchStatus;
@@ -1876,14 +1771,12 @@ async function loadAuctionFavorites() {
   auction.error = "";
   renderAuction();
   try {
-    const [data, watches] = await Promise.all([auctionApi("/auction/favorites"), auctionApi("/auction/watches")]);
+    const data = await auctionApi("/auction/favorites");
     if (!validAuctionPayload(data)) throw Error("Risposta Smazzi non valida. Riprova.");
     if (shared.me?.account_id !== owner || generation !== accountGeneration || version !== auction.favoriteVersion)
       return;
     auction.ids = data.favorite_ids;
     auction.favorites = data.items;
-    if (!Array.isArray(watches?.watches)) throw Error("Risposta avvisi non valida. Riprova.");
-    auction.watches = watches.watches;
     auction.loadedAt = Date.now();
     auction.favoriteError = "";
   } catch (error) {
@@ -1896,96 +1789,6 @@ async function loadAuctionFavorites() {
       auction.loading = false;
       renderAuction();
     }
-  }
-}
-async function editAuctionWatch(item, existing) {
-  const content = sharedDialog(existing?.enabled ? "Modifica avviso prezzo" : "Crea avviso prezzo"),
-    form = node("form", "shared-form"),
-    target = Number.isSafeInteger(existing?.target_copper) && existing.target_copper >= 0 ? existing.target_copper : 0,
-    current = [Math.floor(target / 10000), Math.floor((target % 10000) / 100), target % 100],
-    operator = selectOptions([
-      ["gte", ">=  Prezzo pari o superiore"],
-      ["lte", "<=  Prezzo pari o inferiore"],
-    ]),
-    coins = node("div", "coin-inputs");
-  operator.value = existing?.operator === "lte" ? "lte" : "gte";
-  field(form, "Avvisa quando", operator);
-  form.append(
-    node(
-      "p",
-      "muted",
-      "L’avviso viene pubblicato nel canale Telegram della gilda: lo vedono tutti gli iscritti, non è un messaggio privato. Scatta quando una nuova rilevazione raggiunge o attraversa la soglia nella direzione scelta; rileggere la stessa istantanea non lo ripete.",
-    ),
-  );
-  for (const [unit, value, max] of [
-    ["Oro", current[0], ""],
-    ["Argento", current[1], "99"],
-    ["Rame", current[2], "99"],
-  ]) {
-    const input = node("input");
-    input.type = "number";
-    input.inputMode = "numeric";
-    input.min = "0";
-    if (max) input.max = max;
-    input.step = "1";
-    input.value = String(value);
-    field(coins, unit, input);
-  }
-  const [goldInput, silverInput, copperInput] = [...coins.querySelectorAll("input")];
-  form.append(node("p", "muted", `Soglia per ${item.name}. Inserisci il prezzo in oro, argento e rame.`), coins);
-  const actions = node("div", "actions"),
-    save = node("button", "button primary", "Salva avviso"),
-    remove = node("button", "button quiet", "Rimuovi avviso");
-  save.type = "submit";
-  remove.type = "button";
-  remove.hidden = !existing?.enabled;
-  actions.append(save, remove);
-  form.append(actions);
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const values = [goldInput, silverInput, copperInput].map((input) => Number(input.value || 0));
-    if (
-      !values.every((value) => Number.isSafeInteger(value) && value >= 0) ||
-      values[1] > 99 ||
-      values[2] > 99 ||
-      values[0] > Math.floor(Number.MAX_SAFE_INTEGER / 10000)
-    ) {
-      $("#shared-message").textContent = "Inserisci un prezzo valido in oro, argento e rame.";
-      return;
-    }
-    await saveAuctionWatch(item, values[0] * 10000 + values[1] * 100 + values[2], operator.value, true, save);
-  });
-  remove.addEventListener("click", async () => {
-    await saveAuctionWatch(item, existing?.target_copper ?? 0, operator.value, false, remove);
-  });
-  content.append(form);
-  goldInput.focus();
-}
-async function saveAuctionWatch(item, targetCopper, operator, enabled, button) {
-  auction.favoriteVersion++;
-  const generation = accountGeneration,
-    owner = shared.me?.account_id;
-  button.disabled = true;
-  $("#shared-message").textContent = "Salvataggio avviso in corso…";
-  try {
-    const data = await auctionApi("/auction/watches", {
-      item_id: item.id,
-      target_copper: targetCopper,
-      operator,
-      enabled,
-    });
-    if (generation !== accountGeneration || shared.me?.account_id !== owner) return;
-    auction.favoriteVersion++;
-    auction.watches = data.watches || [];
-    auction.favoriteError = "";
-    $("#shared-dialog").close();
-  } catch (error) {
-    if (generation === accountGeneration && shared.me?.account_id === owner)
-      $("#shared-message").textContent =
-        "Esito avviso non confermato. Aggiorna gli avvisi prima di riprovare. " + error.message;
-  } finally {
-    button.disabled = false;
-    renderAuction();
   }
 }
 async function searchAuction(q, sequence) {
@@ -2666,52 +2469,31 @@ function renderDungeons() {
   }
 }
 function questGuide(d) {
-  const section = node("section", "detail-section quest-guide");
-  section.append(node("h3", null, "Quest da preparare"));
-  const quests = MagazGuides.dungeons[d.id];
-  section.append(
-    node(
-      "p",
-      "muted",
-      "Diario e completamenti quest del personaggio non disponibili: mostriamo la guida, senza dedurre il tuo stato.",
-    ),
-  );
-  if (!quests?.length) {
-    section.append(node("p", "muted", "Guida per questa istanza non ancora verificata."));
-    return section;
+  const section = node("section", "detail-section quest-guide"),
+    guide = MagazGuides.links[d.id];
+  for (const [key, title] of [
+    ["bosses", "Boss"],
+    ["quests", "Quest"],
+  ]) {
+    if (!guide?.[key]?.length) continue;
+    section.append(node("h3", null, title));
+    const list = node("ul", "dungeon-links");
+    for (const entry of guide[key]) {
+      const row = node("li"),
+        url = wikiDestination(entry),
+        name = node(key === "bosses" ? "strong" : "span", null, entry.name);
+      if (url) {
+        const link = node("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.append(name);
+        row.append(link);
+      } else row.append(name);
+      list.append(row);
+    }
+    section.append(list);
   }
-  const list = node("ol", "quest-steps");
-  for (const [index, q] of quests.entries()) {
-    const npc = MagazGuides.npcs[String(q.start_npc)],
-      row = node("li"),
-      step = node("details"),
-      source = node("a", null, "Fonte del record Forever");
-    step.append(
-      node("summary", null, `${index + 1}. ${q.name}`),
-      node("p", null, `${npc.name} · ${npc.zone}`),
-      node(
-        "p",
-        null,
-        `${q.faction} · livello minimo ${q.minimum_level} · ${q.prerequisite ? "Prima completa #" + q.prerequisite : "Inizio della catena"}`,
-      ),
-    );
-    source.href = q.source;
-    source.target = "_blank";
-    source.rel = "noopener";
-    step.append(source);
-    row.append(step);
-    list.append(row);
-  }
-  const notes = node("details", "context-sources");
-  notes.append(
-    node("summary", null, "Fonti e copertura"),
-    node(
-      "p",
-      "muted",
-      "Catena Alliance di The Deadmines, identificatori e ordine da record Forever. Restrizioni specifiche Skyborne non confermate. Verifica l'offerta del quest giver in gioco. Nessuna evidenza di diario o completamento è disponibile tramite una sessione autorizzata in questa verifica. Il completamento del dungeon non completa queste quest.",
-    ),
-  );
-  section.append(list, notes);
   return section;
 }
 function dungeonDetails(d) {
@@ -3965,7 +3747,8 @@ if (typeof module !== "undefined")
     latestProfessionObservation,
     professionObservationStatus,
     reliableXP,
-    featuredEquipment,
+    armoryDestination,
+    wikiDestination,
     priceSeries,
     verifiedRange,
     completionState,

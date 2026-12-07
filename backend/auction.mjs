@@ -302,135 +302,6 @@ async function prices(env, items, now, budget) {
   return result;
 }
 
-function watchMatch(operator, previous, current, target) {
-  if (current === null || current === undefined) return false;
-  const qualifies = operator === "gte" ? current >= target : current <= target;
-  if (!qualifies) return false;
-  if (previous === null || previous === undefined) return true;
-  return operator === "gte" ? previous < target : previous > target;
-}
-
-async function watchItems(env, accountId) {
-  const rows = (
-    await env.DB.prepare(
-      "SELECT w.*,COALESCE(json_extract(c.value,'$.name'),'Item #'||w.item_id) AS item_name,CASE WHEN q.key IS NOT NULL THEN json_extract(q.value,'$.copper') ELSE w.last_price_copper END AS copper,json_extract(q.value,'$.observed_at') AS observed_at,json_extract(q.value,'$.quantity') AS quantity,json_extract(q.value,'$.kind') AS kind,q.failed AS quote_failed,q.checked_at AS quote_checked FROM auction_watches w LEFT JOIN auction_cache c ON c.key='item:'||w.item_id LEFT JOIN auction_cache q ON q.key='quote:'||?||':'||w.item_id WHERE w.account_id=? ORDER BY w.created_at,w.item_id",
-    )
-      .bind(String(MARKET.house_key), accountId)
-      .all()
-  ).results;
-  return rows.map((row) => ({
-    id: row.id,
-    item_id: row.item_id,
-    name: row.item_name,
-    target_copper: row.target_copper,
-    operator: row.operator,
-    enabled: !!row.enabled,
-    last_price_copper: row.last_price_copper,
-    last_observed_at: row.last_observed_at,
-    triggered_at: row.triggered_at,
-    copper: row.copper === null ? null : Number(row.copper),
-    observed_at: row.observed_at || row.last_observed_at || null,
-    quantity: row.quantity ?? null,
-    kind: row.kind || "unknown",
-    stale: !!row.quote_failed || !row.observed_at || Date.now() - Date.parse(row.observed_at) > 90 * 60000,
-  }));
-}
-
-async function checkWatches(env, now = new Date()) {
-  const count = (await env.DB.prepare("SELECT COUNT(*) AS n FROM auction_watches WHERE enabled=1").first()).n;
-  if (!count) return { checked: 0, triggered: 0 };
-  const scanKey = "watch-scan:" + MARKET.house_key,
-    prior = await cached(env, scanKey);
-  const claim = await env.DB.prepare(
-    "INSERT INTO auction_cache VALUES (?,?,?,0) ON CONFLICT(key) DO UPDATE SET checked_at=excluded.checked_at WHERE auction_cache.checked_at<=? RETURNING key",
-  )
-    .bind(scanKey, JSON.stringify({ offset: 0 }), now.toISOString(), new Date(now - 60000).toISOString())
-    .first();
-  if (!claim) return { checked: 0, triggered: 0 };
-  const offset = (prior?.data.offset || 0) % count;
-  const watches = (
-    await env.DB.prepare("SELECT * FROM auction_watches WHERE enabled=1 ORDER BY id LIMIT 20 OFFSET ?")
-      .bind(offset)
-      .all()
-  ).results;
-  const ids = [...new Set(watches.map((w) => w.item_id))],
-    budget = { deadline: Date.now() + 30000 };
-  const values = await prices(
-      env,
-      ids.map((id) => ({ id, name: "Item #" + id })),
-      now,
-      budget,
-    ),
-    quotes = new Map(values.map((q) => [q.id, q]));
-  const writes = [];
-  const insertions = [];
-  let triggered = 0;
-  for (const watch of watches) {
-    const value = quotes.get(watch.item_id);
-    if (
-      !value ||
-      value.lookup_failed ||
-      value.stale ||
-      value.copper === null ||
-      !stamp(value.observed_at) ||
-      (watch.last_observed_at && Date.parse(value.observed_at) <= Date.parse(watch.last_observed_at))
-    )
-      continue;
-    const crossed = watchMatch(watch.operator, watch.last_price_copper, value.copper, watch.target_copper);
-    const predicate =
-      "id=? AND enabled=1 AND operator=? AND target_copper=? AND COALESCE(last_observed_at,'')=? AND COALESCE(last_price_copper,-1)=? AND updated_at=?";
-    const guard = [
-      watch.id,
-      watch.operator,
-      watch.target_copper,
-      watch.last_observed_at || "",
-      watch.last_price_copper ?? -1,
-      watch.updated_at,
-    ];
-    if (crossed) {
-      insertions.push(writes.length);
-      writes.push(
-        env.DB.prepare(
-          "INSERT INTO auction_alert_outbox(id,watch_id,account_id,item_id,item_name,operator,target_copper,observed_copper,observed_at,state,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM auction_watches WHERE " +
-            predicate +
-            " ON CONFLICT(id) DO NOTHING",
-        ).bind(
-          watch.id + ":" + value.observed_at,
-          watch.id,
-          watch.account_id,
-          watch.item_id,
-          value.name,
-          watch.operator,
-          watch.target_copper,
-          value.copper,
-          value.observed_at,
-          "pending",
-          now.toISOString(),
-          now.toISOString(),
-          ...guard,
-        ),
-      );
-    }
-    writes.push(
-      env.DB.prepare(
-        "UPDATE auction_watches SET last_price_copper=?,last_observed_at=?,triggered_at=?,updated_at=? WHERE " +
-          predicate,
-      ).bind(
-        value.copper,
-        value.observed_at,
-        crossed ? now.toISOString() : watch.triggered_at,
-        now.toISOString(),
-        ...guard,
-      ),
-    );
-  }
-  if (writes.length) {
-    const results = await env.DB.batch(writes);
-    triggered = insertions.reduce((n, i) => n + (results[i].meta.changes === 1 ? 1 : 0), 0);
-  }
-  await put(env, scanKey, { offset: (offset + watches.length) % count }, now);
-  return { checked: watches.length, triggered };
-}
 async function icon(env, id, now, budget) {
   const cacheKey = "icon:" + id;
   let row = await cached(env, cacheKey);
@@ -613,46 +484,7 @@ async function route(request, env, now = new Date(), ctx = null) {
         .bind(actor.account_id)
         .all()
     ).results.map((r) => r.item_id);
-  if (url.pathname === "/auction/watches" && request.method === "GET") {
-    return reply({ watches: await watchItems(env, actor.account_id) });
-  }
-  if (url.pathname === "/auction/watches" && request.method === "POST") {
-    let body;
-    try {
-      const raw = await request.text();
-      if (raw.length > 2048) throw Error();
-      body = JSON.parse(raw);
-    } catch (_) {
-      fail(400, "Richiesta non valida.");
-    }
-    if (
-      !validId(body?.item_id) ||
-      !whole(body?.target_copper) ||
-      !["gte", "lte"].includes(body?.operator) ||
-      typeof body.enabled !== "boolean"
-    )
-      fail(400, "Soglia o operatore non validi.");
-    const itemData = await metadata(env, body.item_id, now, budget);
-    if (body.enabled)
-      await env.DB.prepare(
-        "INSERT INTO auction_watches(id,account_id,item_id,target_copper,operator,created_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,item_id) DO UPDATE SET target_copper=excluded.target_copper,operator=excluded.operator,enabled=1,triggered_at=NULL,updated_at=excluded.updated_at",
-      )
-        .bind(
-          crypto.randomUUID(),
-          actor.account_id,
-          body.item_id,
-          body.target_copper,
-          body.operator,
-          now.toISOString(),
-          now.toISOString(),
-        )
-        .run();
-    else
-      await env.DB.prepare("UPDATE auction_watches SET enabled=0,updated_at=? WHERE account_id=? AND item_id=?")
-        .bind(now.toISOString(), actor.account_id, body.item_id)
-        .run();
-    return reply({ watches: await watchItems(env, actor.account_id), item: itemData });
-  }
+  if (url.pathname === "/auction/watches") fail(410, "Gli avvisi prezzo sono stati ritirati.");
   if (url.pathname === "/auction/favorites" && request.method === "POST") {
     let body;
     try {
@@ -723,4 +555,4 @@ async function cleanup(env, now) {
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { route, cleanup, quote, house, historyPoints, history, checkWatches };
+export default { route, cleanup, quote, house, historyPoints, history };

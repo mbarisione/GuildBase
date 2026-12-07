@@ -104,8 +104,11 @@ const background=[];start=performance.now();const response=await handle(new Requ
 console.log(JSON.stringify({fixture:'400ms delayed upstream',cold_history_ms:Math.round(coldMs),warm_history_ms:Math.round(warmMs),stale_series_ms:Math.round(staleMs),background_response_ms:Math.round(backgroundMs)}));
 }finally{s.close()}});
 
-test('watch-only cards retain source time, quantity and independent account state without a refresh',async()=>{
+test('retired watch endpoints reject reads and writes without evaluating alerts or touching favorites',async()=>{
 const s=await setup();try{
-await s.call('/auction/search?q=Light%20Fea');const response=await s.call('/auction/watches',s.users[0],{item_id:17056,target_copper:200,operator:'gte',enabled:true});assert.equal(response.status,200);const calls=s.state.calls.length;
-const own=await(await s.call('/auction/watches')).json();assert.equal(own.watches[0].observed_at,s.state.ts);assert.equal(own.watches[0].quantity,s.state.quantity);assert.equal(own.watches[0].copper,s.state.price);assert.equal(s.state.calls.length,calls);assert.equal((await(await s.call('/auction/watches',s.users[1])).json()).watches.length,0);
+await s.call('/auction/search?q=Light%20Fea');const calls=s.state.calls.length;
+for(const user of s.users) for(const body of [null,{item_id:17056,target_copper:200,operator:'gte',enabled:true}]) assert.equal((await s.call('/auction/watches',user,body)).status,410);
+assert.equal(s.state.calls.length,calls);
+assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM auction_watches').first()).n,0);
+assert.equal((await s.call('/auction/favorites')).status,200);
 }finally{s.close()}});

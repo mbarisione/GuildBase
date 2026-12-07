@@ -31,3 +31,6 @@ These are **automated isolated two-account checks**, not a new real two-person a
 Deploy only `guildbase-telegram-test` with its explicit selected configuration and `TELEGRAM_ENABLED=false`. Keep PR #20 draft, production unchanged and real sends disabled.
 
 Shortest real check: open the active test group with two members, book explicitly, use **Modifica proposta ? Salva**, reload both phones, then **Modifica prenotazione ? Salva** to reconfirm. Also try **Annulla modifiche** without cancelling the proposal. Existing cancellation stays preserved; create a fresh test group if needed.
+
+
+Update, 7 December: the owner subsequently accepted the fix after repeated real two-account tests. See [final stabilization](pr20-final-stabilization.md) for the current scope; the historical watch/equipment acceptance instructions above are superseded.

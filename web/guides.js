@@ -92,4 +92,86 @@ MagazGuides.dungeons["the-deadmines"] = [
     source: "https://questing.wiki/wow-forever/quests/166/",
   },
 ];
+// Verified 2026-12-07 against the Forever dungeon and linked entity records.
+// Missing exact pages stay plain text; no runtime wiki or Armory discovery.
+MagazGuides.armory = {};
+MagazGuides.links = {
+  "the-deadmines": {
+    source: "https://questing.wiki/wow-forever/dungeons/deadmines/",
+    checked_at: "2026-12-07",
+    bosses: [
+      { name: "Rhahk'Zor", url: "https://questing.wiki/wow-forever/npcs/644/" },
+      { name: "Sneed's Shredder" },
+      { name: "Sneed", url: "https://questing.wiki/wow-forever/npcs/643/" },
+      { name: "Gilnid" },
+      { name: "Mr. Smite" },
+      { name: "Captain Greenskin" },
+      { name: "Edwin VanCleef", url: "https://questing.wiki/wow-forever/npcs/639/" },
+      { name: "Cookie" },
+    ],
+    quests: [
+      {
+        name: "The Defias Brotherhood",
+        series_url: "https://questing.wiki/wow-forever/quests/series/65/",
+        first_quest_url: "https://questing.wiki/wow-forever/quests/65/",
+      },
+    ],
+  },
+};
+Object.assign(MagazGuides.links, {
+  "hall-of-thanes": {
+    bosses: [{ name: "Durgen Dirgehammer" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "ruins-of-lordaeron": {
+    bosses: [{ name: "Rath'mael" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "ragefire-chasm": {
+    bosses: [{ name: "Bazzalan" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "wailing-caverns": {
+    bosses: [{ name: "Mutanus the Devourer" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "shadowfang-keep": {
+    bosses: [{ name: "Archmage Arugal" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "stormwind-stockade": {
+    bosses: [{ name: "Bazil Thredd" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "blackfathom-deeps": {
+    bosses: [{ name: "Aku'mai" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  gnomeregan: {
+    bosses: [{ name: "Mekgineer Thermaplugg" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+  "razorfen-kraul": {
+    bosses: [{ name: "Charlga Razorflank" }],
+    quests: [],
+    source: "dungeons.json: verified final_encounters",
+    checked_at: "2026-12-07",
+  },
+});
 if (typeof module !== "undefined") module.exports = MagazGuides;

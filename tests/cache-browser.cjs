@@ -18,7 +18,7 @@ const {once}=require('node:events'),{pathToFileURL}=require('node:url');
  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
  try{
   const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));const phases={};
-  async function measure(name,action){const from=records.length,start=performance.now();await action();await p.waitForTimeout(100);const rows=records.slice(from),images=rows.filter(r=>/\.(?:jpg|png|svg)$/.test(r.path));phases[name]={ui_ms:Math.round(performance.now()-start),worker_requests:rows.length,body_bytes:rows.reduce((n,r)=>n+r.bytes,0),not_modified:rows.filter(r=>r.status===304).length,image_requests:images.length,image_bytes:images.reduce((n,r)=>n+r.bytes,0),server_ms:Math.round(rows.reduce((n,r)=>n+r.server_ms,0)*10)/10};return rows}
+  async function measure(name,action){const from=records.length,start=performance.now();await action();const usable=performance.now()-start;await p.waitForTimeout(100);const rows=records.slice(from),images=rows.filter(r=>/\.(?:jpg|png|svg)$/.test(r.path));phases[name]={ui_ms:Math.round(usable),worker_requests:rows.length,body_bytes:rows.reduce((n,r)=>n+r.bytes,0),not_modified:rows.filter(r=>r.status===304).length,image_requests:images.length,image_bytes:images.reduce((n,r)=>n+r.bytes,0),server_ms:Math.round(rows.reduce((n,r)=>n+r.server_ms,0)*10)/10};return rows}
   async function ready(){await p.waitForFunction(()=>typeof shared!=='undefined'&&shared.catalog&&!shared.busy)}
   await measure('cold',async()=>{await p.goto(base+'/app/#home',{waitUntil:'networkidle'});await ready()});
   const warm=await measure('warm',async()=>{await p.reload({waitUntil:'networkidle'});await ready()});
@@ -30,6 +30,21 @@ const {once}=require('node:events'),{pathToFileURL}=require('node:url');
   assert.ok(!details.some(r=>!r.path.includes('/assets/')));
   const recipes=await measure('recipe_reagent_search',async()=>{await go(p,'professions');await p.locator('[data-profession-page="craftables"]').click();for(const query of ['Copper','Dag','Copper Bar','Copper'])await p.locator('#craftable-search').fill(query)});
   assert.ok(!recipes.some(r=>!r.path.includes('/assets/')&&!/\.(?:jpg|png|svg)$/.test(r.path)),JSON.stringify(recipes.map(r=>r.path)));
+  // Same browser/cache/clock: first open, repeat and return for each view.
+  for(const kind of ['character','dungeon','growth']) {
+    async function open(){
+      if(kind==='character'){await go(p,'guild');await p.locator('#player-groups [data-member-id="1"] button').click();await p.locator('#character-dialog[open] .armory-link').waitFor();}
+      if(kind==='dungeon'){await go(p,'dungeons');await p.locator('#dungeon-reset').click();const card=p.locator('[data-dungeon-id="the-deadmines"]');const toggle=card.getByRole('button',{name:'Dettagli di The Deadmines',exact:true});if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await card.locator('.quest-guide').waitFor();}
+      if(kind==='growth'){await p.evaluate(()=>{state.professionPage='growth';navigate('professions/growth');renderGrowth()});await p.getByLabel('Punteggio iniziale',{exact:true}).waitFor();}
+    }
+    for(const phase of ['first','repeat','return']) {
+      if(kind==='character' && await p.locator('#character-dialog').getAttribute('open')!==null)await p.keyboard.press('Escape');
+      await go(p,'home');
+      const rows=await measure(kind+'_'+phase,open);
+      assert.equal(rows.filter(r=>!r.path.includes('/assets/')&&!/\.(?:jpg|png|svg)$/.test(r.path)).length,0,kind+' '+phase+' '+JSON.stringify(rows));
+    }
+    if(kind==='character')await p.keyboard.press('Escape');
+  }
   generation=2;const previous=data.members[0].level;data.members[0].level=previous+1;
   await measure('updated_release',async()=>{await p.reload({waitUntil:'networkidle'});await ready()});assert.equal(await p.evaluate(()=>globalThis.__cacheRelease),2);assert.equal(await p.evaluate(()=>state.data.members[0].level),previous+1);
   if(!process.env.QA_SOURCE_ROOT){for(const path of ['/app/app.js','/app/styles.css','/app/data/site.json'])assert.ok(warm.some(r=>r.path===path&&r.status===304),'conditional warm '+path)}

@@ -233,3 +233,54 @@ test('Telegram proposal links and announcement status retain grace until exact e
  assert.match(live.text,/5 posti liberi/);assert.doesNotMatch(live.text,/Partenza passata/);
  assert.match(expired.text,/Partenza passata/);assert.ok(live.reply_markup.inline_keyboard[0][0].url.endsWith(p.id));
 });
+
+// v1 candidate: only creation and a real explicit withdrawal publish new posts.
+const vacancyJob=s=>s.env.DB.prepare('SELECT * FROM telegram_vacancies ORDER BY rowid DESC LIMIT 1').first();
+const leave=(s,i,body)=>s.call('/leave',s.users[i].credential,body||s.cmd({}));
+async function withdrawn(){const s=await setup('channel');assert.equal((await s.propose()).status,200);await s.reserve(1,'healer');assert.equal((await s.drain()).state,'delivered');assert.equal((await leave(s,1)).status,200);assert.equal((await s.drain()).state,'delivered');return s;}
+test('one explicit withdrawal edits the original then posts one role vacancy with the same stable link',async()=>{
+const s=await withdrawn();try{
+assert.equal(s.calls.filter(c=>c.method==='sendMessage').length,1);const original=await s.job();assert.equal(original.message_id,1);
+const attempt=await s.drain();const job=await vacancyJob(s);assert.equal(attempt.state,'delivered',JSON.stringify(job));assert.equal(job.message_id,2);assert.equal(job.state,'synced');
+const posts=s.calls.filter(c=>c.method==='sendMessage');assert.equal(posts.length,2);assert.match(posts[1].body.text,/posto Healer per Hall of Thanes/);assert.equal(posts[1].body.reply_markup.inline_keyboard[0][0].url,posts[0].body.reply_markup.inline_keyboard[0][0].url);assert.equal(posts[1].body.allow_paid_broadcast,false);assert.equal((await s.job()).message_id,1);
+assert.equal((await leave(s,1)).status,200);await s.drain();await s.drain();assert.equal(s.messages.size,2);
+}finally{s.close()}});
+test('replayed withdrawal, ordinary joins, role edits and whole-event cancellation cannot emit extra vacancy posts',async()=>{
+const s=await setup('channel');try{
+await s.propose();await s.reserve(1,'healer');await s.drain();const command=s.cmd({});await leave(s,1,command);await leave(s,1,command);assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM telegram_vacancies').first()).n,1);
+await s.reserve(2,'healer');await s.drain();assert.equal((await s.drain()).state,'suppressed');await s.reserve(2,'tank');await s.drain();await s.call('/cancel',s.users[0].credential,s.cmd({revision:1}));await s.drain();await s.drain();assert.equal(s.calls.filter(c=>c.method==='sendMessage').length,1);assert.match(s.messages.get(1).text,/annullat/i);
+}finally{s.close()}});
+test('cancelled, expired, closed and refilled vacancies never post, even when a filled seat later becomes empty',async()=>{
+for(const variant of ['cancelled','expired','closed','refilled']){const s=await withdrawn();try{
+if(variant==='cancelled')await s.call('/cancel',s.users[0].credential,s.cmd({revision:1}));
+if(variant==='expired')await s.drain(8*86400);
+if(variant==='closed'){await s.env.DB.prepare('INSERT INTO day_proposals VALUES (?,?,?,?,?)').bind(s.slot,'2026-12-01',null,1,'2026-12-02T00:00:00Z').run(); // fixture inserts a closed historical group
+await s.env.DB.prepare('UPDATE telegram_vacancies SET obsolete=1').run();}
+if(variant==='refilled'){await s.reserve(2,'healer');await s.reserve(2,'tank');}
+await s.drain();await s.drain();assert.equal(s.calls.filter(c=>c.method==='sendMessage').length,1,variant);assert.equal((await vacancyJob(s)).state,'suppressed',variant);
+}finally{s.close()}}});
+test('vacancy claims fence expiry, changed booking state and replacement lease at database execution time',async()=>{
+for(const variant of ['expiry','replacement','refill','proposal']){const s=await withdrawn();try{
+beforeSQL(s,sql=>sql.startsWith("UPDATE telegram_vacancies SET state='sending'"),async()=>{
+if(variant==='expiry')s.advance(120000);else if(variant==='replacement')await replaceLease(s);else if(variant==='refill')await s.reserve(2,'healer');else await s.call('/change-dungeon',s.users[0].credential,s.cmd({dungeon_id:'b',revision:1}));
+});assert.equal((await s.drain()).state,'superseded');assert.equal(s.calls.filter(c=>c.method==='sendMessage').length,1);
+}finally{s.close()}}});
+test('vacancy first-send ambiguity and lost acknowledgements never automatically send twice',async()=>{
+for(const variant of ['timeout','lease','db']){const s=await withdrawn();try{
+if(variant==='timeout')s.setFail(method=>{if(method==='sendMessage')throw Error('fixture ambiguous transport');});
+if(variant==='lease')s.onSend(()=>s.advance(120000));
+if(variant==='db')beforeSQL(s,sql=>sql.startsWith('UPDATE telegram_vacancies SET message_id='),()=>{throw Error('fixture acknowledgement loss');});
+assert.equal((await s.drain()).state,variant==='lease'?'lease_lost':'ambiguous');s.setFail(null);s.onSend(null);s.advance(3600000);await s.drain(0);assert.equal((await vacancyJob(s)).state,'ambiguous');assert.equal(s.calls.filter(c=>c.method==='sendMessage').length,2);
+}finally{s.close()}}});
+test('vacancy retries respect 429, preserve booking success during outage and block cross-category binding conflicts',async()=>{
+const s=await withdrawn();try{
+s.setFail(method=>method==='sendMessage'?Response.json({ok:false,error_code:429,parameters:{retry_after:120}},{status:429}):null);assert.equal((await s.drain()).state,'pending');const row=await vacancyJob(s);assert.equal(row.attempts,0);assert.ok(row.next_at>=s.clock()+120000);assert.equal((await s.reserve(3,'dps')).status,200);await s.drain(0);s.advance(120000);s.setFail(null);await s.drain(0);assert.equal((await s.drain()).state,'delivered');
+const binding=(await vacancyJob(s)).message_id;await assert.rejects(()=>s.env.DB.prepare('UPDATE telegram_outbox SET message_id=?').bind(binding).run(),/UNIQUE/);
+}finally{s.close()}});
+test('queued historical auction alerts cannot send through the new scheduled runtime',async()=>{
+const s=await setup('channel');try{
+await s.env.DB.prepare("INSERT INTO accounts VALUES ('a','fixture','subject',?,'Fixture',?,?,NULL)").bind(s.users[0].participant_id||s.users[0].id,NOW.toISOString(),NOW.toISOString()).run();
+await s.env.DB.prepare("INSERT INTO auction_watches(id,account_id,item_id,target_copper,operator,created_at,updated_at) VALUES ('w','a',17056,200,'gte',?,?)").bind(NOW.toISOString(),NOW.toISOString()).run();
+await s.env.DB.prepare("INSERT INTO auction_alert_outbox(id,watch_id,account_id,item_id,item_name,operator,target_copper,observed_copper,observed_at,state,created_at,updated_at) VALUES ('old','w','a',17056,'Light Feather','gte',200,300,?,'pending',?,?)").bind(NOW.toISOString(),NOW.toISOString(),NOW.toISOString()).run();
+let upstream=0;s.env.TEST_AUCTION_FETCH=async()=>{upstream++;throw Error('must not fetch')};const pending=[];const runtime=(await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs')).default;runtime.scheduled({cron:'* * * * *'},s.env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(s.calls.length,0);assert.equal(upstream,0);assert.equal((await s.env.DB.prepare("SELECT state FROM auction_alert_outbox WHERE id='old'").first()).state,'pending');assert.equal(Telegram.drainAuctionAlerts,undefined);
+}finally{s.close()}});
