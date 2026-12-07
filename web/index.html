@@ -19,15 +19,15 @@
 <body>
   <a class="skip-link" href="#content">Vai al contenuto</a>
   <header class="site-header">
-    <div class="brand"><img class="magaz-logo logo-light" src="logo-light.svg" width="76" height="96" alt="MAGAZ"><img class="magaz-logo logo-dark" src="logo-dark.svg" width="76" height="96" alt="MAGAZ"><div><a href="#home" aria-label="Il Magazzino · Casa">Il Magazzino</a></div></div>
-    <button id="sidebar-toggle" class="button quiet header-navigation" type="button" aria-controls="main-navigation" aria-expanded="false"><span aria-hidden="true">☰</span><span id="current-view-label">Casa</span><span aria-hidden="true">⌄</span></button>
+    <div class="brand"><a class="brand-home" href="#home" aria-label="Il Magazzino · Il Magazza"><img class="magaz-logo logo-light" src="logo-light.svg" width="76" height="96" alt=""><img class="magaz-logo logo-dark" src="logo-dark.svg" width="76" height="96" alt=""><span>Il Magazzino</span></a></div>
+    <button id="sidebar-toggle" class="button quiet header-navigation" type="button" aria-controls="main-navigation" aria-expanded="false"><span aria-hidden="true">☰</span><span id="current-view-label">Il Magazza</span><span aria-hidden="true">⌄</span></button>
     <div class="header-actions"><button id="theme-toggle" class="button quiet" type="button" aria-label="Attiva tema scuro">&#9680;</button><div class="account-menu"><a id="bnet-entry" class="button quiet" href="#account">Connettiti a Battle.net</a><div id="account-dropdown" hidden><a class="button quiet" href="#account">Account Battle.net</a><button id="header-logout" class="button quiet" type="button">Esci</button><p id="header-account-message" role="status"></p></div></div></div>
   </header>
   <div id="navigation-backdrop" hidden></div>
   <div class="app-layout">
     <nav id="main-navigation" class="navigation" aria-label="La tua gilda">
       <span class="nav-caption">LA TUA GILDA</span>
-      <a href="#home" data-route="home"><span aria-hidden="true">⌂</span>Casa</a>
+      <a href="#home" data-route="home"><span aria-hidden="true">⌂</span>Il Magazza</a>
       <a href="#characters" data-route="characters"><span aria-hidden="true">◇</span>Il mio piggì</a>
       <a href="#news" data-route="news"><span aria-hidden="true">≋</span>Cosa combiniamo</a>
       <a href="#guild" data-route="guild"><span aria-hidden="true">▦</span>I ragazzi</a>
@@ -39,13 +39,13 @@
     <main id="content">
       <p id="source-status" class="source-status" role="status">Caricamento dei dati della gilda…</p>
       <section id="view-home" class="view" aria-labelledby="home-title">
-        <div class="page-heading"><p class="eyebrow">IL TUO PUNTO DI PARTENZA</p><h1 id="home-title">Casa</h1><p>Bentornato al Magazzino. Il tuo personaggio, i tuoi prossimi progressi.</p></div>
+        <div class="page-heading"><p class="eyebrow">IL TUO PUNTO DI PARTENZA</p><h1 id="home-title">Il Magazza</h1><p>Bentornato al Magazzino. Il tuo personaggio, i tuoi prossimi progressi.</p></div>
         <aside id="onboarding" class="onboarding" hidden><div><strong>Quale personaggio vuoi vedere?</strong><p>Sceglili una volta: li ritroverai qui in questo browser.</p></div><div class="actions"><a class="button primary" href="#characters">Cambia personaggio</a><button id="dismiss-onboarding" type="button" class="button quiet">Non ora</button></div></aside>
         <div id="home-main"></div>
         <section class="subsection" aria-labelledby="today-title"><div class="section-heading"><div><p class="eyebrow">IL TUO PERSONAGGIO</p><h2 id="today-title">Cosa è cambiato oggi</h2></div></div><div id="today-feed"></div></section>
       </section>
       <section id="view-characters" class="view" aria-labelledby="characters-title" hidden>
-        <div class="page-heading"><p class="eyebrow">IL TUO GRUPPO, IN QUESTO BROWSER</p><h1 id="characters-title">Il mio piggì</h1><p>Quale personaggio vuoi vedere? Gli altri restano disponibili nel selettore.</p></div>
+        <div class="page-heading"><h1 id="characters-title">Il mio piggì</h1><p>Quale personaggio vuoi vedere? Gli altri restano disponibili nel selettore.</p></div>
         <div id="selected-characters" class="card-grid"></div>
         <button id="edit-selection" class="button primary" type="button">Modifica selezione</button>
         <form id="selection-form" class="selection-form" hidden>
@@ -123,10 +123,11 @@
         <img class="login-logo logo-light" src="logo-light.svg" width="130" height="164" alt="MAGAZ"><img class="login-logo logo-dark" src="logo-dark.svg" width="130" height="164" alt="MAGAZ"><div id="account-content"></div><p id="account-message" role="status" aria-live="polite"></p>
       </section>
       <noscript>Per navigare nel tracker attiva JavaScript nel browser.</noscript>
-      <footer>Dati Blizzard Profile API · Progetto indipendente, non affiliato a Blizzard.<br>Gli orari indicano osservazioni tra scansioni, non l’ora esatta dell’attività in gioco.</footer>
+      <footer>Dati Blizzard Profile API · <button id="project-info" class="footer-disclosure" type="button" aria-haspopup="dialog">Progetto indipendente</button></footer>
     </main>
   </div>
   <dialog id="character-dialog" aria-labelledby="dialog-title"><form method="dialog" class="dialog-toolbar"><button class="button quiet" autofocus>Torna a I ragazzi</button></form><div id="dialog-content"></div></dialog>
   <dialog id="shared-dialog" aria-labelledby="shared-dialog-title"><form method="dialog" class="dialog-toolbar"><button class="button quiet" autofocus>Chiudi</button></form><div id="shared-content"></div><p id="shared-message" role="status" aria-live="polite"></p></dialog>
+  <dialog id="project-dialog" aria-labelledby="project-title"><form method="dialog" class="dialog-toolbar"><button class="button quiet" autofocus>Chiudi</button></form><h2 id="project-title">Progetto indipendente</h2><div id="project-content"></div></dialog>
 </body>
 </html>

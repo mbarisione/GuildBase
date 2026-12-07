@@ -14,3 +14,9 @@ assert.equal(wikiDestination({series_url:null,first_quest_url:first}),first);
 assert.equal(wikiDestination({name:'Verified but missing'}),null);
 assert.equal(wikiDestination({url:'https://questing.wiki.evil/wow-forever/npcs/1/'}),null);
 });
+
+test('profile freshness never substitutes scan/build time or an invalid/missing observation',()=>{
+const {profileObservation}=require('../web/app.js'),now=Date.parse('2026-12-07T10:00:00Z');
+assert.equal(profileObservation({freshness:{profile:'2026-12-01T10:00:00Z'}},now),'2026-12-01T10:00:00Z');
+for(const profile of [null,undefined,'bad','2027-01-01T00:00:00Z'])assert.equal(profileObservation({freshness:{profile},last_success_at:'2026-12-07T10:00:00Z'},now),null);
+});

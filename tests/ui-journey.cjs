@@ -1,7 +1,7 @@
 // Read-only interaction shared by public and real-session browser acceptance.
 const assert=require('node:assert/strict');
 const routes=['home','characters','news','guild','professions','dungeons','calendar','auction'];
-const labels=['Casa','Il mio piggì','Cosa combiniamo','I ragazzi','Professioni','Istanzie','Quando?','Smazzi'];
+const labels=['Il Magazza','Il mio piggì','Cosa combiniamo','I ragazzi','Professioni','Istanzie','Quando?','Smazzi'];
 async function go(p,route){if(await p.locator('#main-navigation').isHidden())await p.locator('#sidebar-toggle').click();await p.locator(`[data-route=${route}]`).click();}
 async function check(p,{authenticated=false}={}){
  await p.waitForFunction(()=>typeof shared!=='undefined'&&state.data&&shared.catalog&&!shared.busy);

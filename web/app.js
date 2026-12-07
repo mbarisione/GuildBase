@@ -466,7 +466,7 @@ function characterCard(member, label = "", featured = false, controls = true, co
       const row = node("div", "compact-profession"),
         value = node("span", null, numeric(p.current) ? String(p.current) : "?");
       if (!numeric(p.current)) value.setAttribute("aria-label", "Punteggio non disponibile");
-      row.append(professionIcon(p), value);
+      row.append(professionIcon(p), node("span", "compact-profession-name", professionName(p)), value);
       professions.append(row);
     }
     if (!professions.childElementCount)
@@ -522,7 +522,7 @@ function wikiDestination(entry) {
     /^https:\/\/questing\.wiki\/wow-forever\/(?:npcs\/\d+|quests\/(?:series\/)?\d+)\/$/.test(value);
   return [entry.series_url, entry.first_quest_url, entry.url].find(safe) || null;
 }
-function characterDetails(member) {
+function characterDetails(member, personal = false) {
   const content = node("div", "character-details");
   const notice = availability(member);
   if (notice) content.append(node("p", "availability", notice));
@@ -550,7 +550,7 @@ function characterDetails(member) {
       row.append(professionIcon(p), body);
       section.append(row);
     }
-    section.append(node("small", "freshness", freshLabel(member.freshness?.professions)));
+    if (!personal) section.append(node("small", "freshness", freshLabel(member.freshness?.professions)));
     content.append(section);
   }
   const gear = node("section", "detail-section");
@@ -569,6 +569,7 @@ function characterDetails(member) {
     gainEvents(state.data).filter((e) => String(e.member_id) === String(member.id)),
     "Nessun incremento osservato nel periodo.",
     false,
+    !personal,
   );
   content.append(progress);
   return content;
@@ -581,7 +582,7 @@ function openCharacter(member) {
   content.append(title, characterCard(member, "", true, false), characterDetails(member));
   $("#character-dialog").showModal();
 }
-function renderFeed(target, events, emptyText, replace = true) {
+function renderFeed(target, events, emptyText, replace = true, intervals = true) {
   if (replace) target.replaceChildren();
   if (!events.length) {
     target.append(empty(emptyText));
@@ -623,9 +624,9 @@ function renderFeed(target, events, emptyText, replace = true) {
       node(
         "small",
         null,
-        event.detail?.observed_since
+        intervals && event.detail?.observed_since
           ? `Variazione osservata tra ${formatDate(event.detail.observed_since)} e ${formatDate(event.observed_at)}`
-          : `Variazione tra scansioni, osservata il ${formatDate(event.observed_at)}`,
+          : `${intervals ? "Variazione tra scansioni, osservata il" : "Osservato il"} ${formatDate(event.observed_at)}`,
       ),
     );
     const gain = node("span", "gain-icon");
@@ -701,6 +702,112 @@ function professionObservationStatus(value, data, now = Date.now()) {
     ? "Dato non aggiornato"
     : "";
 }
+function profileObservation(member, now = Date.now()) {
+  const value = member?.freshness?.profile;
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= now + 300000
+    ? value
+    : null;
+}
+function personalSummary(member) {
+  const wrap = node("div", "personal-summary"),
+    observed = profileObservation(member);
+  wrap.append(
+    node(
+      "p",
+      "summary-freshness",
+      observed ? "Ultimo aggiornamento il " + formatDate(observed) : "Aggiornamento profilo non disponibile",
+    ),
+    characterCard(member, "", true, false, true),
+  );
+  const button = action(`Dettagli di ${member.name}`, () => {
+    state.personalDetails = state.route === "home" ? true : !state.personalDetails;
+    navigate("characters");
+    renderPersonal();
+    $("#personal-details").scrollIntoView({ block: "nearest" });
+  });
+  button.dataset.characterId = String(member.id);
+  button.setAttribute("aria-controls", "personal-details");
+  button.setAttribute("aria-expanded", String(!!state.personalDetails));
+  wrap.append(button);
+  return wrap;
+}
+function projectDisclosure() {
+  const content = $("#project-content");
+  content.replaceChildren();
+  content.append(
+    node(
+      "p",
+      null,
+      "MAGAZ è un progetto indipendente, non affiliato a Blizzard. World of Warcraft e le immagini di gioco appartengono a Blizzard Entertainment.",
+    ),
+  );
+  content.append(
+    node(
+      "p",
+      null,
+      "Dati e icone: Blizzard Profile API e Battle.net API. I nomi dei contenuti di gioco mantengono la lingua inglese.",
+    ),
+  );
+  if (["home", "characters", "news"].includes(state.route))
+    content.append(
+      node(
+        "p",
+        null,
+        "I progressi sono rilevati tra osservazioni riuscite: la data indica quando il cambiamento è stato osservato, non l'istante dell'attività in gioco.",
+      ),
+    );
+  if (["home", "characters"].includes(state.route)) {
+    content.append(
+      node(
+        "p",
+        null,
+        ACCOUNT_MODE
+          ? "Personaggi verificati dal profilo account Forever EU. La scelta del personaggio visualizzato e le preferenze si sincronizzano sui tuoi dispositivi."
+          : "La selezione è una preferenza di questo browser; non dimostra la proprietà dei personaggi.",
+      ),
+    );
+    const member = personalMain(state.data, state.selection);
+    if (member)
+      for (const [key, label] of [
+        ["profile", "Profilo"],
+        ["professions", "Professioni"],
+      ]) {
+        const value = member.freshness?.[key];
+        content.append(
+          node(
+            "p",
+            null,
+            `${label} · ${typeof value === "string" && Number.isFinite(Date.parse(value)) ? formatDate(value) : "Osservazione non disponibile"}`,
+          ),
+        );
+      }
+  }
+  if (state.route === "auction")
+    content.append(
+      node(
+        "p",
+        null,
+        "Prezzi: Forever AH e Blizzard Battle.net API. Snapshot del mercato EU PvP Alliance; nessun acquisto viene eseguito da MAGAZ.",
+      ),
+    );
+  if (state.route === "dungeons")
+    content.append(
+      node(
+        "p",
+        null,
+        "Boss e Quest: Questing.wiki. Catalogo e completamenti: fonti verificate disponibili in Fonti e copertura del catalogo. Nessun diario quest personale viene dedotto.",
+      ),
+    );
+  if (state.route === "professions")
+    content.append(
+      node(
+        "p",
+        null,
+        "Ricette e oggetti: Blizzard. Crescita: BootyBayBroker, guide.wow4ever.se e bindonforever.com; fonti e limiti disponibili nella pagina.",
+      ),
+    );
+  $("#project-dialog").showModal();
+}
 function renderHome() {
   const data = state.data,
     main = personalMain(data, state.selection),
@@ -708,7 +815,7 @@ function renderHome() {
   $("#onboarding").hidden = state.selection.dismissed || state.selection.ids.length > 0;
   $("#home-main").replaceChildren(
     main
-      ? characterCard(main, "Personaggio visualizzato", true, true, true)
+      ? personalSummary(main)
       : empty(
           state.selection.ids.length
             ? "I personaggi selezionati non sono nel roster attuale."
@@ -722,31 +829,31 @@ function renderHome() {
     : !data.history?.has_comparison
       ? "Storico insufficiente: la prima osservazione stabilisce il punto di partenza."
       : "Nessun incremento osservato oggi per il personaggio visualizzato.";
-  renderFeed($("#today-feed"), personalEvents, message);
+  renderFeed($("#today-feed"), personalEvents, message, true, false);
 }
 function renderPersonal() {
   const target = $("#selected-characters");
   target.replaceChildren();
   const selected = personalMembers(state.data, state.selection.ids),
     main = personalMain(state.data, state.selection);
-  if (main) target.append(characterCard(main, "Personaggio visualizzato", true));
+  if (main) target.append(personalSummary(main));
   else
     target.append(empty("Scegli un personaggio verificato prima di prenotare. Puoi proporre anche senza prenotare."));
   $("#edit-selection").textContent = selected.length ? "Cambia personaggio" : "Quale personaggio vuoi vedere?";
   $("#preference-status").textContent =
     state.preferenceError ||
     (ACCOUNT_MODE && shared.me
-      ? "Preferenze sincronizzate con il tuo account Battle.net."
+      ? ""
       : state.storageError
         ? "Il browser non consente il salvataggio. La selezione funziona per questa visita."
         : selected.length < state.selection.ids.length
           ? "Alcuni personaggi salvati non sono più nel roster; puoi aggiornare la selezione."
-          : "Selezione salvata soltanto in questo browser.");
+          : "");
   $("#selection-form").hidden = !state.editorOpen;
   const details = $("#personal-details");
   details.hidden = !main || !state.personalDetails;
   details.replaceChildren();
-  if (main && state.personalDetails) details.append(characterDetails(main));
+  if (main && state.personalDetails) details.append(characterDetails(main, true));
 }
 function updateMainOptions(preferred) {
   const ids = [...document.querySelectorAll("#selection-options input:checked")].map((input) => input.value);
@@ -1225,7 +1332,7 @@ function renderProfessions() {
 }
 
 const ROUTE_LABELS = {
-  home: "Casa",
+  home: "Il Magazza",
   characters: "Il mio piggì",
   news: "Cosa combiniamo",
   guild: "I ragazzi",
@@ -1238,7 +1345,7 @@ const ROUTE_LABELS = {
 function renderHeader() {
   const entry = $("#bnet-entry"),
     signed = ACCOUNT_MODE && shared.me;
-  entry.textContent = signed ? shared.me.display_name : "Connettiti a Battle.net";
+  entry.replaceChildren(node("span", "account-label", signed ? shared.me.display_name : "Connettiti a Battle.net"));
   entry.title = entry.textContent;
   if (signed) {
     entry.setAttribute("aria-expanded", String(!$("#account-dropdown").hidden));
@@ -3368,9 +3475,6 @@ async function startShared() {
     saveInvite(null);
   }
   if (ACCOUNT_MODE) {
-    $("#view-characters .eyebrow").textContent = "IL TUO ACCOUNT BATTLE.NET";
-    $("#view-characters .privacy-note").textContent =
-      "Personaggi verificati dal profilo account Forever EU. La scelta del personaggio visualizzato si sincronizzano sui tuoi dispositivi.";
     $("#onboarding p").textContent = "Scegli i tuoi personaggi verificati: li ritroverai sui tuoi dispositivi.";
   } else if (shared.authMode === "legacy") {
     try {
@@ -3684,6 +3788,36 @@ if (typeof document !== "undefined") {
   }, 60000);
   start();
 }
+const OUTLINE_ICONS = {
+  home: '<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',
+  characters: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>',
+  news: '<path d="M4 5h16M4 12h16M4 19h10"/>',
+  guild: '<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m3 4a7 7 0 0 1 3 6"/>',
+  professions: '<path d="m5 3 16 16-2 2L3 5zm10 0 6 6M3 21l8-8M17 5l-4 4"/>',
+  dungeons: '<path d="M4 21V5h4V2h8v3h4v16h-5v-6a3 3 0 0 0-6 0v6z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/>',
+  auction: '<path d="M3 8h18v13H3zM2 8l3-5h14l3 5M8 12h8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+  moon: '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',
+};
+function outlineIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = OUTLINE_ICONS[name] || OUTLINE_ICONS.home;
+  return svg;
+}
+if (typeof document !== "undefined") {
+  for (const a of document.querySelectorAll(".navigation [data-route]"))
+    a.querySelector("span").replaceChildren(outlineIcon(a.dataset.route));
+  $("#project-info").addEventListener("click", projectDisclosure);
+  $("#project-dialog").addEventListener("close", () => $("#project-info").focus());
+}
 if (typeof document !== "undefined") {
   const button = document.querySelector("#theme-toggle"),
     media = matchMedia("(prefers-color-scheme: dark)");
@@ -3695,7 +3829,7 @@ if (typeof document !== "undefined") {
   function theme() {
     const dark = (override || (media.matches ? "dark" : "light")) === "dark";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    button.textContent = dark ? "☀" : "☾";
+    button.replaceChildren(outlineIcon(dark ? "sun" : "moon"));
     button.setAttribute("aria-label", dark ? "Attiva tema chiaro" : "Attiva tema scuro");
     button.setAttribute("aria-pressed", String(dark));
     document.querySelector("meta[name=theme-color]").content = dark ? "#090b09" : "#f6f1e5";
@@ -3734,6 +3868,7 @@ if (typeof module !== "undefined")
     latestProfessionObservation,
     professionObservationStatus,
     reliableXP,
+    profileObservation,
     armoryDestination,
     wikiDestination,
     priceSeries,
