@@ -20,3 +20,7 @@ const {profileObservation}=require('../web/app.js'),now=Date.parse('2026-12-07T1
 assert.equal(profileObservation({freshness:{profile:'2026-12-01T10:00:00Z'}},now),'2026-12-01T10:00:00Z');
 for(const profile of [null,undefined,'bad','2027-01-01T00:00:00Z'])assert.equal(profileObservation({freshness:{profile},last_success_at:'2026-12-07T10:00:00Z'},now),null);
 });
+
+test('growth starting score uses a valid successful profession observation; zero and unknown differ',()=>{
+const {growthStartingScore}=require('../web/app.js');const m={freshness:{professions:'2026-12-01T10:00:00Z'},primary_professions:[{id:164,current:130}]};assert.equal(growthStartingScore(m,164),130);m.primary_professions[0].current=0;assert.equal(growthStartingScore(m,164),0);m.primary_professions[0].current=null;assert.equal(growthStartingScore(m,164),null);m.primary_professions[0].current=130;delete m.freshness.professions;assert.equal(growthStartingScore(m,164),null);
+});

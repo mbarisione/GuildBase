@@ -20,7 +20,7 @@ module.exports=async function(p){
  assert.equal(requests.slice(from).filter(u=>/\/data\/|\/account\//.test(u)).length,0);
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
  if(process.env.QA_SUMMARY_SHOTS&&width<700){fs.mkdirSync(process.env.QA_SUMMARY_SHOTS,{recursive:true});for(const route of ['home','characters']){await go(p,route);if(route==='characters')await p.evaluate(()=>{state.personalDetails=false;renderPersonal()});await p.screenshot({path:path.join(process.env.QA_SUMMARY_SHOTS,route+'-'+width+'-'+theme+'.png'),fullPage:true});}}
- await go(p,'guild');await p.locator('.brand-home .magaz-logo:visible').click();assert.equal(new URL(p.url()).hash,'#home');assert.equal(await p.locator('.brand-home').count(),1);
+ await go(p,'guild');const own=p.locator('#player-groups .character-card[data-member-id="'+member.id+'"]');if(await own.count())assert.equal(await own.evaluate(e=>e.outerHTML),markup);await p.locator('.brand-home .magaz-logo:visible').click();assert.equal(new URL(p.url()).hash,'#home');assert.equal(await p.locator('.brand-home').count(),1);
  console.log('PASS matching summaries/footer/header '+width+'px '+theme);
  }}
  // A failed/partial scan cannot replace an older successful profile timestamp.

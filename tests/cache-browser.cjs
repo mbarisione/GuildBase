@@ -26,14 +26,14 @@ const {once}=require('node:events'),{pathToFileURL}=require('node:url');
   const {go}=require('./ui-journey.cjs');
   const navigation=await measure('navigation',async()=>{for(const route of ['news','guild','professions','dungeons','calendar','home','guild'])await go(p,route)});
   assert.ok(!navigation.some(r=>r.path.includes('/data/')));
-  const details=await measure('character_equipment_details',async()=>{await p.locator('#player-groups [data-member-id="1"] button').click();await p.locator('#character-dialog[open]').waitFor();await p.keyboard.press('Escape')});
+  const details=await measure('character_equipment_details',async()=>{await p.locator('#player-groups [data-character-id="1"]').click();await p.locator('#character-dialog[open]').waitFor();await p.keyboard.press('Escape')});
   assert.ok(!details.some(r=>!r.path.includes('/assets/')));
   const recipes=await measure('recipe_reagent_search',async()=>{await go(p,'professions');await p.locator('[data-profession-page="craftables"]').click();for(const query of ['Copper','Dag','Copper Bar','Copper'])await p.locator('#craftable-search').fill(query)});
   assert.ok(!recipes.some(r=>!r.path.includes('/assets/')&&!/\.(?:jpg|png|svg)$/.test(r.path)),JSON.stringify(recipes.map(r=>r.path)));
   // Same browser/cache/clock: first open, repeat and return for each view.
   for(const kind of ['character','dungeon','growth']) {
     async function open(){
-      if(kind==='character'){await go(p,'guild');await p.locator('#player-groups [data-member-id="1"] button').click();await p.locator('#character-dialog[open] .armory-link').waitFor();}
+      if(kind==='character'){await go(p,'guild');await p.locator('#player-groups [data-character-id="1"]').click();await p.locator('#character-dialog[open] .armory-link').waitFor();}
       if(kind==='dungeon'){await go(p,'dungeons');await p.locator('#dungeon-reset').click();const card=p.locator('[data-dungeon-id="the-deadmines"]');const toggle=card.getByRole('button',{name:'Dettagli di The Deadmines',exact:true});if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await card.locator('.quest-guide').waitFor();}
       if(kind==='growth'){await p.evaluate(()=>{state.professionPage='growth';navigate('professions/growth');renderGrowth()});await p.getByLabel('Punteggio iniziale',{exact:true}).waitFor();}
     }
