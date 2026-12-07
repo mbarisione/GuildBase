@@ -28,6 +28,18 @@ class RecipeProbeTests(unittest.TestCase):
         self.assertEqual(report["observations"][0]["data"]["crafted_quantity"]["minimum"], 2)
         self.assertIn(".spell.id:int", schema_paths(report["observations"][0]["data"]))
 
+    def test_canonical_versioned_forever_link_is_valid(self):
+        tier = {"skill_tiers": [{"id": 2938, "key": {"href":
+            "https://eu.api.blizzard.com/data/wow/profession/164/skill-tier/2938?namespace=static-1.60.1_70399-forever-eu"}}]}
+        self.assertEqual(sole_skill_tier_path(tier), "/data/wow/profession/164/skill-tier/2938")
+
+    def test_remaining_tier_only_does_not_repeat_first_four_requests(self):
+        client = Client()
+        report = probe(client, tier_only=True)
+        self.assertEqual(report["max_requests"], 1)
+        self.assertEqual(report["requests_used"], 1)
+        self.assertEqual(client.calls, [("/data/wow/profession/164/skill-tier/2938", "static-forever-eu", "en_US")])
+
     def test_ambiguous_tiers_leave_fifth_request_unused(self):
         client = Client({"skill_tiers": [{"id": 1}, {"id": 2}]})
         self.assertEqual(probe(client)["requests_used"], 4)

@@ -22,3 +22,9 @@ superseded by the owner's Classic-baseline policy above.
 Focused offline checks: `python -m unittest discover -s scripts -p test_recipe_probe.py -v`.
 The diagnostic fixture is under scripts so this bounded probe does not trigger the
 unrelated full JavaScript CI suite through its tests/** path filter.
+
+The first live run 47913881496 made four successful GETs. It discovered tier 2938,
+but initially skipped its canonical `static-1.60.1_70399-forever-eu` link. The validator
+now accepts only the alias or a versioned Forever EU namespace. A narrowly fixed
+`recipe-skill-tier-only` mode requests that discovered tier once (maximum one GET),
+so completing this investigation does not repeat the four consumed requests.

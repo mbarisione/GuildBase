@@ -41,19 +41,19 @@ def sole_skill_tier_path(data):
     namespace = parse_qs(url.query).get("namespace", [NAMESPACE])
     if url.scheme != "https" or url.netloc != "eu.api.blizzard.com" or url.path != expected:
         return None
-    if namespace != [NAMESPACE] or url.fragment:
+    if len(namespace) != 1 or not re.fullmatch(r"static-(?:[0-9]+\.[0-9]+\.[0-9]+_[0-9]+-)?forever-eu", namespace[0]) or url.fragment:
         return None
     return expected
 
 
-def probe(client):
+def probe(client, tier_only=False):
     report = {"kind": "recipe-fields", "namespace": NAMESPACE, "locale": LOCALE,
-              "max_requests": MAX_REQUESTS, "observations": [], "fifth_request": "not_reached"}
+              "max_requests": 1 if tier_only else MAX_REQUESTS, "observations": [], "fifth_request": "not_reached"}
     halted = False
 
     def read(path):
         nonlocal halted
-        if halted or len(report["observations"]) >= MAX_REQUESTS:
+        if halted or len(report["observations"]) >= report["max_requests"]:
             return None
         if not re.fullmatch(r"/data/wow/(recipe/(1653|4847)|profession/(index|164(/skill-tier/[1-9][0-9]*)?))", path):
             raise ValueError("Unapproved diagnostic endpoint")
@@ -68,6 +68,14 @@ def probe(client):
         if status in (0, 401, 403, 429) or status >= 500:
             halted = True
         return data
+
+    if tier_only:
+        # Sole link returned by the first four authorized requests, run 47913881496.
+        read("/data/wow/profession/164/skill-tier/2938")
+        report["fifth_request"] = "discovered_skill_tier_only"
+        report["requests_used"] = len(report["observations"])
+        report["halted"] = halted
+        return report
 
     read("/data/wow/recipe/1653")
     read("/data/wow/recipe/4847")
@@ -94,7 +102,7 @@ def main():
         client.authenticate()
     except Exception:
         raise SystemExit("Authentication failed; no response or credentials logged")
-    report = probe(client)
+    report = probe(client, tier_only=os.environ.get("PROBE_DATASET") == "recipe-skill-tier-only")
     write_json(Path("state/dungeon-probe.json"), report)
     print("Read-only recipe diagnostic complete; requests:", report["requests_used"],
           "HTTP:", [r["http_status"] for r in report["observations"]])

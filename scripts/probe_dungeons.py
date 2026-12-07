@@ -7,7 +7,7 @@ from collector.collect import BlizzardClient, read_json, write_json, utc_now, is
 
 
 def main():
-    if os.environ.get("PROBE_DATASET") == "recipe-fields":
+    if os.environ.get("PROBE_DATASET") in ("recipe-fields", "recipe-skill-tier-only"):
         from probe_recipes import main as recipe_main
         return recipe_main()
     config = read_json(Path('config.json'), {})
