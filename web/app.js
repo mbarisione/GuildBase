@@ -358,6 +358,23 @@ function observedTime(value, prefix = "", timeOnly = false) {
   }
   return time;
 }
+function quoteObservation(value) {
+  const time = observedTime(value);
+  time.className = "auction-observation";
+  if (typeof value === "string" && Number.isFinite(Date.parse(value))) {
+    const parts = new Intl.DateTimeFormat("it-IT", {
+      timeZone: "Europe/Rome",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(value));
+    const part = (type) => parts.find((p) => p.type === type)?.value;
+    time.textContent = `${part("day")} ${part("month")}, ${part("hour")}:${part("minute")}`;
+  }
+  return time;
+}
 function freshLabel(value) {
   if (!value) return "Osservazione non disponibile";
   const stale =
@@ -652,7 +669,7 @@ function openCharacter(member) {
   content.replaceChildren();
   const title = node("h2", null, `Dettagli di ${member.name}`);
   title.id = "dialog-title";
-  content.append(title, characterCard(member, "", true, false), characterDetails(member));
+  content.append(title, personalSummary(member, false, false), characterDetails(member));
   $("#character-dialog").showModal();
 }
 function renderFeed(target, events, emptyText, replace = true, intervals = true, options = {}) {
@@ -747,13 +764,10 @@ function renderNews() {
     levels = $("#news-levels").checked,
     professions = $("#news-professions").checked;
   $("#news-last-change").textContent = events.length
-    ? "Ultima variazione rilevata il " + compactDate(events[0].observed_at)
+    ? "Ultima variazione: " + compactDate(events[0].observed_at)
     : "Nessuna variazione ancora rilevata.";
   if (events.length)
-    $("#news-last-change").setAttribute(
-      "aria-label",
-      "Ultima variazione rilevata il " + fullObservation(events[0].observed_at),
-    );
+    $("#news-last-change").setAttribute("aria-label", "Ultima variazione: " + fullObservation(events[0].observed_at));
   if (!events.length) $("#news-last-change").removeAttribute("aria-label");
   const filtered = filterGuildEvents(events, { query, levels, professions }),
     target = $("#guild-feed");
@@ -834,7 +848,7 @@ function profileObservation(member, now = Date.now()) {
     ? value
     : null;
 }
-function personalSummary(member, personal = true) {
+function personalSummary(member, personal = true, detailsControl = true) {
   const wrap = node("div", "personal-summary"),
     observed = profileObservation(member);
   if (personal) {
@@ -860,7 +874,7 @@ function personalSummary(member, personal = true) {
         explanation.hidden = !explanation.hidden;
         toggle.setAttribute("aria-expanded", String(!explanation.hidden));
       });
-    explanation.id = "profile-explanation-" + member.id;
+    explanation.id = "profile-explanation-" + member.id + "-" + ++fieldNumber;
     toggle.setAttribute("aria-controls", explanation.id);
     explanation.hidden = true;
     toggle.className = "profile-help";
@@ -868,6 +882,7 @@ function personalSummary(member, personal = true) {
     toggle.setAttribute("aria-expanded", "false");
     wrap.append(toggle, explanation);
   }
+  if (!detailsControl) return wrap;
   const button = action(`Dettagli di ${member.name}`, () => {
     if (!personal) {
       openCharacter(member);
@@ -1868,15 +1883,14 @@ function renderProfessions() {
     .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0];
   const latest = latestProfessionObservation(data);
   $("#profession-updated").textContent = change
-    ? "Ultima variazione rilevata il " + compactDate(change.observed_at)
+    ? "Ultima variazione: " + compactDate(change.observed_at)
     : latest
       ? "Ultimo aggiornamento il " + compactDate(latest)
       : "Osservazioni delle professioni non disponibili.";
   if (change || latest)
     $("#profession-updated").setAttribute(
       "aria-label",
-      (change ? "Ultima variazione rilevata il " : "Ultimo aggiornamento il ") +
-        fullObservation(change?.observed_at || latest),
+      (change ? "Ultima variazione: " : "Ultimo aggiornamento il ") + fullObservation(change?.observed_at || latest),
     );
   $("#profession-coverage").textContent = "";
   for (const [key, title] of [
@@ -1901,13 +1915,11 @@ function renderProfessions() {
       for (const person of group.people.slice(0, 3)) {
         const member = data.members.find((m) => String(m.id) === person.id),
           entry = node("div", "profession-person");
-        const button = characterPeek(
-            member,
-            `${person.name} \u00b7 ${score(person)} \u00b7 ${professionObservationStatus(person.observed_at, data) || "Punteggio osservato"}`,
-          ),
-          name = node("strong", "profession-person-name", person.name);
+        const name = node("strong", "profession-person-name", person.name),
+          freshness = professionObservationStatus(person.observed_at, data);
         if (member?.class?.color) name.style.setProperty("--class-color", member.class.color);
-        entry.append(button, name, node("strong", "skill-score", score(person)));
+        entry.append(characterIcon(member), name, node("strong", "skill-score", score(person)));
+        if (freshness) entry.append(node("small", "freshness", freshness));
         top.append(entry);
       }
       row.append(top);
@@ -2453,10 +2465,7 @@ function renderAuction() {
           item.quantity == null ? "In vendita: quantità non disponibile" : "In vendita: " + item.quantity,
         ),
       );
-      const observation = node("details", "auction-observation"),
-        summary = node("summary", null, "Rilevazione dell’oggetto");
-      observation.append(summary, observedTime(item.observed_at, "", false));
-      body.append(observation);
+      body.append(quoteObservation(item.observed_at));
       if (item.lookup_failed)
         body.append(node("p", "availability", "Fonte temporaneamente non disponibile. Riprova tra poco."));
       const saved = auction.ids.includes(item.id),
@@ -3320,42 +3329,10 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         link.append(name);
         row.append(link);
       } else row.append(name);
-      if (key === "bosses" && entry.optional === true) {
-        const explanation = node("span", "optional-explanation", "Boss opzionale nel catalogo verificato."),
-          marker = action("*", () => {
-            explanation.hidden = !explanation.hidden;
-            marker.setAttribute("aria-expanded", String(!explanation.hidden));
-          });
-        explanation.id = "boss-optional-" + ++fieldNumber;
-        explanation.hidden = true;
-        marker.className = "optional-marker";
-        marker.setAttribute("aria-label", "Boss opzionale");
-        marker.setAttribute("aria-expanded", "false");
-        marker.setAttribute("aria-controls", explanation.id);
-        marker.title = "Boss opzionale";
-        marker.addEventListener("blur", () => {
-          explanation.hidden = true;
-          marker.setAttribute("aria-expanded", "false");
-        });
-        marker.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") {
-            explanation.hidden = true;
-            marker.setAttribute("aria-expanded", "false");
-          }
-        });
-        row.append(marker, explanation);
-      }
+      if (key === "bosses" && entry.optional === true) row.append(node("small", "rare-label", "Raro"));
       if (entry.availability_flags?.length)
         row.append(node("small", "availability", "Disponibilit? da verificare nel gioco"));
       if (entry.status === "classic_inherited") row.append(node("small", "muted", "Riferimento Classic ereditato"));
-      if (entry.faction)
-        row.append(
-          node(
-            "small",
-            "muted",
-            entry.faction === "Horde" ? "Orda" : entry.faction === "Both" ? "Entrambe le fazioni" : "Alleanza",
-          ),
-        );
       list.append(row);
     }
     column.append(list);

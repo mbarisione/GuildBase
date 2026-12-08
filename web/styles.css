@@ -2579,3 +2579,20 @@ html {
 .auction-history-region .actions{margin-bottom:.35rem}.history-chart-wrap{position:relative;min-width:0}.history-tooltip{position:absolute;width:160px;max-width:calc(100% - 8px);display:flex;align-items:center;justify-content:space-between;gap:3px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:0 2px 6px #0002;font-size:.75rem;line-height:1.3;z-index:1}.history-tooltip button{min-width:24px;min-height:24px;padding:0;border:0;background:transparent;color:inherit;font-size:1rem}.history-tooltip[hidden]{display:none}.price-line-chart{overflow:hidden}.price-line-chart .history-point[aria-pressed=true] circle{stroke:var(--text);stroke-width:3;r:6}.history-selection{min-height:1.5em;margin:.2rem 0;font-weight:650}.history-progress,.history-status{font-size:.8rem;margin:.25rem 0}.auction-observation{font-size:.75rem;color:var(--muted);margin:.35rem 0}.auction-observation summary{cursor:pointer;min-height:30px;padding:.3rem 0}.auction-observation time{display:block}.auction-list:empty{display:none}#auction-results-count:empty,#auction-results-freshness:empty,#auction-favorites-freshness:empty,#auction-search-status:empty{display:none}
 
 .history-tooltip{pointer-events:none;text-align:center;justify-content:center}.history-dismiss{float:right;min-height:28px;min-width:28px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1rem}
+
+/* Final candidate: one centered identity and static, readable score entries. */
+.personal-summary .identity{display:flex;flex-direction:column;justify-content:center;align-items:center;align-self:stretch;text-align:center}
+.personal-summary .identity-icons{flex-shrink:0}
+#character-dialog .personal-summary .character-top{gap:clamp(6px,2vw,12px)}
+#character-dialog .personal-summary .character-name{font-size:clamp(1.35rem,5vw,2rem)}
+#character-dialog .personal-summary .home-compact{padding:clamp(10px,3vw,18px)}
+.profession-person>.game-icon{justify-self:center}
+.profession-person-name{display:block;max-width:100%;font-size:clamp(.75rem,2.4vw,.875rem);color:var(--text)}
+.profession-person .freshness{font-size:.7rem;line-height:1.3}
+.dungeon-link-section h3{font-size:1.15rem;font-weight:800;letter-spacing:.02em;margin:0 0 .45rem}
+.dungeon-links{gap:.15rem}
+.dungeon-links li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.6rem;row-gap:.1rem;min-height:44px;padding:.2rem 0}
+.dungeon-links li>a{width:100%;min-width:0;min-height:44px;overflow-wrap:anywhere;padding:.4rem 0}
+.dungeon-links li>small:not(.rare-label){grid-column:1/-1}
+.dungeon-links li>.rare-label{font-size:.7rem;font-weight:500;line-height:1.2;color:var(--muted);background:var(--soft);border-radius:5px;padding:.2rem .35rem;white-space:nowrap}
+time.auction-observation{display:block;font-size:.75rem;color:var(--muted);margin:.35rem 0;line-height:1.4}

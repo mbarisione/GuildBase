@@ -443,7 +443,11 @@ const { once } = require("node:events"),
     await require(
       path.join(
         root,
-        process.env.QA_REFERENCE_GATE ? "tests/checkpoint3-browser-gate.cjs" : "tests/reference-browser-journey.cjs",
+        process.env.QA_REFERENCE_GATE
+          ? "tests/checkpoint3-browser-gate.cjs"
+          : process.env.QA_FINAL_UI
+            ? "tests/final-ui-browser-journey.cjs"
+            : "tests/reference-browser-journey.cjs",
       ),
     )({ p, q, go, metrics, data, base, errors });
     assert.deepEqual(errors, []);
