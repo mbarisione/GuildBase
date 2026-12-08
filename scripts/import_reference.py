@@ -192,6 +192,10 @@ def dungeon_records(z, baseline):
     start = re.search(r'categories\.Instances\s*=\s*', content).end()
     tree = Reader(content[start:]).value()
     records, npcs = {}, {}
+    def remember_npc(nid, provenance):
+        value = npcs.setdefault(str(nid), {'id': nid, 'status': provenance})
+        if provenance == 'forever_verified': value['status'] = provenance
+        return value
     dungeon_ids = {d['id'] for d in baseline['dungeons']}
     for instance, _ in walk(tree):
         if instance.get('call') != 'inst' or instance['args'][0] not in SCOPES: continue
@@ -210,15 +214,15 @@ def dungeon_records(z, baseline):
             # Keep numeric IDs and coordinates, never lore, description, art or callbacks.
             if node.get('call') == 'e' and positive(b.get('npcID')):
                 nid = b['npcID']; encounters[nid] = {'npc_id': nid, 'encounter_id': args[0], 'status': row_state}
-                npcs.setdefault(str(nid), {'id': nid, 'status': state})
+                remember_npc(nid, row_state)
             if node.get('call') == 'n':
                 containers[args[0]] = {'npc_id': args[0], 'status': state, 'role': 'unclassified_npc'}
-                npcs.setdefault(str(args[0]), {'id': args[0], 'status': row_state})
+                remember_npc(args[0], row_state)
             if node.get('call') != 'q': continue
             faction = next((x.get('r') for x in reversed(ancestry) if x.get('r') in (1, 2)), None)
             pickup = [i for i in values(b.get('qgs')) if positive(i)]
             for nid in pickup:
-                npcs.setdefault(str(nid), {'id': nid, 'status': state})
+                remember_npc(nid, row_state)
                 if coords and len(pickup) == 1:
                     locations = npcs[str(nid)].setdefault('coordinates', {})
                     for mid, points in coords.items():

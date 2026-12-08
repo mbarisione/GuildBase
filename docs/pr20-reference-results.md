@@ -109,9 +109,9 @@ Exact source versions, archive SHA-256 values, source attributions and normalize
 
 ## Generated transfer footprint
 
-Initial reference index: **37,962 bytes / 6,065 gzip**, raw delta +8,379 bytes from the accepted index. The dashboard observation payload is unchanged; no complete catalog is added to it.
+Initial reference index: **37,962 bytes / 6,064 gzip**, raw delta +8,379 bytes from the accepted index. The dashboard observation payload is unchanged; no complete catalog is added to it.
 
-All generated profession/dungeon partitions and notices total **2,175,215 bytes / 164,079 gzip**. These totals are not initial transfer; only the selected profession or opened dungeon is loaded. Hash filenames enable existing browser/in-memory reuse. New artwork: **0 bytes**. Runtime requests for static data remain on the existing app/Pages paths; no external static-data API is called.
+All generated profession/dungeon partitions and notices total **2,175,214 bytes / 164,079 gzip**. These totals are not initial transfer; only the selected profession or opened dungeon is loaded. Hash filenames enable existing browser/in-memory reuse. New artwork: **0 bytes**. Runtime requests for static data remain on the existing app/Pages paths; no external static-data API is called.
 
 | Initial script | Bytes | Delta | Gzip |
 | --- | ---: | ---: | ---: |
@@ -127,6 +127,6 @@ All per-feature sizes and content hashes are recorded in docs/pr20-reference-res
 
 ## Focused verification and remaining acceptance
 
-Six acquisition tests, ten importer tests and fourteen focused JavaScript planner/catalog/guide/static-path tests passed across the final affected checks. Formatting, syntax and whitespace checks passed. Reference-only generation verified hashes, notice bytes, allowlists and repository-relative paths. No full regression suite or browser acceptance was run locally; checkpoint 3 must run them once on this candidate.
+Six acquisition tests, eleven importer tests and fourteen focused JavaScript planner/catalog/guide/static-path tests passed across the final affected checks. Formatting, syntax and whitespace checks passed. Reference-only generation verified hashes, notice bytes, allowlists and repository-relative paths. No full regression suite or browser acceptance was run locally; checkpoint 3 must run them once on this candidate.
 
 Remaining limitations: the 15 unavailable definitions, 184 unresolved/rejected mappings, variable-output planner exclusions, missing specializations, Enchanting gap, missing offline game names/trainer/location/turn-in data, seven newer dungeon gaps and unresolved shared-wing associations. No production or isolated app release has occurred. The field-price-dependent Burro planner selection and live UI behavior remain unverified at this checkpoint.

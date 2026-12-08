@@ -958,8 +958,8 @@
     {
       "kind": "dungeons",
       "id": "the-deadmines",
-      "path": "data/reference/dungeon-the-deadmines.46ca8858a947.json",
-      "bytes": 4854,
+      "path": "data/reference/dungeon-the-deadmines.b7b87792fc04.json",
+      "bytes": 4853,
       "gzip_bytes": 754
     },
     {
@@ -1013,8 +1013,8 @@
     }
   ],
   "initial_reference_index_bytes": 37962,
-  "initial_reference_index_gzip_bytes": 6065,
-  "reference_asset_bytes": 2175215,
+  "initial_reference_index_gzip_bytes": 6064,
+  "reference_asset_bytes": 2175214,
   "reference_asset_gzip_bytes": 164079,
   "new_artwork_bytes": 0,
   "source_versions": {

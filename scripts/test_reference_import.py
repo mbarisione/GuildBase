@@ -74,6 +74,15 @@ class ImportTests(unittest.TestCase):
         self.assertNotIn("coordinates", npcs["123"])
         self.assertEqual(records["the-deadmines"]["entrance_coordinates"], {1453: {1: {1: 1, 2: 2}}})
 
+    def test_forever_npc_evidence_takes_precedence_over_inherited_entity_origin(self):
+        class Archive:
+            def namelist(self): return ["db/Camelot/Categories/Instances.lua"]
+            def read(self, name): return b"categories.Instances=inst(63,{g={q(1,{qgs={123}}),q(2,{awp=16001,qgs={123}})}})"
+        records, npcs = dungeon_records(Archive(), {"dungeons": [{"id": "the-deadmines"}]})
+        self.assertEqual(npcs['123']['status'], 'forever_verified')
+        self.assertEqual(records['the-deadmines']['quests'][0]['status'], 'classic_inherited')
+        self.assertEqual(records['the-deadmines']['quests'][1]['status'], 'forever_verified')
+
     def test_addon_shorthand_header_arrays_are_not_lost(self):
         root = Reader('h(-45,{q(96395,{qgs={265002}}),q(96403,{qgs={265003}})})').value()
         self.assertEqual([n['args'][0] for n, _ in walk(root) if n.get('call') == 'q'], [96395, 96403])
