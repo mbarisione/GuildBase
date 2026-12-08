@@ -1929,6 +1929,10 @@ const ROUTE_LABELS = {
   auction: "Smazzi",
   account: "Account Battle.net",
 };
+function isAccountMenuClick(event) {
+  // renderHeader replaces the label during this click; its target may be detached.
+  return event.composedPath().some((element) => element.classList?.contains("account-menu"));
+}
 function renderHeader() {
   const entry = $("#bnet-entry"),
     signed = ACCOUNT_MODE && shared.me;
@@ -4342,7 +4346,12 @@ async function startShared(loading) {
   await refreshAgenda();
   if (state.route === "auction") openAuction();
 }
-function route() {
+let lastRenderedRouteHash = null;
+function route(event) {
+  // Rapid anchor navigation can queue several events for the same final URL.
+  // Do not replace an already visible form after the member has started editing it.
+  if (event?.type === "hashchange" && location.hash === lastRenderedRouteHash) return;
+  lastRenderedRouteHash = location.hash;
   dismissCraftableTooltips();
   const hashParts = location.hash.slice(1).split("?")[0].split("/"),
     requested = hashParts[0],
@@ -4511,7 +4520,7 @@ if (typeof document !== "undefined") {
   });
   $("#header-logout").addEventListener("click", () => logoutAccount(false, "#header-account-message"));
   document.addEventListener("click", (event) => {
-    if (!event.target.closest(".account-menu")) {
+    if (!isAccountMenuClick(event)) {
       $("#account-dropdown").hidden = true;
       renderHeader();
     }
