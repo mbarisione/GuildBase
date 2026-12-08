@@ -5,12 +5,17 @@ on:
       dataset:
         description: Dati da verificare
         type: choice
-        options: [dungeons, character-fields, item-media, moon-audit, recipe-fields, recipe-skill-tier-only]
+        options: [dungeons, character-fields, item-media, moon-audit, recipe-fields, recipe-skill-tier-only, catalog-acquisition]
         default: dungeons
 permissions:
   contents: read
 jobs:
+  acquire-reference:
+    if: inputs.dataset == 'catalog-acquisition'
+    uses: ./.github/workflows/acquire-reference.yml
+    secrets: inherit
   probe:
+    if: inputs.dataset != 'catalog-acquisition'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
