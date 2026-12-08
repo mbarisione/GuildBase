@@ -1,0 +1,2327 @@
+{
+  "head": "fb6539dae837942aae3c3a1144aca6226fe57dab",
+  "catalog_version": "cacc439de2ce",
+  "dungeons": [
+    {
+      "dungeon": "alcaz-prison",
+      "bosses_present": 5,
+      "quests_present": 1,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 5,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "blackfathom-deeps",
+      "bosses_present": 7,
+      "quests_present": 34,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        1649,
+        1650,
+        1651,
+        1652,
+        1653,
+        1654,
+        6564,
+        91858,
+        91859,
+        91860,
+        91861,
+        91862,
+        95034,
+        95036,
+        95111,
+        95125,
+        95126,
+        96204
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "bosses_present": 8,
+      "quests_present": 5,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 8,
+      "missing_quest_links": 5,
+      "prerequisite_ids": [],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "blackrock-depths",
+      "bosses_present": 28,
+      "quests_present": 81,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        3441,
+        3442,
+        3443,
+        3452,
+        3453,
+        3454,
+        3462,
+        3463,
+        3481,
+        3701,
+        3702,
+        3801,
+        3906,
+        3981,
+        4001,
+        4002,
+        4003,
+        4061,
+        4062,
+        4081,
+        4082,
+        4121,
+        4122,
+        4182,
+        4183,
+        4184,
+        4185,
+        4186,
+        4223,
+        4224,
+        4241,
+        4242,
+        4262,
+        4264,
+        4282,
+        4322,
+        4341,
+        4342,
+        4361,
+        4362,
+        6402,
+        6403,
+        8945,
+        8946,
+        8947,
+        8948,
+        8949,
+        8950
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "bosses_present": 8,
+      "quests_present": 11,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 8,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        544,
+        545,
+        92432,
+        92434,
+        93680
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "dire-maul-east",
+      "bosses_present": 5,
+      "quests_present": 37,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        5518,
+        5527,
+        7461,
+        7494,
+        7507,
+        7629,
+        7630,
+        8945,
+        8946,
+        8947
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "dire-maul-north",
+      "bosses_present": 7,
+      "quests_present": 37,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        5518,
+        5525,
+        7461,
+        7507,
+        7629,
+        7630,
+        8945,
+        8946,
+        8947,
+        8948
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "dire-maul-west",
+      "bosses_present": 8,
+      "quests_present": 48,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 1,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        5244,
+        5245,
+        5246,
+        5518,
+        7461,
+        7507,
+        7629,
+        7630,
+        7637,
+        7638,
+        7639,
+        7640,
+        7641,
+        7642,
+        8945,
+        8946,
+        8947,
+        8948,
+        8949
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "excavation-site-wetlands",
+      "bosses_present": 3,
+      "quests_present": 18,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 3,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        275,
+        276,
+        277,
+        484,
+        95663,
+        95664,
+        95772,
+        95810
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "gnomeregan",
+      "bosses_present": 6,
+      "quests_present": 24,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        2842,
+        2926,
+        2945,
+        2947,
+        2949
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "hall-of-thanes",
+      "bosses_present": 4,
+      "quests_present": 6,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        96391
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "bosses_present": 6,
+      "quests_present": 18,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 6,
+      "missing_quest_links": 18,
+      "prerequisite_ids": [
+        94745,
+        94748,
+        94768,
+        94881,
+        94888,
+        94889,
+        94890,
+        94907,
+        94973,
+        94980,
+        94983,
+        94997,
+        95278
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "lower-blackrock-spire",
+      "bosses_present": 16,
+      "quests_present": 49,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        3520,
+        3527,
+        3528,
+        4726,
+        4734,
+        4742,
+        4764,
+        4787,
+        4808,
+        4809,
+        4810,
+        4903,
+        4941,
+        4974,
+        4981,
+        4982,
+        5001,
+        5002,
+        5065,
+        6566,
+        6567,
+        6568,
+        8994
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "maraudon",
+      "bosses_present": 9,
+      "quests_present": 16,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        7044,
+        8505,
+        8582
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "ragefire-chasm",
+      "bosses_present": 4,
+      "quests_present": 10,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        5722,
+        5726,
+        5727,
+        5728,
+        5729
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "bosses_present": 8,
+      "quests_present": 26,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 1,
+      "missing_quest_links": 12,
+      "prerequisite_ids": [
+        1100,
+        3523,
+        6522,
+        92914,
+        93016,
+        93341,
+        93394,
+        93404,
+        93594,
+        93601,
+        96010,
+        96018
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "razorfen-kraul",
+      "bosses_present": 9,
+      "quests_present": 17,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 3,
+      "prerequisite_ids": [
+        1100,
+        3523,
+        6522,
+        94789
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "ruins-of-lordaeron",
+      "bosses_present": 7,
+      "quests_present": 20,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        356,
+        447,
+        450,
+        451,
+        92415,
+        97288,
+        97289,
+        97290,
+        97291,
+        99156
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "scarlet-monastery-armory",
+      "bosses_present": 1,
+      "quests_present": 19,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        261,
+        1052,
+        1109,
+        1149,
+        1150,
+        1151,
+        1152,
+        1154,
+        1159,
+        6627
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "scarlet-monastery-cathedral",
+      "bosses_present": 3,
+      "quests_present": 19,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        261,
+        1052,
+        1109,
+        1149,
+        1150,
+        1151,
+        1152,
+        1154,
+        1159,
+        6627
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "scarlet-monastery-graveyard",
+      "bosses_present": 5,
+      "quests_present": 15,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 2,
+      "prerequisite_ids": [
+        1109,
+        1149,
+        1150,
+        1151,
+        1152,
+        1154,
+        1159,
+        6627
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "scarlet-monastery-library",
+      "bosses_present": 2,
+      "quests_present": 22,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 2,
+      "prerequisite_ids": [
+        261,
+        1052,
+        1109,
+        1149,
+        1150,
+        1151,
+        1152,
+        1154,
+        1159,
+        1160,
+        6627,
+        6628
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "scholomance",
+      "bosses_present": 15,
+      "quests_present": 61,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        838,
+        964,
+        4726,
+        4734,
+        4735,
+        4808,
+        4809,
+        4810,
+        5092,
+        5096,
+        5097,
+        5098,
+        5341,
+        5343,
+        5382,
+        5384,
+        5461,
+        5462,
+        5463,
+        5464,
+        5465,
+        5514,
+        5515,
+        5522,
+        5529,
+        5531,
+        5533,
+        5537,
+        5538,
+        5801,
+        5802,
+        5803,
+        5804,
+        7623,
+        7624,
+        7625,
+        7637,
+        7638,
+        7639,
+        7640,
+        7641,
+        7642,
+        7643,
+        7644,
+        7646,
+        7647,
+        7667
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "shadowfang-keep",
+      "bosses_present": 11,
+      "quests_present": 25,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        1649,
+        1650,
+        1651,
+        1652,
+        1653,
+        1654,
+        78261,
+        91858,
+        91859,
+        91860,
+        91861,
+        91862,
+        95034,
+        95036,
+        95111,
+        95125,
+        95126,
+        96204
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "bosses_present": 8,
+      "quests_present": 1,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 8,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "stormwind-stockade",
+      "bosses_present": 6,
+      "quests_present": 9,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        303,
+        373,
+        389
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "stratholme-dead",
+      "bosses_present": 18,
+      "quests_present": 30,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        5122,
+        5212,
+        5251,
+        5262,
+        5281,
+        5382,
+        5384,
+        5461,
+        5462,
+        5515,
+        5542,
+        5543,
+        5544,
+        5742,
+        5781,
+        5845,
+        5846,
+        6135,
+        6136
+      ],
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "stratholme-live",
+      "bosses_present": 18,
+      "quests_present": 30,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        5122,
+        5212,
+        5251,
+        5262,
+        5281,
+        5382,
+        5384,
+        5461,
+        5462,
+        5515,
+        5542,
+        5543,
+        5544,
+        5742,
+        5781,
+        5845,
+        5846,
+        6135,
+        6136
+      ],
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "temple-of-atalhakkar",
+      "bosses_present": 16,
+      "quests_present": 69,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        1424,
+        1429,
+        1444,
+        1448,
+        1449,
+        1450,
+        1451,
+        1452,
+        1469,
+        3373,
+        3374,
+        3444,
+        3520,
+        3527,
+        4141,
+        4142,
+        4145,
+        4147,
+        4787,
+        8151,
+        8153,
+        8231,
+        8233,
+        8234,
+        8235,
+        8251,
+        8252,
+        8254,
+        8255,
+        8256,
+        8286,
+        8288,
+        8301,
+        8303,
+        8305,
+        8412,
+        8414,
+        8415,
+        8416,
+        8421,
+        8423,
+        8424,
+        8519,
+        8555,
+        9051,
+        9052
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "the-deadmines",
+      "bosses_present": 10,
+      "quests_present": 34,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        65,
+        132,
+        135,
+        141,
+        142,
+        155,
+        1649,
+        1650,
+        1651,
+        1652,
+        1653,
+        1654,
+        91858,
+        91859,
+        91860,
+        91861,
+        91862,
+        92749,
+        92751,
+        92752,
+        92753,
+        95034,
+        95036,
+        95111,
+        95125,
+        95126,
+        96204
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "bosses_present": 6,
+      "quests_present": 19,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 4,
+      "missing_quest_links": 7,
+      "prerequisite_ids": [
+        203,
+        204,
+        205,
+        207,
+        629,
+        95748,
+        95770,
+        95773,
+        95775,
+        95786,
+        95787,
+        95788
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "uldaman",
+      "bosses_present": 11,
+      "quests_present": 54,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        720,
+        721,
+        722,
+        723,
+        724,
+        725,
+        726,
+        738,
+        739,
+        762,
+        1954,
+        1955,
+        2198,
+        2199,
+        2200,
+        2201,
+        2204,
+        2258,
+        2278,
+        2279,
+        2280,
+        2283,
+        2284,
+        2318,
+        2338,
+        2339,
+        2340,
+        2439,
+        2440,
+        2500,
+        2954,
+        2963,
+        2965,
+        2967,
+        2977
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "upper-blackrock-spire",
+      "bosses_present": 9,
+      "quests_present": 66,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 1,
+      "prerequisite_ids": [
+        3520,
+        3527,
+        3528,
+        4182,
+        4183,
+        4184,
+        4185,
+        4186,
+        4223,
+        4224,
+        4241,
+        4242,
+        4264,
+        4282,
+        4322,
+        4726,
+        4734,
+        4742,
+        4764,
+        4787,
+        4808,
+        4809,
+        4810,
+        4903,
+        4941,
+        4974,
+        4981,
+        4982,
+        5001,
+        5065,
+        5089,
+        5126,
+        6402,
+        6403,
+        6501,
+        6566,
+        6567,
+        6568,
+        6582,
+        6583,
+        6584,
+        6585,
+        6601,
+        8994
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "wailing-caverns",
+      "bosses_present": 9,
+      "quests_present": 15,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 0,
+      "prerequisite_ids": [
+        865,
+        870,
+        877,
+        880,
+        1489,
+        1490,
+        6981
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    },
+    {
+      "dungeon": "zul-farrak",
+      "bosses_present": 12,
+      "quests_present": 21,
+      "missing_boss_names": 0,
+      "missing_quest_names": 0,
+      "missing_boss_links": 0,
+      "missing_quest_links": 2,
+      "prerequisite_ids": [
+        2933,
+        2934,
+        2935,
+        2988,
+        2989,
+        2990,
+        3520,
+        3527
+      ],
+      "shared_wing_scope": [],
+      "expected_complete_set": "not established by cached partial source inventory",
+      "source_ids": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "generated_equal": true
+    }
+  ],
+  "gaps": [
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "quest",
+      "id": 96772,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackfathom-deeps",
+      "entity": "quest",
+      "id": 78916,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "quest",
+      "id": 92069,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "quest",
+      "id": 92343,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "quest",
+      "id": 92344,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "quest",
+      "id": 97173,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "quest",
+      "id": 97198,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "blackrock-depths",
+      "entity": "quest",
+      "id": 97197,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "dire-maul-east",
+      "entity": "quest",
+      "id": 96076,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "dire-maul-north",
+      "entity": "quest",
+      "id": 96076,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "dire-maul-west",
+      "entity": "quest",
+      "id": 96076,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "gnomeregan",
+      "entity": "quest",
+      "id": 80325,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94768,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94881,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94890,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94907,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94968,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94972,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94973,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94974,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94975,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94980,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94981,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94982,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94983,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94984,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94997,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 94998,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 95278,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "quest",
+      "id": 96771,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "lower-blackrock-spire",
+      "entity": "quest",
+      "id": 98325,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "maraudon",
+      "entity": "quest",
+      "id": 96776,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 92914,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93016,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93341,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93394,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93404,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93594,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93601,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 93604,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 96010,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 96018,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 96773,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "quest",
+      "id": 97196,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-kraul",
+      "entity": "quest",
+      "id": 79360,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-kraul",
+      "entity": "quest",
+      "id": 94789,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "razorfen-kraul",
+      "entity": "quest",
+      "id": 96264,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-armory",
+      "entity": "quest",
+      "id": 96800,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-cathedral",
+      "entity": "quest",
+      "id": 96800,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-graveyard",
+      "entity": "quest",
+      "id": 78699,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-graveyard",
+      "entity": "quest",
+      "id": 96800,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-library",
+      "entity": "quest",
+      "id": 78699,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scarlet-monastery-library",
+      "entity": "quest",
+      "id": 96800,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "scholomance",
+      "entity": "quest",
+      "id": 97169,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "quest",
+      "id": 95928,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "stratholme-dead",
+      "entity": "quest",
+      "id": 84330,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "stratholme-live",
+      "entity": "quest",
+      "id": 84330,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95748,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95770,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95775,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95776,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95798,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 95799,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "quest",
+      "id": 96078,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "upper-blackrock-spire",
+      "entity": "quest",
+      "id": 98325,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "zul-farrak",
+      "entity": "quest",
+      "id": 96770,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "zul-farrak",
+      "entity": "quest",
+      "id": 96775,
+      "field": "link",
+      "cause": "source evidence absent; generated record matches canonical input"
+    },
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "boss",
+      "id": 255391,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "boss",
+      "id": 256236,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "boss",
+      "id": 255997,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "boss",
+      "id": 257016,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "alcaz-prison",
+      "entity": "boss",
+      "id": 255702,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247206,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247198,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 269104,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247195,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247209,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247207,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247231,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "blackmaw-hold",
+      "entity": "boss",
+      "id": 247234,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 247126,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 245999,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 246003,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 246017,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 246008,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 246016,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 247032,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "city-of-dalaran",
+      "entity": "boss",
+      "id": 246020,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "dire-maul-west",
+      "entity": "boss",
+      "id": 14690,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "excavation-site-wetlands",
+      "entity": "boss",
+      "id": 260322,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "excavation-site-wetlands",
+      "entity": "boss",
+      "id": 260325,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "excavation-site-wetlands",
+      "entity": "boss",
+      "id": 260326,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 258966,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 258972,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 259281,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 258964,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 264773,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "kroldok-stronghold",
+      "entity": "boss",
+      "id": 258968,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "razorfen-downs",
+      "entity": "boss",
+      "id": 14686,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 253201,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 261813,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 261812,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 262127,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 262081,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 272561,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 253218,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "shapers-terrace",
+      "entity": "boss",
+      "id": 261809,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "boss",
+      "id": 258905,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "boss",
+      "id": 258924,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "boss",
+      "id": 264177,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    },
+    {
+      "dungeon": "the-drowned-city",
+      "entity": "boss",
+      "id": 260274,
+      "field": "link",
+      "cause": "No exact URL in canonical input; generated record preserves input"
+    }
+  ],
+  "unassigned_supplement": [
+    {
+      "gates_packed": 10000770000,
+      "id": 91723,
+      "name": "Delicate Instruments",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91724,
+      "name": "Delicate Instruments",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91725,
+      "name": "Stolen Enchanting Supplies",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91732,
+      "name": "Good Steel",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000770000,
+      "id": 91743,
+      "name": "Rascally Rodents",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 3000770000,
+      "id": 91745,
+      "name": "Mining Consultant",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 7000770000,
+      "id": 91777,
+      "name": "Rare Books",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000770000,
+      "id": 92124,
+      "name": "Book Inventory",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 1000000000,
+      "id": 92460,
+      "name": "Coming of Age",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 1000000000,
+      "id": 92461,
+      "name": "Harmony in Balance",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92462,
+      "name": "Infestation Investigation",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92463,
+      "name": "The Cirrusfly Queen",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92464,
+      "name": "Elemental Unrest",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92465,
+      "name": "Agitators",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92469,
+      "name": "Return to Rorian",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 5000000000,
+      "id": 92470,
+      "name": "Foul Matriarch",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92471,
+      "name": "Aetheen of the Gales",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92473,
+      "name": "Aggressive Encroachment",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92474,
+      "name": "Falling With Style",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92481,
+      "name": "A Student of the Arcane",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 4000770000,
+      "id": 92597,
+      "name": "Reading the Ley Lines",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 12000770000,
+      "id": 92742,
+      "name": "Testing the Wells",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 12000770000,
+      "id": 92744,
+      "name": "Murloc Gills",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 14000770000,
+      "id": 92745,
+      "name": "The State of the Mines",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 15000770000,
+      "id": 92909,
+      "name": "Harvesting the Harvesters",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 93552,
+      "name": "Harvesting Windstones",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 94414,
+      "name": "The Anchors of Zephras",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    },
+    {
+      "gates_packed": 17000770000,
+      "id": 98407,
+      "name": "Show of Force",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown"
+    }
+  ],
+  "sources_checked": [
+    "reference/archive/quests.json",
+    "reference/dungeons/*.json",
+    "reference/quest-supplement.json",
+    "reference/manifest.json",
+    "web/guides.js",
+    "docs/reference-archive-results.json",
+    "docs/static-metadata-gaps.json"
+  ],
+  "remote_verified": {
+    "worker_version": "560e463f-94a6-4666-bb64-fe50041993b9",
+    "percentage": 100,
+    "last_deployed": "2026-12-08T03:28:55.540035Z"
+  },
+  "deployment_performed": false,
+  "unassigned_supplement_status": [
+    {
+      "gates_packed": 10000770000,
+      "id": 91723,
+      "name": "Delicate Instruments",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91724,
+      "name": "Delicate Instruments",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91725,
+      "name": "Stolen Enchanting Supplies",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 10000770000,
+      "id": 91732,
+      "name": "Good Steel",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000770000,
+      "id": 91743,
+      "name": "Rascally Rodents",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 3000770000,
+      "id": 91745,
+      "name": "Mining Consultant",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 7000770000,
+      "id": 91777,
+      "name": "Rare Books",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000770000,
+      "id": 92124,
+      "name": "Book Inventory",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 1000000000,
+      "id": 92460,
+      "name": "Coming of Age",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 1000000000,
+      "id": 92461,
+      "name": "Harmony in Balance",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92462,
+      "name": "Infestation Investigation",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92463,
+      "name": "The Cirrusfly Queen",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92464,
+      "name": "Elemental Unrest",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 3000000000,
+      "id": 92465,
+      "name": "Agitators",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92469,
+      "name": "Return to Rorian",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 5000000000,
+      "id": 92470,
+      "name": "Foul Matriarch",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92471,
+      "name": "Aetheen of the Gales",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 92473,
+      "name": "Aggressive Encroachment",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92474,
+      "name": "Falling With Style",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 92481,
+      "name": "A Student of the Arcane",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 4000770000,
+      "id": 92597,
+      "name": "Reading the Ley Lines",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 12000770000,
+      "id": 92742,
+      "name": "Testing the Wells",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 12000770000,
+      "id": 92744,
+      "name": "Murloc Gills",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 14000770000,
+      "id": 92745,
+      "name": "The State of the Mines",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 15000770000,
+      "id": 92909,
+      "name": "Harvesting the Harvesters",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 4000000000,
+      "id": 93552,
+      "name": "Harvesting Windstones",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 2000000000,
+      "id": 94414,
+      "name": "The Anchors of Zephras",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    },
+    {
+      "gates_packed": 17000770000,
+      "id": 98407,
+      "name": "Show of Force",
+      "provenance": "Forever-only capture supplement; not present in shipped Classic base",
+      "source": "everythingquests",
+      "status": "unknown",
+      "found_in_dungeons": []
+    }
+  ]
+}

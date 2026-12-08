@@ -24,7 +24,7 @@
   <header class="site-header">
     <div class="brand"><a class="brand-home" href="#home" aria-label="Il Magazzino · Il Magazza"><img class="magaz-logo logo-light" src="logo-light.svg" width="76" height="96" alt=""><img class="magaz-logo logo-dark" src="logo-dark.svg" width="76" height="96" alt=""><span>Il Magazzino</span></a></div>
     <button id="sidebar-toggle" class="button quiet header-navigation" type="button" aria-controls="main-navigation" aria-expanded="false"><span aria-hidden="true">☰</span><span id="current-view-label">Il Magazza</span><span aria-hidden="true">⌄</span></button>
-    <div class="header-actions"><button id="theme-toggle" class="button quiet" type="button" aria-label="Attiva tema scuro">&#9680;</button><div class="account-menu"><a id="bnet-entry" class="button quiet" href="#account">Connettiti a Battle.net</a><div id="account-dropdown" hidden><a class="button quiet" href="#account">Account Battle.net</a><button id="header-logout" class="button quiet" type="button">Esci</button><p id="header-account-message" role="status"></p></div></div></div>
+    <div class="header-actions"><button id="view-refresh" class="button quiet" type="button" aria-label="Aggiorna questa pagina">&#8635;</button><span id="view-refresh-status" class="sr-only" role="status"></span><button id="theme-toggle" class="button quiet" type="button" aria-label="Attiva tema scuro">&#9680;</button><div class="account-menu"><a id="bnet-entry" class="button quiet" href="#account">Connettiti a Battle.net</a><div id="account-dropdown" hidden><a class="button quiet" href="#account">Account Battle.net</a><button id="header-logout" class="button quiet" type="button">Esci</button><p id="header-account-message" role="status"></p></div></div></div>
   </header>
   <div id="navigation-backdrop" hidden></div>
   <div class="app-layout">
@@ -39,7 +39,7 @@
       <a href="#calendar" data-route="calendar"><span aria-hidden="true">▤</span>Quando?</a>
       <a href="#auction" data-route="auction"><span aria-hidden="true">⚖</span>Smazzi</a>
     </nav>
-    <main id="content">
+    <main id="content"><p id="view-updated" class="muted page-freshness"></p>
       <p id="source-status" class="source-status" role="status">Caricamento dei dati della gilda…</p>
       <section id="view-home" class="view" aria-labelledby="home-title">
         <div class="page-heading"><p class="eyebrow">IL TUO PUNTO DI PARTENZA</p><h1 id="home-title">Il Magazza</h1><p>Bentornato al Magazzino. Il tuo personaggio, i tuoi prossimi progressi.</p></div>

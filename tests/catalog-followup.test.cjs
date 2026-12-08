@@ -196,7 +196,7 @@ test("non-item enchantments retain API knowledge and cast/reagent arithmetic", (
   );
 });
 
-test("static learning disclosure survives unavailable prices and distinguishes missing from zero fees", () => {
+test("static learning disclosure survives unavailable prices while fee evidence stays archived", () => {
   const c = app();
   c.coinPrice = (v) => ({ textContent: String(v), children: [] });
   const recipe = partition.recipes.find((r) => r.id === 7999);
@@ -207,13 +207,15 @@ test("static learning disclosure survives unavailable prices and distinguishes m
     .map((n) => n.textContent)
     .join(" ");
   assert.ok(allText.includes("Zephras Isle"));
-  assert.ok(allText.includes("50"));
+  assert.equal(recipe.learning.fee_copper, 50);
+  assert.equal(all(reference, (n) => n.className === "learning-fee").length, 0);
   const unknown = structuredClone(recipe);
   unknown.learning_options = [];
   unknown.learning_sources = [
     { npc_id: 257020, observations: [{ requirements: {}, costs: { copper: null }, evidence: { status: "unknown" } }] },
   ];
-  assert.ok(all(c.recipeLearningReference(unknown), (n) => n.textContent === "Tariffa non verificata").length);
+  assert.ok(all(c.recipeLearningReference(unknown), (n) => n.textContent === "Nasalanna Windsinger").length);
+  assert.equal(all(c.recipeLearningReference(unknown), (n) => n.className === "learning-fee").length, 0);
   assert.equal(all(c.recipeLearningReference(unknown), (n) => n.textContent === "Gratuito").length, 0);
 });
 

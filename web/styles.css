@@ -2600,3 +2600,14 @@ time.auction-observation{display:block;font-size:.75rem;color:var(--muted);margi
 /* Static preparation facts share the existing compact dungeon rows. */
 .dungeon-links .quest-location{grid-column:1/-1;color:var(--muted);font-size:.8rem;line-height:1.55;overflow-wrap:anywhere}
 .dungeon-links .quest-location a{display:inline;min-height:0;padding:0;font:inherit;text-decoration:underline}
+
+/* Stage 2: one freshness line, shared compact reference interactions. */
+#roster-updated,#profession-updated,#auction-results-freshness,#auction-favorites-freshness,.summary-freshness{display:none}
+.page-freshness{font-size:.75rem;margin:.5rem 0 1rem}
+.profession-row{display:block}.profession-row>summary{cursor:pointer;min-height:44px}.profession-top{margin-top:.7rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:.6rem}
+.growth-step{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.6rem}.growth-step>.growth-interval{font-size:.85rem}.growth-recipe-row{flex:1;min-width:120px}.growth-recipe-details{max-height:min(75vh,600px);overflow:auto;white-space:normal}.growth-recipe-details .material-tiles{display:flex;flex-wrap:wrap}.growth-alternatives>summary{cursor:pointer;padding:.8rem 0;font-weight:700}.growth-comparison{display:block}
+.quest-guide:not(.quest-preparation){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}.quest-guide .dungeon-link-section{min-width:0}.quest-guide a,.dungeon-links .quest-location a{text-decoration:none}.quest-guide a:hover,.quest-guide a:focus-visible{text-decoration:underline}.quest-guide .dungeon-links li{grid-template-columns:minmax(0,1fr);gap:.15rem}.quest-guide .rare-label{justify-self:start}
+.quote-observation-row{display:flex;align-items:center;gap:.35rem}.quote-refresh,.chart-icon{padding:.3rem;min-width:36px;min-height:36px;background:transparent;color:var(--text);border:0}.chart-icon{margin-right:.35rem}.history-price-tick{fill:var(--muted);font-size:9px;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+@media(max-width:390px){.quest-guide:not(.quest-preparation){gap:.6rem}.quest-guide .dungeon-links li{font-size:.85rem}.header-actions{gap:.15rem}.growth-step{gap:.35rem}}
+
+.quest-guide .dungeon-links li{display:block}.quest-guide .dungeon-links li>a{display:inline-block;width:auto}.quest-guide .rare-label{display:inline-block;margin-left:.35rem}.quest-guide .quest-location{display:block}
