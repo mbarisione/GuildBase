@@ -181,7 +181,7 @@ const MagazGrowth = (() => {
       crafts,
       expected,
       guaranteed,
-      output: crafts * recipe.yield,
+      output: recipe.output?.kind === "enchantment" ? null : crafts * recipe.yield,
       known,
       prerequisite,
       materials,

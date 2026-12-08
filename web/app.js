@@ -1482,6 +1482,59 @@ function routeCost(steps, learning = false, gaps = []) {
     priced: priced.length,
   };
 }
+function recipeLearningReference(recipe) {
+  const edges = recipe.learning_sources || [];
+  if (!edges.length) return null;
+  const disclosure = node("details", "growth-probability");
+  disclosure.append(node("summary", null, "Fonti di apprendimento"));
+  for (const edge of edges) {
+    const npc = MagazGuides.npcs[edge.npc_id],
+      observation =
+        edge.observations.findLast((o) => o.evidence.status === "forever_verified") || edge.observations.at(-1),
+      line = node("p", "learning-line"),
+      location = npc?.location,
+      zone = location?.zone || npc?.zone;
+    line.append(node("strong", null, npc?.name || "Trainer non identificato"));
+    line.append(document.createTextNode(" \u00b7 " + (zone || "Zona non verificata")));
+    if (Number.isFinite(location?.coordinates?.x) && Number.isFinite(location?.coordinates?.y))
+      line.append(
+        document.createTextNode(` (${location.coordinates.x.toFixed(1)}, ${location.coordinates.y.toFixed(1)})`),
+      );
+    const rank = observation.requirements.skill_rank;
+    line.append(
+      node(
+        "small",
+        "muted",
+        Number.isInteger(rank) ? `Requisito di apprendimento: ${rank}` : "Requisiti non verificati",
+      ),
+    );
+    const prices = Array.isArray(observation.costs) ? observation.costs : [observation.costs];
+    if (!prices.some((p) => Number.isSafeInteger(p.copper) && p.copper >= 0))
+      line.append(node("small", "muted", "Tariffa non verificata"));
+    for (const price of prices) {
+      if (!Number.isSafeInteger(price.copper) || price.copper < 0) continue;
+      const fee = node("small", "learning-fee");
+      fee.append(
+        document.createTextNode(
+          price.standing !== null && price.standing !== undefined
+            ? `Tariffa osservata (reputazione ${price.standing}): `
+            : "Tariffa: ",
+        ),
+      );
+      fee.append(price.copper === 0 ? document.createTextNode("Gratuito") : coinPrice(price.copper));
+      line.append(fee);
+    }
+    line.append(
+      node(
+        "small",
+        "muted",
+        observation.evidence.status === "forever_verified" ? "Osservazione Forever" : "Riferimento Classic ereditato",
+      ),
+    );
+    disclosure.append(line);
+  }
+  return disclosure;
+}
 function growthRouteView(steps, { learning = false, gaps = [], from, to, icons = true } = {}) {
   const route = node("div", "growth-route"),
     cost = routeCost(steps, learning, gaps);
@@ -1552,6 +1605,8 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
       } else fee.textContent = "Tariffa non verificata";
       card.append(fee);
     }
+    const reference = recipeLearningReference(step.recipe);
+    if (reference) card.append(reference);
     route.append(card);
   }
   const total = node("div", "growth-total");
@@ -3356,7 +3411,7 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
       } else row.append(name);
       if (key === "bosses" && entry.optional === true) row.append(node("small", "rare-label", "Raro"));
       const locationLine = (label, location) => {
-        if (!location?.name || !location.zone) return;
+        if (!location?.name) return;
         const line = node("small", "quest-location", label + ": "),
           url = referenceDestination(location.npc_url),
           name = node(url ? "a" : "span", null, location.name);
@@ -3375,7 +3430,7 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
             pin.y <= 100
               ? ` (${pin.x.toFixed(1)}, ${pin.y.toFixed(1)})`
               : "";
-        line.append(name, document.createTextNode(" \u00b7 " + location.zone + coordinates));
+        line.append(name, document.createTextNode(" \u00b7 " + (location.zone || "Zona non verificata") + coordinates));
         row.append(line);
       };
       if (key === "quests") {
@@ -3397,10 +3452,30 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
           });
           row.append(chain);
         }
+        if (entry.linked_quests?.length) {
+          const connected = node("details", "quest-location");
+          connected.append(node("summary", null, "Quest collegate"));
+          for (const quest of entry.linked_quests) {
+            const step = node("p", null, quest.name);
+            for (const [kind, requirements] of Object.entries(quest.requirements || {})) {
+              if (!requirements.length) continue;
+              step.append(
+                node(
+                  "small",
+                  "muted",
+                  (kind === "all" ? "Prerequisiti: " : "Un prerequisito tra: ") +
+                    requirements.map((q) => q.name || "Quest non identificata").join(", "),
+                ),
+              );
+            }
+            connected.append(step);
+          }
+          row.append(connected);
+        }
       } else
         for (const drop of guide?.drops || []) {
           if (drop.npc_id !== entry.npc_id) continue;
-          const line = node("small", "quest-location", "Oggetto di missione: "),
+          const line = node("small", "quest-location", drop.quest_id ? "Oggetto di missione: " : "Bottino segnalato: "),
             url = referenceDestination(drop.item_url),
             name = node(url ? "a" : "span", null, drop.name);
           if (url) {
@@ -4278,6 +4353,12 @@ function loadProfessionReference(pid) {
   if (!descriptor || loadedProfessionReferences.has(descriptor.path)) return Promise.resolve();
   return publicJSON(DATA_ROOT + descriptor.path, { reference: true }).then((data) => {
     if (data.profession_id !== pid) throw Error("Riferimento incompatibile");
+    Object.assign(
+      MagazGuides.npcs,
+      Object.fromEntries(
+        Object.entries(data.npcs || {}).map(([id, value]) => [id, { ...value, ...MagazGuides.npcs[id] }]),
+      ),
+    );
     MagazGrowth.install(data);
     loadedProfessionReferences.add(descriptor.path);
   });
@@ -4297,6 +4378,7 @@ function loadDungeonReference(id) {
     for (const q of quests) {
       const connected = groups.filter(
         (g) =>
+          data.archive_version !== 1 &&
           g[0].faction === q.faction &&
           g.some((x) => q.prerequisite_ids.includes(x.id) || x.prerequisite_ids.includes(q.id)),
       );

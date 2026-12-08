@@ -1,0 +1,1897 @@
+{
+  "base": "73d177c",
+  "acquisition": {
+    "bytes": 113374928,
+    "elapsed_seconds": 118.0,
+    "gets": 76,
+    "individual_entity_reads": 0,
+    "zip_archives": 0
+  },
+  "archive_counts": {
+    "api_recipes": 2192,
+    "conflicts": 1,
+    "crosswalk": 2162,
+    "dungeons": 35,
+    "items": 26575,
+    "learning_edges": 4434,
+    "npcs": 15862,
+    "quests": 6387,
+    "recipes": 2524,
+    "unresolved": 30
+  },
+  "learning_coverage": {
+    "recipes_with_trainers": 469,
+    "recipes_with_teaching_items": 1895,
+    "recipes_with_observed_vendor": 428,
+    "recipes_with_teaching_quests": 9,
+    "edges_with_forever_observed_fee": 2061
+  },
+  "mapped_api_rate": 0.9863138686131386,
+  "guild_observed_originally_unresolved": 31,
+  "guild_observed_resolved": 22,
+  "guild_observed_remaining": [
+    56882,
+    56881,
+    4289,
+    4293,
+    4290,
+    4297,
+    4352,
+    4399,
+    7496
+  ],
+  "professions": [
+    {
+      "id": 129,
+      "api_recipes": 32,
+      "native_unmapped": 1,
+      "planner_eligible": 26,
+      "mapped": 32,
+      "learning_recipes": 14,
+      "forever_observed_learning": 11,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 89994
+    },
+    {
+      "id": 164,
+      "api_recipes": 441,
+      "native_unmapped": 71,
+      "planner_eligible": 291,
+      "mapped": 441,
+      "learning_recipes": 86,
+      "forever_observed_learning": 84,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 795068
+    },
+    {
+      "id": 165,
+      "api_recipes": 513,
+      "native_unmapped": 93,
+      "planner_eligible": 335,
+      "mapped": 511,
+      "learning_recipes": 80,
+      "forever_observed_learning": 72,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 951338
+    },
+    {
+      "id": 171,
+      "api_recipes": 181,
+      "native_unmapped": 17,
+      "planner_eligible": 162,
+      "mapped": 179,
+      "learning_recipes": 36,
+      "forever_observed_learning": 35,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 353092
+    },
+    {
+      "id": 182,
+      "api_recipes": 3,
+      "native_unmapped": 0,
+      "planner_eligible": 0,
+      "mapped": 3,
+      "learning_recipes": 0,
+      "forever_observed_learning": 0,
+      "intervals": [],
+      "bytes": 3010
+    },
+    {
+      "id": 185,
+      "api_recipes": 125,
+      "native_unmapped": 10,
+      "planner_eligible": 116,
+      "mapped": 123,
+      "learning_recipes": 10,
+      "forever_observed_learning": 9,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 184580
+    },
+    {
+      "id": 186,
+      "api_recipes": 17,
+      "native_unmapped": 1,
+      "planner_eligible": 0,
+      "mapped": 17,
+      "learning_recipes": 12,
+      "forever_observed_learning": 12,
+      "intervals": [],
+      "bytes": 69413
+    },
+    {
+      "id": 197,
+      "api_recipes": 406,
+      "native_unmapped": 71,
+      "planner_eligible": 315,
+      "mapped": 405,
+      "learning_recipes": 87,
+      "forever_observed_learning": 80,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 938104
+    },
+    {
+      "id": 202,
+      "api_recipes": 244,
+      "native_unmapped": 43,
+      "planner_eligible": 191,
+      "mapped": 237,
+      "learning_recipes": 77,
+      "forever_observed_learning": 56,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 463519
+    },
+    {
+      "id": 333,
+      "api_recipes": 224,
+      "native_unmapped": 54,
+      "planner_eligible": 82,
+      "mapped": 208,
+      "learning_recipes": 54,
+      "forever_observed_learning": 23,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "bytes": 391840
+    },
+    {
+      "id": 356,
+      "api_recipes": 3,
+      "native_unmapped": 1,
+      "planner_eligible": 0,
+      "mapped": 3,
+      "learning_recipes": 1,
+      "forever_observed_learning": 1,
+      "intervals": [],
+      "bytes": 11211
+    },
+    {
+      "id": 393,
+      "api_recipes": 3,
+      "native_unmapped": 0,
+      "planner_eligible": 0,
+      "mapped": 3,
+      "learning_recipes": 0,
+      "forever_observed_learning": 0,
+      "intervals": [],
+      "bytes": 3013
+    }
+  ],
+  "dungeons": [
+    {
+      "id": "hall-of-thanes",
+      "name": "Hall of Thanes",
+      "before": {
+        "bosses": {
+          "named": 5,
+          "rows": 5
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 9,
+        "faction_tagged": 5,
+        "id": "hall-of-thanes",
+        "name": "Hall of Thanes",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 4,
+        "prerequisite_edges": 1,
+        "quests": {
+          "ids": 5,
+          "named": 0,
+          "rows": 5
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 5,
+        "quest_ids": 6,
+        "archive_bosses": 4,
+        "archive_quest_ids": 6,
+        "archive_chain_groups": 1,
+        "faction": 6,
+        "prerequisite_edges": 1,
+        "pickup_npcs": 4,
+        "turnin_npcs": 6,
+        "drop_links": 13,
+        "shared_wing_scope": [],
+        "exact_links": 9,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "ruins-of-lordaeron",
+      "name": "Ruins of Lordaeron",
+      "before": {
+        "bosses": {
+          "named": 8,
+          "rows": 8
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 22,
+        "faction_tagged": 15,
+        "id": "ruins-of-lordaeron",
+        "name": "Ruins of Lordaeron",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 10,
+        "prerequisite_edges": 5,
+        "quests": {
+          "ids": 15,
+          "named": 0,
+          "rows": 15
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 20,
+        "archive_bosses": 7,
+        "archive_quest_ids": 20,
+        "archive_chain_groups": 1,
+        "faction": 20,
+        "prerequisite_edges": 10,
+        "pickup_npcs": 14,
+        "turnin_npcs": 19,
+        "drop_links": 22,
+        "shared_wing_scope": [],
+        "exact_links": 22,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "excavation-site-wetlands",
+      "name": "Excavation Site: Wetlands",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "excavation-site-wetlands",
+        "name": "Excavation Site: Wetlands",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 3,
+        "quest_ids": 18,
+        "archive_bosses": 3,
+        "archive_quest_ids": 18,
+        "archive_chain_groups": 5,
+        "faction": 18,
+        "prerequisite_edges": 8,
+        "pickup_npcs": 14,
+        "turnin_npcs": 16,
+        "drop_links": 12,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "city-of-dalaran",
+      "name": "City of Dalaran",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "city-of-dalaran",
+        "name": "City of Dalaran",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 11,
+        "archive_bosses": 8,
+        "archive_quest_ids": 11,
+        "archive_chain_groups": 1,
+        "faction": 11,
+        "prerequisite_edges": 6,
+        "pickup_npcs": 10,
+        "turnin_npcs": 10,
+        "drop_links": 26,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "the-drowned-city",
+      "name": "The Drowned City",
+      "before": {
+        "bosses": {
+          "named": 2,
+          "rows": 2
+        },
+        "chains": 1,
+        "drops": 1,
+        "exact_links": 12,
+        "faction_tagged": 10,
+        "id": "the-drowned-city",
+        "name": "The Drowned City",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 6,
+        "prerequisite_edges": 6,
+        "quests": {
+          "ids": 10,
+          "named": 10,
+          "rows": 10
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 6
+      },
+      "after": {
+        "boss_identities": 6,
+        "quest_ids": 19,
+        "archive_bosses": 6,
+        "archive_quest_ids": 19,
+        "archive_chain_groups": 1,
+        "faction": 19,
+        "prerequisite_edges": 14,
+        "pickup_npcs": 15,
+        "turnin_npcs": 15,
+        "drop_links": 2,
+        "shared_wing_scope": [],
+        "exact_links": 12,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "kroldok-stronghold",
+      "name": "Krol'dok Stronghold",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "kroldok-stronghold",
+        "name": "Krol'dok Stronghold",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 6,
+        "quest_ids": 18,
+        "archive_bosses": 6,
+        "archive_quest_ids": 18,
+        "archive_chain_groups": 5,
+        "faction": 18,
+        "prerequisite_edges": 15,
+        "pickup_npcs": 16,
+        "turnin_npcs": 18,
+        "drop_links": 13,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "alcaz-prison",
+      "name": "Alcaz Prison",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "alcaz-prison",
+        "name": "Alcaz Prison",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 5,
+        "quest_ids": 1,
+        "archive_bosses": 5,
+        "archive_quest_ids": 1,
+        "archive_chain_groups": 0,
+        "faction": 1,
+        "prerequisite_edges": 0,
+        "pickup_npcs": 1,
+        "turnin_npcs": 1,
+        "drop_links": 5,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "blackmaw-hold",
+      "name": "Blackmaw Hold",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "blackmaw-hold",
+        "name": "Blackmaw Hold",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 5,
+        "archive_bosses": 8,
+        "archive_quest_ids": 5,
+        "archive_chain_groups": 0,
+        "faction": 5,
+        "prerequisite_edges": 0,
+        "pickup_npcs": 5,
+        "turnin_npcs": 5,
+        "drop_links": 0,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "shapers-terrace",
+      "name": "Shaper's Terrace",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 0,
+        "faction_tagged": 0,
+        "id": "shapers-terrace",
+        "name": "Shaper's Terrace",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 0,
+          "named": 0,
+          "rows": 0
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 1,
+        "archive_bosses": 8,
+        "archive_quest_ids": 1,
+        "archive_chain_groups": 0,
+        "faction": 1,
+        "prerequisite_edges": 0,
+        "pickup_npcs": 1,
+        "turnin_npcs": 1,
+        "drop_links": 10,
+        "shared_wing_scope": [],
+        "exact_links": 0,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "ragefire-chasm",
+      "name": "Ragefire Chasm",
+      "before": {
+        "bosses": {
+          "named": 1,
+          "rows": 1
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 8,
+        "faction_tagged": 8,
+        "id": "ragefire-chasm",
+        "name": "Ragefire Chasm",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 8,
+        "prerequisite_edges": 5,
+        "quests": {
+          "ids": 8,
+          "named": 0,
+          "rows": 8
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 5,
+        "quest_ids": 10,
+        "archive_bosses": 4,
+        "archive_quest_ids": 10,
+        "archive_chain_groups": 2,
+        "faction": 10,
+        "prerequisite_edges": 5,
+        "pickup_npcs": 10,
+        "turnin_npcs": 10,
+        "drop_links": 25,
+        "shared_wing_scope": [],
+        "exact_links": 8,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "wailing-caverns",
+      "name": "Wailing Caverns",
+      "before": {
+        "bosses": {
+          "named": 9,
+          "rows": 9
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 18,
+        "faction_tagged": 10,
+        "id": "wailing-caverns",
+        "name": "Wailing Caverns",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 10,
+        "prerequisite_edges": 6,
+        "quests": {
+          "ids": 10,
+          "named": 0,
+          "rows": 10
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 10,
+        "quest_ids": 15,
+        "archive_bosses": 9,
+        "archive_quest_ids": 15,
+        "archive_chain_groups": 2,
+        "faction": 15,
+        "prerequisite_edges": 8,
+        "pickup_npcs": 14,
+        "turnin_npcs": 15,
+        "drop_links": 51,
+        "shared_wing_scope": [],
+        "exact_links": 18,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "the-deadmines",
+      "name": "The Deadmines",
+      "before": {
+        "bosses": {
+          "named": 12,
+          "rows": 12
+        },
+        "chains": 5,
+        "drops": 6,
+        "exact_links": 20,
+        "faction_tagged": 8,
+        "id": "the-deadmines",
+        "name": "The Deadmines",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 0,
+        "prerequisite_edges": 6,
+        "quests": {
+          "ids": 20,
+          "named": 8,
+          "rows": 8
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 13,
+        "quest_ids": 35,
+        "archive_bosses": 10,
+        "archive_quest_ids": 34,
+        "archive_chain_groups": 4,
+        "faction": 34,
+        "prerequisite_edges": 28,
+        "pickup_npcs": 31,
+        "turnin_npcs": 33,
+        "drop_links": 73,
+        "shared_wing_scope": [],
+        "exact_links": 8,
+        "retained_guide_rows": 8
+      }
+    },
+    {
+      "id": "shadowfang-keep",
+      "name": "Shadowfang Keep",
+      "before": {
+        "bosses": {
+          "named": 3,
+          "rows": 3
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 6,
+        "faction_tagged": 4,
+        "id": "shadowfang-keep",
+        "name": "Shadowfang Keep",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 4,
+        "prerequisite_edges": 0,
+        "quests": {
+          "ids": 4,
+          "named": 0,
+          "rows": 4
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 12,
+        "quest_ids": 25,
+        "archive_bosses": 11,
+        "archive_quest_ids": 25,
+        "archive_chain_groups": 3,
+        "faction": 25,
+        "prerequisite_edges": 18,
+        "pickup_npcs": 21,
+        "turnin_npcs": 22,
+        "drop_links": 75,
+        "shared_wing_scope": [],
+        "exact_links": 6,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "stormwind-stockade",
+      "name": "Stormwind Stockade",
+      "before": {
+        "bosses": {
+          "named": 1,
+          "rows": 1
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 7,
+        "faction_tagged": 7,
+        "id": "stormwind-stockade",
+        "name": "Stormwind Stockade",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 7,
+        "prerequisite_edges": 3,
+        "quests": {
+          "ids": 7,
+          "named": 0,
+          "rows": 7
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 7,
+        "quest_ids": 9,
+        "archive_bosses": 6,
+        "archive_quest_ids": 9,
+        "archive_chain_groups": 1,
+        "faction": 9,
+        "prerequisite_edges": 3,
+        "pickup_npcs": 8,
+        "turnin_npcs": 9,
+        "drop_links": 36,
+        "shared_wing_scope": [],
+        "exact_links": 7,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "blackfathom-deeps",
+      "name": "Blackfathom Deeps",
+      "before": {
+        "bosses": {
+          "named": 1,
+          "rows": 1
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 14,
+        "faction_tagged": 14,
+        "id": "blackfathom-deeps",
+        "name": "Blackfathom Deeps",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 12,
+        "prerequisite_edges": 6,
+        "quests": {
+          "ids": 14,
+          "named": 0,
+          "rows": 14
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 34,
+        "archive_bosses": 7,
+        "archive_quest_ids": 34,
+        "archive_chain_groups": 3,
+        "faction": 34,
+        "prerequisite_edges": 18,
+        "pickup_npcs": 29,
+        "turnin_npcs": 33,
+        "drop_links": 61,
+        "shared_wing_scope": [],
+        "exact_links": 13,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "gnomeregan",
+      "name": "Gnomeregan",
+      "before": {
+        "bosses": {
+          "named": 6,
+          "rows": 6
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 34,
+        "faction_tagged": 29,
+        "id": "gnomeregan",
+        "name": "Gnomeregan",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 17,
+        "prerequisite_edges": 16,
+        "quests": {
+          "ids": 29,
+          "named": 0,
+          "rows": 29
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 7,
+        "quest_ids": 24,
+        "archive_bosses": 6,
+        "archive_quest_ids": 24,
+        "archive_chain_groups": 2,
+        "faction": 24,
+        "prerequisite_edges": 6,
+        "pickup_npcs": 17,
+        "turnin_npcs": 20,
+        "drop_links": 36,
+        "shared_wing_scope": [],
+        "exact_links": 28,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "scarlet-monastery-graveyard",
+      "name": "Scarlet Monastery: Graveyard",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 3,
+        "faction_tagged": 3,
+        "id": "scarlet-monastery-graveyard",
+        "name": "Scarlet Monastery: Graveyard",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 3,
+        "prerequisite_edges": 2,
+        "quests": {
+          "ids": 3,
+          "named": 0,
+          "rows": 3
+        },
+        "shared_wing_scope": [
+          "scarlet-monastery-graveyard",
+          "scarlet-monastery-library",
+          "scarlet-monastery-armory",
+          "scarlet-monastery-cathedral"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 5,
+        "quest_ids": 15,
+        "archive_bosses": 5,
+        "archive_quest_ids": 15,
+        "archive_chain_groups": 2,
+        "faction": 15,
+        "prerequisite_edges": 8,
+        "pickup_npcs": 14,
+        "turnin_npcs": 14,
+        "drop_links": 18,
+        "shared_wing_scope": [],
+        "exact_links": 1,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "scarlet-monastery-library",
+      "name": "Scarlet Monastery: Library",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 3,
+        "faction_tagged": 3,
+        "id": "scarlet-monastery-library",
+        "name": "Scarlet Monastery: Library",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 3,
+        "prerequisite_edges": 2,
+        "quests": {
+          "ids": 3,
+          "named": 0,
+          "rows": 3
+        },
+        "shared_wing_scope": [
+          "scarlet-monastery-graveyard",
+          "scarlet-monastery-library",
+          "scarlet-monastery-armory",
+          "scarlet-monastery-cathedral"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 2,
+        "quest_ids": 22,
+        "archive_bosses": 2,
+        "archive_quest_ids": 22,
+        "archive_chain_groups": 3,
+        "faction": 22,
+        "prerequisite_edges": 12,
+        "pickup_npcs": 21,
+        "turnin_npcs": 21,
+        "drop_links": 13,
+        "shared_wing_scope": [],
+        "exact_links": 3,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "scarlet-monastery-armory",
+      "name": "Scarlet Monastery: Armory",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 3,
+        "faction_tagged": 3,
+        "id": "scarlet-monastery-armory",
+        "name": "Scarlet Monastery: Armory",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 3,
+        "prerequisite_edges": 2,
+        "quests": {
+          "ids": 3,
+          "named": 0,
+          "rows": 3
+        },
+        "shared_wing_scope": [
+          "scarlet-monastery-graveyard",
+          "scarlet-monastery-library",
+          "scarlet-monastery-armory",
+          "scarlet-monastery-cathedral"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 1,
+        "quest_ids": 19,
+        "archive_bosses": 1,
+        "archive_quest_ids": 19,
+        "archive_chain_groups": 3,
+        "faction": 19,
+        "prerequisite_edges": 10,
+        "pickup_npcs": 19,
+        "turnin_npcs": 19,
+        "drop_links": 6,
+        "shared_wing_scope": [],
+        "exact_links": 3,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "scarlet-monastery-cathedral",
+      "name": "Scarlet Monastery: Cathedral",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 3,
+        "faction_tagged": 3,
+        "id": "scarlet-monastery-cathedral",
+        "name": "Scarlet Monastery: Cathedral",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 3,
+        "prerequisite_edges": 2,
+        "quests": {
+          "ids": 3,
+          "named": 0,
+          "rows": 3
+        },
+        "shared_wing_scope": [
+          "scarlet-monastery-graveyard",
+          "scarlet-monastery-library",
+          "scarlet-monastery-armory",
+          "scarlet-monastery-cathedral"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 3,
+        "quest_ids": 19,
+        "archive_bosses": 3,
+        "archive_quest_ids": 19,
+        "archive_chain_groups": 3,
+        "faction": 19,
+        "prerequisite_edges": 10,
+        "pickup_npcs": 19,
+        "turnin_npcs": 19,
+        "drop_links": 12,
+        "shared_wing_scope": [],
+        "exact_links": 3,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "razorfen-kraul",
+      "name": "Razorfen Kraul",
+      "before": {
+        "bosses": {
+          "named": 8,
+          "rows": 8
+        },
+        "chains": 3,
+        "drops": 0,
+        "exact_links": 18,
+        "faction_tagged": 10,
+        "id": "razorfen-kraul",
+        "name": "Razorfen Kraul",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 5,
+        "prerequisite_edges": 2,
+        "quests": {
+          "ids": 15,
+          "named": 5,
+          "rows": 10
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 9,
+        "quest_ids": 18,
+        "archive_bosses": 9,
+        "archive_quest_ids": 17,
+        "archive_chain_groups": 3,
+        "faction": 17,
+        "prerequisite_edges": 4,
+        "pickup_npcs": 15,
+        "turnin_npcs": 16,
+        "drop_links": 33,
+        "shared_wing_scope": [],
+        "exact_links": 6,
+        "retained_guide_rows": 5
+      }
+    },
+    {
+      "id": "razorfen-downs",
+      "name": "Razorfen Downs",
+      "before": {
+        "bosses": {
+          "named": 1,
+          "rows": 1
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 9,
+        "faction_tagged": 8,
+        "id": "razorfen-downs",
+        "name": "Razorfen Downs",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 6,
+        "prerequisite_edges": 1,
+        "quests": {
+          "ids": 8,
+          "named": 0,
+          "rows": 8
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 26,
+        "archive_bosses": 8,
+        "archive_quest_ids": 26,
+        "archive_chain_groups": 3,
+        "faction": 26,
+        "prerequisite_edges": 12,
+        "pickup_npcs": 23,
+        "turnin_npcs": 25,
+        "drop_links": 27,
+        "shared_wing_scope": [],
+        "exact_links": 9,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "uldaman",
+      "name": "Uldaman",
+      "before": {
+        "bosses": {
+          "named": 7,
+          "rows": 7
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 39,
+        "faction_tagged": 32,
+        "id": "uldaman",
+        "name": "Uldaman",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 24,
+        "prerequisite_edges": 27,
+        "quests": {
+          "ids": 32,
+          "named": 0,
+          "rows": 32
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 11,
+        "quest_ids": 54,
+        "archive_bosses": 11,
+        "archive_quest_ids": 54,
+        "archive_chain_groups": 7,
+        "faction": 54,
+        "prerequisite_edges": 38,
+        "pickup_npcs": 45,
+        "turnin_npcs": 48,
+        "drop_links": 48,
+        "shared_wing_scope": [],
+        "exact_links": 39,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "zul-farrak",
+      "name": "Zul'Farrak",
+      "before": {
+        "bosses": {
+          "named": 6,
+          "rows": 6
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 17,
+        "faction_tagged": 11,
+        "id": "zul-farrak",
+        "name": "Zul'Farrak",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 10,
+        "prerequisite_edges": 7,
+        "quests": {
+          "ids": 11,
+          "named": 0,
+          "rows": 11
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 12,
+        "quest_ids": 21,
+        "archive_bosses": 12,
+        "archive_quest_ids": 21,
+        "archive_chain_groups": 3,
+        "faction": 21,
+        "prerequisite_edges": 8,
+        "pickup_npcs": 20,
+        "turnin_npcs": 21,
+        "drop_links": 62,
+        "shared_wing_scope": [],
+        "exact_links": 17,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "maraudon",
+      "name": "Maraudon",
+      "before": {
+        "bosses": {
+          "named": 8,
+          "rows": 8
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 19,
+        "faction_tagged": 11,
+        "id": "maraudon",
+        "name": "Maraudon",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 11,
+        "prerequisite_edges": 1,
+        "quests": {
+          "ids": 11,
+          "named": 0,
+          "rows": 11
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 9,
+        "quest_ids": 16,
+        "archive_bosses": 9,
+        "archive_quest_ids": 16,
+        "archive_chain_groups": 1,
+        "faction": 16,
+        "prerequisite_edges": 3,
+        "pickup_npcs": 16,
+        "turnin_npcs": 16,
+        "drop_links": 44,
+        "shared_wing_scope": [],
+        "exact_links": 19,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "temple-of-atalhakkar",
+      "name": "The Temple of Atal'Hakkar",
+      "before": {
+        "bosses": {
+          "named": 1,
+          "rows": 1
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 21,
+        "faction_tagged": 20,
+        "id": "temple-of-atalhakkar",
+        "name": "The Temple of Atal'Hakkar",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 19,
+        "prerequisite_edges": 18,
+        "quests": {
+          "ids": 20,
+          "named": 0,
+          "rows": 20
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 16,
+        "quest_ids": 69,
+        "archive_bosses": 16,
+        "archive_quest_ids": 69,
+        "archive_chain_groups": 17,
+        "faction": 69,
+        "prerequisite_edges": 47,
+        "pickup_npcs": 66,
+        "turnin_npcs": 65,
+        "drop_links": 38,
+        "shared_wing_scope": [],
+        "exact_links": 21,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "blackrock-depths",
+      "name": "Blackrock Depths",
+      "before": {
+        "bosses": {
+          "named": 19,
+          "rows": 19
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 82,
+        "faction_tagged": 63,
+        "id": "blackrock-depths",
+        "name": "Blackrock Depths",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 58,
+        "prerequisite_edges": 42,
+        "quests": {
+          "ids": 63,
+          "named": 0,
+          "rows": 63
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 28,
+        "quest_ids": 81,
+        "archive_bosses": 28,
+        "archive_quest_ids": 81,
+        "archive_chain_groups": 10,
+        "faction": 81,
+        "prerequisite_edges": 50,
+        "pickup_npcs": 75,
+        "turnin_npcs": 77,
+        "drop_links": 159,
+        "shared_wing_scope": [],
+        "exact_links": 82,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "lower-blackrock-spire",
+      "name": "Lower Blackrock Spire",
+      "before": {
+        "bosses": {
+          "named": 9,
+          "rows": 9
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 68,
+        "faction_tagged": 59,
+        "id": "lower-blackrock-spire",
+        "name": "Lower Blackrock Spire",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 55,
+        "prerequisite_edges": 43,
+        "quests": {
+          "ids": 59,
+          "named": 0,
+          "rows": 59
+        },
+        "shared_wing_scope": [
+          "lower-blackrock-spire",
+          "upper-blackrock-spire"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 16,
+        "quest_ids": 49,
+        "archive_bosses": 16,
+        "archive_quest_ids": 49,
+        "archive_chain_groups": 7,
+        "faction": 49,
+        "prerequisite_edges": 24,
+        "pickup_npcs": 47,
+        "turnin_npcs": 48,
+        "drop_links": 83,
+        "shared_wing_scope": [],
+        "exact_links": 36,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "upper-blackrock-spire",
+      "name": "Upper Blackrock Spire",
+      "before": {
+        "bosses": {
+          "named": 9,
+          "rows": 9
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 68,
+        "faction_tagged": 59,
+        "id": "upper-blackrock-spire",
+        "name": "Upper Blackrock Spire",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 55,
+        "prerequisite_edges": 43,
+        "quests": {
+          "ids": 59,
+          "named": 0,
+          "rows": 59
+        },
+        "shared_wing_scope": [
+          "lower-blackrock-spire",
+          "upper-blackrock-spire"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 9,
+        "quest_ids": 66,
+        "archive_bosses": 9,
+        "archive_quest_ids": 66,
+        "archive_chain_groups": 10,
+        "faction": 66,
+        "prerequisite_edges": 45,
+        "pickup_npcs": 63,
+        "turnin_npcs": 65,
+        "drop_links": 96,
+        "shared_wing_scope": [],
+        "exact_links": 39,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "scholomance",
+      "name": "Scholomance",
+      "before": {
+        "bosses": {
+          "named": 0,
+          "rows": 0
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 37,
+        "faction_tagged": 37,
+        "id": "scholomance",
+        "name": "Scholomance",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 35,
+        "prerequisite_edges": 32,
+        "quests": {
+          "ids": 37,
+          "named": 0,
+          "rows": 37
+        },
+        "shared_wing_scope": [],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 15,
+        "quest_ids": 61,
+        "archive_bosses": 15,
+        "archive_quest_ids": 61,
+        "archive_chain_groups": 8,
+        "faction": 61,
+        "prerequisite_edges": 47,
+        "pickup_npcs": 59,
+        "turnin_npcs": 60,
+        "drop_links": 99,
+        "shared_wing_scope": [],
+        "exact_links": 35,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "stratholme-live",
+      "name": "Stratholme: Live",
+      "before": {
+        "bosses": {
+          "named": 11,
+          "rows": 11
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 33,
+        "faction_tagged": 22,
+        "id": "stratholme-live",
+        "name": "Stratholme: Live",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 21,
+        "prerequisite_edges": 18,
+        "quests": {
+          "ids": 22,
+          "named": 0,
+          "rows": 22
+        },
+        "shared_wing_scope": [
+          "stratholme-live",
+          "stratholme-dead"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 18,
+        "quest_ids": 30,
+        "archive_bosses": 18,
+        "archive_quest_ids": 30,
+        "archive_chain_groups": 6,
+        "faction": 30,
+        "prerequisite_edges": 19,
+        "pickup_npcs": 29,
+        "turnin_npcs": 29,
+        "drop_links": 145,
+        "shared_wing_scope": [
+          "stratholme-live",
+          "stratholme-dead"
+        ],
+        "exact_links": 17,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "stratholme-dead",
+      "name": "Stratholme: Dead",
+      "before": {
+        "bosses": {
+          "named": 11,
+          "rows": 11
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 33,
+        "faction_tagged": 22,
+        "id": "stratholme-dead",
+        "name": "Stratholme: Dead",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 21,
+        "prerequisite_edges": 18,
+        "quests": {
+          "ids": 22,
+          "named": 0,
+          "rows": 22
+        },
+        "shared_wing_scope": [
+          "stratholme-live",
+          "stratholme-dead"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 18,
+        "quest_ids": 30,
+        "archive_bosses": 18,
+        "archive_quest_ids": 30,
+        "archive_chain_groups": 6,
+        "faction": 30,
+        "prerequisite_edges": 19,
+        "pickup_npcs": 29,
+        "turnin_npcs": 29,
+        "drop_links": 145,
+        "shared_wing_scope": [
+          "stratholme-live",
+          "stratholme-dead"
+        ],
+        "exact_links": 17,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "dire-maul-east",
+      "name": "Dire Maul: East",
+      "before": {
+        "bosses": {
+          "named": 16,
+          "rows": 16
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 51,
+        "faction_tagged": 35,
+        "id": "dire-maul-east",
+        "name": "Dire Maul: East",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 22,
+        "prerequisite_edges": 13,
+        "quests": {
+          "ids": 35,
+          "named": 0,
+          "rows": 35
+        },
+        "shared_wing_scope": [
+          "dire-maul-east",
+          "dire-maul-west",
+          "dire-maul-north"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 5,
+        "quest_ids": 37,
+        "archive_bosses": 5,
+        "archive_quest_ids": 37,
+        "archive_chain_groups": 6,
+        "faction": 37,
+        "prerequisite_edges": 10,
+        "pickup_npcs": 25,
+        "turnin_npcs": 35,
+        "drop_links": 30,
+        "shared_wing_scope": [],
+        "exact_links": 27,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "dire-maul-north",
+      "name": "Dire Maul: North",
+      "before": {
+        "bosses": {
+          "named": 16,
+          "rows": 16
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 51,
+        "faction_tagged": 35,
+        "id": "dire-maul-north",
+        "name": "Dire Maul: North",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 22,
+        "prerequisite_edges": 13,
+        "quests": {
+          "ids": 35,
+          "named": 0,
+          "rows": 35
+        },
+        "shared_wing_scope": [
+          "dire-maul-east",
+          "dire-maul-west",
+          "dire-maul-north"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 7,
+        "quest_ids": 37,
+        "archive_bosses": 7,
+        "archive_quest_ids": 37,
+        "archive_chain_groups": 5,
+        "faction": 37,
+        "prerequisite_edges": 10,
+        "pickup_npcs": 25,
+        "turnin_npcs": 35,
+        "drop_links": 59,
+        "shared_wing_scope": [],
+        "exact_links": 26,
+        "retained_guide_rows": 0
+      }
+    },
+    {
+      "id": "dire-maul-west",
+      "name": "Dire Maul: West",
+      "before": {
+        "bosses": {
+          "named": 16,
+          "rows": 16
+        },
+        "chains": 0,
+        "drops": 0,
+        "exact_links": 51,
+        "faction_tagged": 35,
+        "id": "dire-maul-west",
+        "name": "Dire Maul: West",
+        "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+        "pickup_references": 22,
+        "prerequisite_edges": 13,
+        "quests": {
+          "ids": 35,
+          "named": 0,
+          "rows": 35
+        },
+        "shared_wing_scope": [
+          "dire-maul-east",
+          "dire-maul-west",
+          "dire-maul-north"
+        ],
+        "turnin_references": 0
+      },
+      "after": {
+        "boss_identities": 8,
+        "quest_ids": 48,
+        "archive_bosses": 8,
+        "archive_quest_ids": 48,
+        "archive_chain_groups": 6,
+        "faction": 48,
+        "prerequisite_edges": 19,
+        "pickup_npcs": 36,
+        "turnin_npcs": 46,
+        "drop_links": 50,
+        "shared_wing_scope": [],
+        "exact_links": 24,
+        "retained_guide_rows": 0
+      }
+    }
+  ],
+  "assets": {
+    "archive_bytes": 30596082,
+    "initial_catalog_bytes": 45130,
+    "application_script_delta_bytes": 3512,
+    "before_initial_catalog_bytes": 44222,
+    "before_feature_bytes": 2182239,
+    "feature_bytes": 6342704,
+    "profession_bytes": {
+      "129": 89994,
+      "164": 795068,
+      "165": 951338,
+      "171": 353092,
+      "182": 3010,
+      "185": 184580,
+      "186": 69413,
+      "197": 938104,
+      "202": 463519,
+      "333": 391840,
+      "356": 11211,
+      "393": 3013
+    },
+    "dungeon_bytes": {
+      "alcaz-prison": 4982,
+      "blackfathom-deeps": 71743,
+      "blackmaw-hold": 11633,
+      "blackrock-depths": 179398,
+      "city-of-dalaran": 26653,
+      "dire-maul-east": 67836,
+      "dire-maul-north": 72233,
+      "dire-maul-west": 91803,
+      "excavation-site-wetlands": 33155,
+      "gnomeregan": 47550,
+      "hall-of-thanes": 14749,
+      "kroldok-stronghold": 35973,
+      "lower-blackrock-spire": 107347,
+      "maraudon": 39997,
+      "ragefire-chasm": 24282,
+      "razorfen-downs": 52123,
+      "razorfen-kraul": 40567,
+      "ruins-of-lordaeron": 39426,
+      "scarlet-monastery-armory": 35019,
+      "scarlet-monastery-cathedral": 37132,
+      "scarlet-monastery-graveyard": 30910,
+      "scarlet-monastery-library": 40647,
+      "scholomance": 130487,
+      "shadowfang-keep": 61339,
+      "shapers-terrace": 6947,
+      "stormwind-stockade": 25198,
+      "stratholme-dead": 91922,
+      "stratholme-live": 91922,
+      "temple-of-atalhakkar": 136748,
+      "the-deadmines": 76007,
+      "the-drowned-city": 32262,
+      "uldaman": 99827,
+      "upper-blackrock-spire": 136201,
+      "wailing-caverns": 39984,
+      "zul-farrak": 54520
+    },
+    "license_bytes": 58456,
+    "reference_version": "b92a9bbd36c0"
+  },
+  "unresolved_mappings": [
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 60362
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 10811
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 5996
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 12216
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 56882
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 56881
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 6622
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 56756
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 56758
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 6945
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7066
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7069
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 6946
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 6947
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4289
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4293
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4290
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4297
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4352
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4363
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 4399
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7496
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7506
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7523
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7665
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 7673
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 11380
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 11384
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 12300
+    },
+    {
+      "reason": "no unique supported native identity",
+      "recipe_id": 12301
+    }
+  ],
+  "conflicts": [
+    {
+      "candidate_npc_id": 260042,
+      "entity": "the-drowned-city",
+      "field": "boss_identity",
+      "name": "Captain Dreadrise",
+      "retained_npc_id": 270884,
+      "source": "norgannondb:d3d144a8b2d32ae7fb6a0390141f35b3aa55d216"
+    }
+  ]
+}

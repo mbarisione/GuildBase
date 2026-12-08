@@ -18,9 +18,15 @@ function validatePartition(kind, id, value) {
       ids.add(recipe.id);
       if (!recipe.planner_eligible) continue;
       assert.equal(recipe.profession_id, Number(id));
-      assert.ok(["derived_exact", "explicit_reference"].includes(recipe.mapping));
+      assert.ok(["derived_exact", "explicit_reference", "derived_effect_exact"].includes(recipe.mapping));
       assert.ok(Number.isInteger(recipe.spell_id) && recipe.spell_id > 0);
-      assert.ok(Number.isSafeInteger(recipe.yield) && recipe.yield > 0, "Unknown output cannot be planner eligible");
+      if (recipe.output?.kind === "enchantment") {
+        assert.equal(recipe.profession_id, 333);
+        assert.equal(recipe.output.effect_spell_id, recipe.spell_id);
+        assert.equal(recipe.item_id, null);
+        assert.equal(recipe.yield, null);
+      } else
+        assert.ok(Number.isSafeInteger(recipe.yield) && recipe.yield > 0, "Unknown output cannot be planner eligible");
       assert.ok(
         recipe.model_start >= 1 &&
           recipe.model_start <= recipe.yellow &&
@@ -63,7 +69,7 @@ function validatePartition(kind, id, value) {
         "Unresolved drop NPC",
       );
       assert.ok(Number.isInteger(drop.item_id) && drop.item_id > 0);
-      assert.ok(ids.has(drop.quest_id), "Unresolved drop quest");
+      if (drop.quest_id !== null) assert.ok(ids.has(drop.quest_id), "Unresolved drop quest");
     }
   }
 }
@@ -76,11 +82,12 @@ function referencePartitions(outputDir = null) {
     sources: structuredClone(manifest.sources),
     blizzard: manifest.blizzard || null,
     verified_overrides: manifest.verified_overrides || null,
+    archive: manifest.archive || null,
     professions: {},
     dungeons: {},
   };
   for (const [id, source] of Object.entries(result.sources)) {
-    const notice = fs.readFileSync(path.join(base, "licenses", id + "-MIT.txt")),
+    const notice = fs.readFileSync(path.join(base, "licenses", source.notice_file || id + "-MIT.txt")),
       name = `license-${id}.${hash(notice)}.txt`;
     source.license_path = "data/reference/" + name;
     if (outputDir) {

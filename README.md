@@ -140,3 +140,9 @@ Inventario, dimensioni e limiti: [risultati checkpoint 2](docs/pr20-reference-re
 Riproduzione e provenienza: [implementazione](docs/pr20-reference-implementation.md).
 Il candidato resta in bozza: build complete, verifica browser e distribuzione sono
 riservate al checkpoint 3. Nessuna pubblicazione avviene dal workflow di acquisizione.
+
+
+Offline reference archive follow-up (separate branch; no deployment):
+[implementation, provenance, reuse and regeneration](docs/reference-archive-implementation.md),
+[35-dungeon coverage](docs/reference-archive-coverage.md),
+[machine-readable counts and sizes](docs/reference-archive-results.json).
