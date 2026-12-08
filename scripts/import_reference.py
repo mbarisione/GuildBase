@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from reference_lua import Reader, call, values, walk
+import reference_overrides
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {
@@ -261,6 +262,11 @@ def main():
         manifest['sources'][name] = {'attribution': {'libprofessiondb': '2026 Pimptasty', 'allthethings': '2026 AllTheThings WoW Addon', 'everythingquests': '2026 Wheelbarrel00'}[name], 'version': PINS[name][0], 'archive_sha256': PINS[name][1], 'license': 'MIT', 'license_sha256': hashlib.sha256(notice.encode()).hexdigest()}
     baseline = json.loads((ROOT / 'dungeons.json').read_text(encoding='utf-8'))
     dungeon, npcs = dungeon_records(archives['allthethings'], baseline)
+    verification_path = ROOT / 'reference/verified-overrides.json'
+    verification = None
+    if verification_path.exists():
+        verification, manifest['verified_overrides'] = reference_overrides.load(verification_path)
+        reference_overrides.dungeons(dungeon, npcs, verification)
     for slug, data in dungeon.items():
         compact(out / 'dungeons' / (slug + '.json'), data)
         manifest['dungeons'][slug] = {'bosses': len(data['bosses']), 'quests': len(data['quests']), 'scope': data['shared_instance_scope'], 'status': data['status']}
@@ -283,6 +289,7 @@ def main():
         import subprocess
         legacy = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./web/growth.js').recipes))"], cwd=ROOT, text=True))
         definitions, rejected = reconcile(state, native, legacy)
+        if verification: reference_overrides.recipes(definitions, verification)
         unavailable = [{'endpoint': endpoint, 'http_status': entry.get('status'), 'checked_at': entry.get('checked_at')} for endpoint, entry in state['responses'].items() if entry.get('status') != 200 or not isinstance(entry.get('data'), dict)]
         compact(out / 'acquisition-failures.json', unavailable)
         manifest['blizzard'] = {'status': 'partial_sources' if state['status'] == 'complete' and unavailable else state['status'], 'unavailable': len(unavailable), 'checked_at': state['checked_at'], 'requests': state['requests_this_execution'],

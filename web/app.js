@@ -604,6 +604,20 @@ function wikiDestination(entry) {
     /^https:\/\/questing\.wiki\/wow-forever\/(?:npcs\/\d+|quests\/(?:series\/)?\d+)\/$/.test(value);
   return [entry.series_url, entry.first_quest_url, entry.url].find(safe) || null;
 }
+// A small allowlist for verified alternate entity pages; no lookup runs on render.
+function referenceDestination(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
+    if (url.origin === "https://questing.wiki" && /^\/wow-forever\/(quests|npcs|items)\/\d+\/$/.test(url.pathname))
+      return url.href;
+    if (url.origin === "https://www.forever-xp.com" && /^\/quests\/\d+\/$/.test(url.pathname)) return url.href;
+    if (url.origin === "https://db.icy-veins.com" && /^\/wow-forever\/(npcs|items|quests)\/\d+$/.test(url.pathname))
+      return url.href;
+  } catch (_) {}
+  return null;
+}
 function characterDetails(member, personal = false) {
   const content = node("div", "character-details");
   const notice = availability(member);
@@ -1007,6 +1021,17 @@ function projectDisclosure() {
       p.append(a);
       content.append(p);
     }
+  if (["professions", "dungeons", "calendar"].includes(state.route)) {
+    for (const source of Object.values(shared.catalog?.reference?.verified_overrides?.sources || {})) {
+      const p = node("p", "muted", "Verifica dei dati: "),
+        a = node("a", null, source.attribution);
+      a.href = source.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.append(a);
+      content.append(p);
+    }
+  }
   if (state.route === "professions") {
     content.append(
       node(
@@ -1500,7 +1525,7 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
       const line = node("p", "learning-line");
       if (facts?.verified && facts.method === "trainer") {
         line.append(document.createTextNode("Da apprendere da "));
-        const trainer = node("a", null, MagazGuides.npcs[facts.trainer_id]?.name || "Trainer");
+        const trainer = node("a", null, facts.trainer_name || MagazGuides.npcs[facts.trainer_id]?.name || "Trainer");
         trainer.href = facts.npc_url;
         trainer.target = "_blank";
         trainer.rel = "noopener noreferrer";
@@ -3319,7 +3344,7 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
     if (!entries.length) column.append(node("p", "muted", "Nessuna quest verificata per l\u2019Alleanza"));
     for (const entry of entries) {
       const row = node("li"),
-        url = wikiDestination(entry),
+        url = wikiDestination(entry) || referenceDestination(entry.url),
         name = node(key === "bosses" ? "strong" : "span", null, entry.name);
       if (url) {
         const link = node("a");
@@ -3330,6 +3355,62 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         row.append(link);
       } else row.append(name);
       if (key === "bosses" && entry.optional === true) row.append(node("small", "rare-label", "Raro"));
+      const locationLine = (label, location) => {
+        if (!location?.name || !location.zone) return;
+        const line = node("small", "quest-location", label + ": "),
+          url = referenceDestination(location.npc_url),
+          name = node(url ? "a" : "span", null, location.name);
+        if (url) {
+          name.href = url;
+          name.target = "_blank";
+          name.rel = "noopener noreferrer";
+        }
+        const pin = location.coordinates,
+          coordinates =
+            Number.isFinite(pin?.x) &&
+            Number.isFinite(pin?.y) &&
+            pin.x >= 0 &&
+            pin.x <= 100 &&
+            pin.y >= 0 &&
+            pin.y <= 100
+              ? ` (${pin.x.toFixed(1)}, ${pin.y.toFixed(1)})`
+              : "";
+        line.append(name, document.createTextNode(" \u00b7 " + location.zone + coordinates));
+        row.append(line);
+      };
+      if (key === "quests") {
+        locationLine(entry.dungeon_pickup ? "Inizio catena" : "Ritiro", entry.pickup);
+        locationLine("Quest dell'istanza", entry.dungeon_pickup);
+        if (entry.turnin && entry.turnin.id !== entry.pickup?.id) locationLine("Consegna", entry.turnin);
+        if (entry.preparation_chain?.length) {
+          const chain = node("small", "quest-location", "Prerequisiti: ");
+          entry.preparation_chain.forEach((quest, index) => {
+            if (index) chain.append(document.createTextNode(" \u2192 "));
+            const url = referenceDestination(quest.url),
+              name = node(url ? "a" : "span", null, quest.name);
+            if (url) {
+              name.href = url;
+              name.target = "_blank";
+              name.rel = "noopener noreferrer";
+            }
+            chain.append(name);
+          });
+          row.append(chain);
+        }
+      } else
+        for (const drop of guide?.drops || []) {
+          if (drop.npc_id !== entry.npc_id) continue;
+          const line = node("small", "quest-location", "Oggetto di missione: "),
+            url = referenceDestination(drop.item_url),
+            name = node(url ? "a" : "span", null, drop.name);
+          if (url) {
+            name.href = url;
+            name.target = "_blank";
+            name.rel = "noopener noreferrer";
+          }
+          line.append(name);
+          row.append(line);
+        }
       if (entry.availability_flags?.length)
         row.append(node("small", "availability", "Disponibilit? da verificare nel gioco"));
       if (entry.status === "classic_inherited") row.append(node("small", "muted", "Riferimento Classic ereditato"));
@@ -3343,7 +3424,8 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
       node(
         "small",
         "coverage-note",
-        guide ? "Copertura parziale ? base Classic e riscontri Forever" : "Copertura non disponibile",
+        guide?.coverage_note_it ||
+          (guide ? "Copertura parziale ? base Classic e riscontri Forever" : "Copertura non disponibile"),
       ),
     );
   return section;
@@ -4207,7 +4289,9 @@ function loadDungeonReference(id) {
     if (data.id !== id) throw Error("Riferimento incompatibile");
     const old = MagazGuides.links[id] || {},
       covered = new Set((old.quests || []).flatMap((q) => q.quest_ids || []));
-    const quests = (data.quests || []).filter((q) => !covered.has(q.id));
+    const curated = (data.quest_groups || []).filter((g) => !g.quest_ids.some((id) => covered.has(id))),
+      assigned = new Set(curated.flatMap((g) => g.quest_ids));
+    const quests = (data.quests || []).filter((q) => !covered.has(q.id) && !assigned.has(q.id));
     // Connected prerequisites of the same faction appear once as a chain.
     const groups = [];
     for (const q of quests) {
@@ -4241,7 +4325,9 @@ function loadDungeonReference(id) {
     MagazGuides.links[id] = {
       ...old,
       bosses,
-      quests: [...(old.quests || []), ...imported],
+      quests: [...(old.quests || []), ...curated, ...imported],
+      drops: data.drops || old.drops || [],
+      coverage_note_it: data.coverage_note_it || old.coverage_note_it,
       partial: true,
       shared_instance_scope: data.shared_instance_scope,
       status: data.status,

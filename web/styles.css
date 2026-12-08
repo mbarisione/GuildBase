@@ -2596,3 +2596,7 @@ html {
 .dungeon-links li>small:not(.rare-label){grid-column:1/-1}
 .dungeon-links li>.rare-label{font-size:.7rem;font-weight:500;line-height:1.2;color:var(--muted);background:var(--soft);border-radius:5px;padding:.2rem .35rem;white-space:nowrap}
 time.auction-observation{display:block;font-size:.75rem;color:var(--muted);margin:.35rem 0;line-height:1.4}
+
+/* Static preparation facts share the existing compact dungeon rows. */
+.dungeon-links .quest-location{grid-column:1/-1;color:var(--muted);font-size:.8rem;line-height:1.55;overflow-wrap:anywhere}
+.dungeon-links .quest-location a{display:inline;min-height:0;padding:0;font:inherit;text-decoration:underline}

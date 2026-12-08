@@ -425,7 +425,10 @@ const { once } = require("node:events"),
       JSON.parse(fs.readFileSync(path.join(root, "reference/professions", id + ".json"))).recipes;
     const alchemy = readProf(171).find((r) => r.planner_eligible && r.model_start <= 1 && r.grey >= 7);
     const ench = readProf(333).filter(
-      (r) => r.planner_eligible && ((r.model_start <= 60 && r.grey >= 65) || (r.model_start <= 75 && r.grey >= 80)),
+      (r) =>
+        r.id !== 7999 &&
+        r.planner_eligible &&
+        ((r.model_start <= 60 && r.grey >= 65) || (r.model_start <= 75 && r.grey >= 80)),
     );
     data.members[0].primary_professions = [{ id: 171, name: "Alchemy", current: 1, max: 150 }];
     data.members[0].secondary_professions = [{ id: 333, name: "Enchanting", current: 60, max: 150 }];

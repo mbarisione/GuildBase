@@ -48,6 +48,23 @@ function validatePartition(kind, id, value) {
       ids.add(quest.id);
       assert.ok(["Alliance", "Horde", "Both"].includes(quest.faction));
     }
+    const grouped = new Set();
+    for (const group of value.quest_groups || []) {
+      assert.ok(group.id && group.name && group.faction_verified === true);
+      assert.ok(["Alliance", "Horde", "Both"].includes(group.faction));
+      for (const qid of group.quest_ids) {
+        assert.ok(ids.has(qid) && !grouped.has(qid), "Invalid or repeated curated chain membership");
+        grouped.add(qid);
+      }
+    }
+    for (const drop of value.drops || []) {
+      assert.ok(
+        value.bosses.some((b) => b.npc_id === drop.npc_id),
+        "Unresolved drop NPC",
+      );
+      assert.ok(Number.isInteger(drop.item_id) && drop.item_id > 0);
+      assert.ok(ids.has(drop.quest_id), "Unresolved drop quest");
+    }
   }
 }
 function referencePartitions(outputDir = null) {
@@ -58,6 +75,7 @@ function referencePartitions(outputDir = null) {
   const result = {
     sources: structuredClone(manifest.sources),
     blizzard: manifest.blizzard || null,
+    verified_overrides: manifest.verified_overrides || null,
     professions: {},
     dungeons: {},
   };
@@ -79,7 +97,13 @@ function referencePartitions(outputDir = null) {
       const value = JSON.parse(fs.readFileSync(path.join(base, folder, id + ".json"), "utf8"));
       validatePartition(kind, id, value);
       if (kind === "dungeons") {
-        const ids = new Set([...value.bosses.map((b) => b.npc_id), ...value.quests.flatMap((q) => q.pickup_npc_ids)]);
+        const ids = new Set([
+          ...value.bosses.map((b) => b.npc_id),
+          ...value.quests.flatMap((q) => [...q.pickup_npc_ids, ...(q.turnin_npc_ids || [])]),
+          ...(value.quest_groups || [])
+            .flatMap((q) => [q.pickup?.id, q.dungeon_pickup?.id, q.turnin?.id])
+            .filter(Boolean),
+        ]);
         value.npcs = Object.fromEntries([...ids].filter((id) => npcs[id]).map((id) => [id, npcs[id]]));
       }
       const bytes = JSON.stringify(value),
@@ -164,18 +188,39 @@ function buildCatalog(
     assert.ok(dungeonIds.has(drop.dungeon_id) && drop.npc_id && drop.item_id && drop.source && drop.reported);
     items.set(drop.item_id, { id: drop.item_id, name: drop.name });
   }
-  const coverage = dungeons.dungeons.map((d) => ({
-    id: d.id,
-    name: d.name,
-    range: d.recommended_min && d.recommended_max ? "verified" : "unverified",
-    bosses: (g.links[d.id]?.bosses || []).length,
-    quests: (g.links[d.id]?.quests || []).length,
-    pickups: (g.dungeons[d.id] || []).length,
-    turnins: "unverified",
-    drops: (g.drops || []).filter((x) => x.dungeon_id === d.id).length,
-    completeness: "partial",
-    source: d.source,
-  }));
+  const coverage = dungeons.dungeons.map((d) => {
+    const retained = g.links[d.id] || {},
+      file = path.join(root, "reference/dungeons", d.id + ".json"),
+      imported = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {},
+      retainedIds = new Set((retained.quests || []).flatMap((q) => q.quest_ids || [])),
+      questIds = new Set([...retainedIds, ...(imported.quests || []).map((q) => q.id)]),
+      bosses = [...(retained.bosses || [])];
+    for (const boss of imported.bosses || [])
+      if (
+        !bosses.some(
+          (b) => b.npc_id === boss.npc_id || (b.url || b.npc_url || "").includes("/npcs/" + boss.npc_id + "/"),
+        )
+      )
+        bosses.push(boss);
+    return {
+      id: d.id,
+      name: d.name,
+      range: d.recommended_min && d.recommended_max ? "verified" : "unverified",
+      bosses: bosses.length,
+      quests: questIds.size,
+      retained_bosses: (retained.bosses || []).length,
+      retained_quest_rows: (retained.quests || []).length,
+      imported_bosses: (imported.bosses || []).length,
+      imported_quests: (imported.quests || []).length,
+      pickups:
+        (imported.quests || []).filter((q) => q.pickup_npc_ids?.length).length || (g.dungeons[d.id] || []).length,
+      turnins: (imported.quests || []).some((q) => q.turnin_npc_ids?.length) ? "partial_verified" : "unverified",
+      drops: (g.drops || []).filter((x) => x.dungeon_id === d.id).length + (imported.drops || []).length,
+      shared_scope: imported.shared_instance_scope || [],
+      completeness: "partial",
+      source: d.source,
+    };
+  });
   const body = {
     reference: referencePartitions(),
     ...dungeons,

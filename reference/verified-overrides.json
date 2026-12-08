@@ -1,0 +1,623 @@
+{
+  "checked_at": "2026-12-08",
+  "dungeons": [
+    {
+      "bosses": [
+        {
+          "name": "Captain Dreadrise",
+          "npc_id": 270884,
+          "status": "forever_verified",
+          "url": "https://db.icy-veins.com/wow-forever/npcs/270884"
+        },
+        {
+          "name": "Deathless Marrow",
+          "npc_id": 270885,
+          "status": "forever_verified",
+          "url": "https://db.icy-veins.com/wow-forever/npcs/270885"
+        }
+      ],
+      "coverage_note": "5 dungeon quests verified for Alliance/Both plus 5 preparation prerequisites; only 2 boss identities; 3 Horde quests, other bosses/drops and entrance pin remain incomplete",
+      "coverage_note_it": "Copertura parziale: 5 quest Alleanza/entrambe le fazioni e prerequisiti; 2 boss verificati. Altri boss, quest Orda e bottino non completi.",
+      "drops": [
+        {
+          "drop_rate": null,
+          "item_id": 276894,
+          "item_url": "https://db.icy-veins.com/wow-forever/items/276894",
+          "name": "Ancient Gurubashi Idol",
+          "npc_id": 270885,
+          "quantity": null,
+          "quest_id": 97130,
+          "source": "drowned-guide",
+          "status": "forever_verified"
+        }
+      ],
+      "entrance_coordinates": {},
+      "id": "the-drowned-city",
+      "instance_id": null,
+      "npc_containers": [],
+      "partial": true,
+      "quest_groups": [
+        {
+          "dungeon_pickup": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "faction": "Alliance",
+          "faction_verified": true,
+          "first_quest_url": "https://questing.wiki/wow-forever/quests/203/",
+          "id": "drowned-southshore-preparation",
+          "name": "The Second Rebellion → Magics of the Drowned City / Take Two With Water",
+          "pickup": {
+            "id": 733,
+            "name": "Sergeant Yohwa",
+            "npc_url": "https://db.icy-veins.com/wow-forever/npcs/733",
+            "zone": "Rebel Camp · Stranglethorn Vale"
+          },
+          "pickup_npc_ids": [
+            733
+          ],
+          "preparation_chain": [
+            {
+              "id": 203,
+              "name": "The Second Rebellion",
+              "url": "https://questing.wiki/wow-forever/quests/203/"
+            },
+            {
+              "id": 204,
+              "name": "Bad Medicine",
+              "url": "https://www.forever-xp.com/quests/204/"
+            },
+            {
+              "id": 207,
+              "name": "Kurzen's Mystery",
+              "url": "https://www.forever-xp.com/quests/207/"
+            },
+            {
+              "id": 205,
+              "name": "Troll Witchery",
+              "url": "https://www.forever-xp.com/quests/205/"
+            },
+            {
+              "id": 95786,
+              "name": "An Acquaintance in Southshore",
+              "url": "https://www.forever-xp.com/quests/95786/"
+            }
+          ],
+          "quest_ids": [
+            203,
+            204,
+            207,
+            205,
+            95786,
+            95788,
+            95787
+          ],
+          "status": "forever_verified",
+          "turnin": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        }
+      ],
+      "quests": [
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 203,
+          "minimum_level": null,
+          "name": "The Second Rebellion",
+          "pickup": {
+            "id": 733,
+            "name": "Sergeant Yohwa",
+            "npc_url": "https://db.icy-veins.com/wow-forever/npcs/733",
+            "zone": "Rebel Camp · Stranglethorn Vale"
+          },
+          "pickup_npc_ids": [
+            733
+          ],
+          "prerequisite_ids": [],
+          "quest_ids": [
+            203
+          ],
+          "source": "drowned-guide",
+          "status": "classic_inherited",
+          "turnin": null,
+          "turnin_npc_ids": [],
+          "url": "https://questing.wiki/wow-forever/quests/203/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 204,
+          "minimum_level": null,
+          "name": "Bad Medicine",
+          "pickup": null,
+          "pickup_npc_ids": [],
+          "prerequisite_ids": [
+            203
+          ],
+          "quest_ids": [
+            204
+          ],
+          "source": "drowned-guide",
+          "status": "classic_inherited",
+          "turnin": null,
+          "turnin_npc_ids": [],
+          "url": "https://www.forever-xp.com/quests/204/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 207,
+          "minimum_level": null,
+          "name": "Kurzen's Mystery",
+          "pickup": null,
+          "pickup_npc_ids": [],
+          "prerequisite_ids": [
+            204
+          ],
+          "quest_ids": [
+            207
+          ],
+          "source": "drowned-guide",
+          "status": "classic_inherited",
+          "turnin": null,
+          "turnin_npc_ids": [],
+          "url": "https://www.forever-xp.com/quests/207/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 205,
+          "minimum_level": null,
+          "name": "Troll Witchery",
+          "pickup": null,
+          "pickup_npc_ids": [],
+          "prerequisite_ids": [
+            207
+          ],
+          "quest_ids": [
+            205
+          ],
+          "source": "drowned-guide",
+          "status": "classic_inherited",
+          "turnin": null,
+          "turnin_npc_ids": [],
+          "url": "https://www.forever-xp.com/quests/205/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 95786,
+          "minimum_level": null,
+          "name": "An Acquaintance in Southshore",
+          "pickup": null,
+          "pickup_npc_ids": [],
+          "prerequisite_ids": [
+            205
+          ],
+          "quest_ids": [
+            95786
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "turnin_npc_ids": [
+            2277
+          ],
+          "url": "https://www.forever-xp.com/quests/95786/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 95788,
+          "minimum_level": 30,
+          "name": "Magics of the Drowned City",
+          "pickup": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "pickup_npc_ids": [
+            2277
+          ],
+          "prerequisite_ids": [
+            95786
+          ],
+          "quest_ids": [
+            95788
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "turnin_npc_ids": [
+            2277
+          ],
+          "url": "https://www.forever-xp.com/quests/95788/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 95787,
+          "minimum_level": 30,
+          "name": "Take Two With Water",
+          "pickup": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "pickup_npc_ids": [
+            2277
+          ],
+          "prerequisite_ids": [
+            95786
+          ],
+          "quest_ids": [
+            95787
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "id": 2277,
+            "name": "Loremaster Dibbs",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+            "zone": "Southshore · Hillsbrad Foothills"
+          },
+          "turnin_npc_ids": [
+            2277
+          ],
+          "url": "https://www.forever-xp.com/quests/95787/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Alliance",
+          "faction_verified": true,
+          "id": 97130,
+          "minimum_level": 34,
+          "name": "Ancient Gurubashi Secrets",
+          "pickup": {
+            "coordinates": {
+              "x": 15.4,
+              "y": 74.0
+            },
+            "id": 31439,
+            "name": "Archmage Timear",
+            "npc_url": "https://db.icy-veins.com/wow-forever/npcs/31439",
+            "zone": "Alterac Mountains"
+          },
+          "pickup_npc_ids": [
+            31439
+          ],
+          "prerequisite_ids": [],
+          "quest_ids": [
+            97130
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "coordinates": {
+              "x": 15.4,
+              "y": 74.0
+            },
+            "id": 31439,
+            "name": "Archmage Timear",
+            "npc_url": "https://db.icy-veins.com/wow-forever/npcs/31439",
+            "zone": "Alterac Mountains"
+          },
+          "turnin_npc_ids": [
+            31439
+          ],
+          "url": "https://www.forever-xp.com/quests/97130/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Both",
+          "faction_verified": true,
+          "id": 95789,
+          "minimum_level": 34,
+          "name": "Shady Saltseers",
+          "pickup": {
+            "coordinates": {
+              "x": 27.0,
+              "y": 77.2
+            },
+            "id": 773,
+            "name": "Krazek",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/773/",
+            "zone": "Booty Bay · Stranglethorn Vale"
+          },
+          "pickup_npc_ids": [
+            773
+          ],
+          "prerequisite_ids": [],
+          "quest_ids": [
+            95789
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "coordinates": {
+              "x": 27.0,
+              "y": 77.2
+            },
+            "id": 773,
+            "name": "Krazek",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/773/",
+            "zone": "Booty Bay · Stranglethorn Vale"
+          },
+          "turnin_npc_ids": [
+            773
+          ],
+          "url": "https://www.forever-xp.com/quests/95789/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        },
+        {
+          "faction": "Both",
+          "faction_verified": true,
+          "id": 95791,
+          "minimum_level": 34,
+          "name": "The Saltseer Captain",
+          "pickup": {
+            "coordinates": {
+              "x": 27.0,
+              "y": 77.2
+            },
+            "id": 773,
+            "name": "Krazek",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/773/",
+            "zone": "Booty Bay · Stranglethorn Vale"
+          },
+          "pickup_npc_ids": [
+            773
+          ],
+          "prerequisite_ids": [],
+          "quest_ids": [
+            95791
+          ],
+          "source": "drowned-guide",
+          "status": "forever_verified",
+          "turnin": {
+            "coordinates": {
+              "x": 27.0,
+              "y": 77.2
+            },
+            "id": 773,
+            "name": "Krazek",
+            "npc_url": "https://questing.wiki/wow-forever/npcs/773/",
+            "zone": "Booty Bay · Stranglethorn Vale"
+          },
+          "turnin_npc_ids": [
+            773
+          ],
+          "url": "https://www.forever-xp.com/quests/95791/",
+          "verification_sources": [
+            "drowned-guide",
+            "drowned-identities"
+          ]
+        }
+      ],
+      "shared_instance_scope": [],
+      "source": "manual_factual_verification",
+      "status": "forever_verified",
+      "unverified_names": false,
+      "verification_sources": [
+        "drowned-guide",
+        "drowned-identities"
+      ]
+    }
+  ],
+  "npcs": {
+    "2277": {
+      "id": 2277,
+      "name": "Loremaster Dibbs",
+      "npc_url": "https://questing.wiki/wow-forever/npcs/2277/",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/2277",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "Southshore · Hillsbrad Foothills"
+    },
+    "257020": {
+      "id": 257020,
+      "name": "Nasalanna Windsinger",
+      "npc_url": "https://questing.wiki/wow-forever/npcs/257020/",
+      "source": "https://questing.wiki/wow-forever/npcs/257020/training/",
+      "source_build": "1.60.1.70938; training page separately unversioned",
+      "status": "forever_verified",
+      "zone": "Zephras Isle"
+    },
+    "270884": {
+      "id": 270884,
+      "name": "Captain Dreadrise",
+      "npc_url": "https://db.icy-veins.com/wow-forever/npcs/270884",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/270884",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "The Drowned City"
+    },
+    "270885": {
+      "id": 270885,
+      "name": "Deathless Marrow",
+      "npc_url": "https://db.icy-veins.com/wow-forever/npcs/270885",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/270885",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "The Drowned City"
+    },
+    "31439": {
+      "coordinates": {
+        "x": 15.4,
+        "y": 74.0
+      },
+      "id": 31439,
+      "name": "Archmage Timear",
+      "npc_url": "https://db.icy-veins.com/wow-forever/npcs/31439",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/31439",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "Alterac Mountains"
+    },
+    "733": {
+      "id": 733,
+      "name": "Sergeant Yohwa",
+      "npc_url": "https://db.icy-veins.com/wow-forever/npcs/733",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/733",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "Rebel Camp · Stranglethorn Vale"
+    },
+    "773": {
+      "coordinates": {
+        "x": 27.0,
+        "y": 77.2
+      },
+      "id": 773,
+      "name": "Krazek",
+      "npc_url": "https://questing.wiki/wow-forever/npcs/773/",
+      "source": "https://db.icy-veins.com/wow-forever/npcs/773",
+      "source_build": "1.60.1.70532",
+      "status": "forever_verified",
+      "zone": "Booty Bay · Stranglethorn Vale"
+    }
+  },
+  "recipes": [
+    {
+      "expected": {
+        "item_id": 11287,
+        "mapping": "derived_exact",
+        "materials": [
+          [
+            4470,
+            1
+          ],
+          [
+            10938,
+            1
+          ]
+        ],
+        "name": "Lesser Magic Wand",
+        "profession_id": 333,
+        "spell_id": 14293,
+        "yield": 1
+      },
+      "fields": {
+        "green": 95,
+        "grey": 115,
+        "learn_skill": 10,
+        "learning": {
+          "checked_at": "2026-12-08",
+          "fee_copper": 50,
+          "fee_note": "Base training fee; discounts not modeled",
+          "fee_verified": true,
+          "method": "trainer",
+          "npc_url": "https://questing.wiki/wow-forever/npcs/257020/",
+          "source": "https://questing.wiki/wow-forever/npcs/257020/training/",
+          "trainer_id": 257020,
+          "trainer_name": "Nasalanna Windsinger",
+          "verified": true,
+          "zone": "Zephras Isle"
+        },
+        "learning_status": "forever_verified",
+        "model_start": 10,
+        "orange": 10,
+        "verification_sources": [
+          "wand-trainer"
+        ],
+        "yellow": 75
+      },
+      "id": 7999,
+      "reason": "native orange=1 sentinel and excluded borrowed learning rank forced conservative start75; published Forever trainer verifies10/75/95/115"
+    }
+  ],
+  "redistribution": "Manually recorded, limited structured entity facts and source links; no source archive, descriptive prose, artwork or GPL database is redistributed. Original archived data licence notices remain unchanged; no blanket right to bulk reuse third-party databases is asserted.",
+  "sources": {
+    "drowned-guide": {
+      "attribution": "Neryssa / Icy Veins",
+      "checked_at": "2026-12-08",
+      "edition": "Forever",
+      "published_at": "2026-11-09",
+      "scope": "small factual supplement independently corroborated; no walkthrough prose or artwork copied",
+      "source_build": "NPC database records label 1.60.1.70532; current game access not independently tested",
+      "url": "https://www.icy-veins.com/wow-forever/drowned-city-quests"
+    },
+    "drowned-identities": {
+      "attribution": "Forever XP; Questie Forever (GPLv3) named by provider",
+      "checked_at": "2026-12-08",
+      "edition": "Forever",
+      "scope": "ID/name/faction cross-check only; no source database or site code imported; no licence for bulk reuse inferred",
+      "source_build": "site does not expose a pinned underlying build",
+      "url": "https://www.forever-xp.com/quests/zone/the-drowned-city/"
+    },
+    "wand-trainer": {
+      "attribution": "Questing.wiki; underlying LibProfessionDB / game client facts",
+      "checked_at": "2026-12-08",
+      "edition": "Forever",
+      "scope": "manually verified factual fields only; no page text or artwork copied",
+      "source_build": "LibProfessionDB 1.60.1.70938, corroborated published Forever trainer table; page gives no separate build",
+      "url": "https://questing.wiki/wow-forever/npcs/257020/training/"
+    }
+  },
+  "unresolved": {
+    "coordinates": "Dibbs source coordinates differ by0.1; zone-only display, no precision invented.",
+    "drowned_links": "No verified Questing.wiki dungeon or new quest pages; verified Forever XP/Icy Veins destinations used.",
+    "icons": "No verified local/render mapping for11287 or its ingredients; named fallback retained.",
+    "minor_deflect": {
+      "candidate_spell_id": 7428,
+      "reason": "API has no crafted_item; strict crosswalk cannot establish output-item identity. Candidate only, not admitted.",
+      "recipe_id": 4293
+    }
+  },
+  "version": 1
+}

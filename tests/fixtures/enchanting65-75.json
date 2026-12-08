@@ -1,0 +1,35 @@
+{
+  "member": {
+    "id": "enchanting-gap-fixture",
+    "primary_professions": [
+      {
+        "id": 333,
+        "name": "Enchanting",
+        "current": 65,
+        "max": 150
+      }
+    ]
+  },
+  "membership": [
+    {
+      "profession_id": 333,
+      "recipe_id": 7999,
+      "crafters": [
+        {
+          "id": "enchanting-gap-fixture"
+        }
+      ]
+    }
+  ],
+  "from": 65,
+  "target": 75,
+  "recipe_id": 7999,
+  "spell_id": 14293,
+  "output_item_id": 11287,
+  "expected_crafts": 10,
+  "materials": {
+    "4470": 10,
+    "10938": 10
+  },
+  "quotes": []
+}
