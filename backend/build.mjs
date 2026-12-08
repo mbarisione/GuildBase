@@ -32,8 +32,16 @@ const source = [
   definitions("calendar.mjs"),
   definitions("organizer.mjs"),
   wrapped("Accounts", "account.mjs"),
+  wrapped("Collection", "collection.mjs", ["./account.mjs"]),
   wrapped("Telegram", "telegram.mjs", ["./calendar.mjs"]),
-  read("worker.mjs", ["./calendar.mjs", "./organizer.mjs", "./account.mjs", "./auction.mjs", "./telegram.mjs"]),
+  read("worker.mjs", [
+    "./collection.mjs",
+    "./calendar.mjs",
+    "./organizer.mjs",
+    "./account.mjs",
+    "./auction.mjs",
+    "./telegram.mjs",
+  ]),
 ].join("\n");
 const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 if (

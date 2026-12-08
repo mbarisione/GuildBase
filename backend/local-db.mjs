@@ -42,6 +42,8 @@ export function localDB(filename = ":memory:", { clock } = {}) {
     db.exec(fs.readFileSync(new URL("./migrations/0007_game_data.sql", import.meta.url), "utf8"));
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='telegram_vacancies'").get())
     db.exec(fs.readFileSync(new URL("./migrations/0009_telegram_vacancies.sql", import.meta.url), "utf8"));
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='collection_job'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0010_collection.sql", import.meta.url), "utf8"));
   function prepare(sql, values = []) {
     return {
       sql,

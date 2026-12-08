@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from collector.collect import BlizzardClient, collect, empty_state, read_json, utc_now, write_json
@@ -14,6 +15,7 @@ def publishable(public, previous_success):
 
 
 def main():
+    started = time.monotonic()
     now = utc_now()
     config = read_json(Path('config.json'), {})
     # State artifacts expire after seven days, even if scheduling stops.
@@ -33,7 +35,8 @@ def main():
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
             output.write(f'publish={str(usable).lower()}\n')
-    print(json.dumps({'publish': usable, 'status': public['scan']['status']}))
+    requests = (state.get('scans') or [{}])[-1].get('requests', [])
+    print(json.dumps({'publish': usable, 'status': public['scan']['status'], 'observation': public.get('last_success_at'), 'collection_seconds': round(time.monotonic()-started, 2), 'requests_recorded': len(requests), 'http_429': sum(r.get('http_status') == 429 for r in requests), 'failed_requests': sum(r.get('outcome') == 'failed' for r in requests)}))
 
 
 if __name__ == '__main__':

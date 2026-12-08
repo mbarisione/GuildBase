@@ -2132,43 +2132,58 @@ let viewRefreshPromise = null;
 function refreshActiveView() {
   if (viewRefreshPromise) return viewRefreshPromise;
   const button = $("#view-refresh"),
-    feedback = $("#view-refresh-status");
+    feedback = $("#view-refresh-status"),
+    generation = accountGeneration;
   button.disabled = true;
-  feedback.textContent = "Aggiornamento...";
+  button.setAttribute("aria-busy", "true");
+  feedback.textContent = "Aggiornamento in corso…";
   viewRefreshPromise = (async () => {
-    const route = state.route;
-    if (route === "auction") await refreshAuction();
-    else {
-      const path = route === "professions" ? "data/site.json" : SNAPSHOT_PATH;
-      const data = await publicJSON(DATA_ROOT + path);
-      if (!Array.isArray(data.members) || !Array.isArray(data.events)) throw Error("Formato dati non valido");
-      if (Date.parse(data.generated_at) < Date.parse(state.data.generated_at))
-        throw Error("Rilevazione precedente conservata");
-      if (!data.craftables && state.data.craftables) data.craftables = state.data.craftables;
-      state.data = data;
-      const form = $("#growth-content .growth-form");
-      if (form) form.dispatchEvent(new Event("snapshotrefresh"));
-      if (state.route === route) {
-        if (route === "home") renderHome();
-        if (route === "characters" && $("#selection-form").hidden) renderPersonal();
-        if (route === "news") renderNews();
-        if (route === "guild") renderGuild();
-        if (route === "professions" && state.professionPage !== "growth") renderProfessions();
-      }
-      if (route === "calendar" || route === "dungeons") await refreshAgenda();
+    if (!shared.me) throw Error("Accedi con Battle.net per aggiornare i dati Blizzard.");
+    let { job } = await api("/collection/refresh", {});
+    const deadline = Date.now() + 35 * 60 * 1000;
+    while (job && ["queued", "running"].includes(job.state)) {
+      if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+      if (Date.now() > deadline) throw Error("Raccolta ancora in corso. Ultimi dati conservati; riprova più tardi.");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      ({ job } = await api("/collection/status"));
     }
+    if (!job || job.state !== "succeeded")
+      throw Error(job?.error || "Aggiornamento non riuscito. Ultimi dati conservati.");
+    if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+    const data = await publicJSON(DATA_ROOT + SNAPSHOT_PATH);
+    if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+    if (
+      !Array.isArray(data.members) ||
+      !Array.isArray(data.events) ||
+      !Number.isFinite(Date.parse(data.last_success_at)) ||
+      !Number.isFinite(Date.parse(job.observed_at)) ||
+      Date.parse(data.last_success_at) < Date.parse(job.observed_at)
+    )
+      throw Error("Raccolta completata, pubblicazione non ancora disponibile. Ultimi dati conservati.");
+    const route = state.route;
+    state.data = data;
+    const form = $("#growth-content .growth-form");
+    if (form) form.dispatchEvent(new Event("snapshotrefresh"));
+    if (route === "home") renderHome();
+    if (route === "characters" && $("#selection-form").hidden) renderPersonal();
+    if (route === "news") renderNews();
+    if (route === "guild") renderGuild();
+    if (route === "professions" && state.professionPage !== "growth") renderProfessions();
+    if (route === "calendar" || route === "dungeons") await refreshAgenda();
     renderViewFreshness();
-    feedback.textContent = "Dati verificati";
+    feedback.textContent = "Aggiornamento completato.";
   })()
-    .catch(() => {
-      feedback.textContent = "Aggiornamento non riuscito. Ultimi dati conservati.";
+    .catch((error) => {
+      feedback.textContent = error.message;
     })
     .finally(() => {
       button.disabled = false;
+      button.removeAttribute("aria-busy");
       viewRefreshPromise = null;
     });
   return viewRefreshPromise;
 }
+
 function renderHeader() {
   renderViewFreshness();
   const entry = $("#bnet-entry"),

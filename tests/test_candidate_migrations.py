@@ -46,7 +46,7 @@ class DualHistoryUpgradeTests(unittest.TestCase):
      if path.name not in recorded:apply(path.name)
     self.assertEqual(before,{t:db.execute('SELECT * FROM '+t).fetchall() for t in tables})
     self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
-    self.assertEqual(len(db.execute('SELECT name FROM d1_migrations').fetchall()),11)
+    self.assertEqual(len(db.execute('SELECT name FROM d1_migrations').fetchall()),12)
     self.assertEqual(recorded,[r[0] for r in db.execute('SELECT name FROM d1_migrations ORDER BY id')][:len(recorded)])
     if side=='main':db.execute("INSERT INTO auction_history_points VALUES (17056,'2026-12-07T10:00:00Z',100,12)")
     else:db.execute("INSERT INTO auction_watches(id,account_id,item_id,target_copper,operator,created_at,updated_at) VALUES ('w','a',17056,200,'gte','now','now')")

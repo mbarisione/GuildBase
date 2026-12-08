@@ -1,3 +1,4 @@
+import Collection from "./collection.mjs";
 import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
 import { organizerPage } from "./organizer.mjs";
 import Accounts from "./account.mjs";
@@ -43,12 +44,23 @@ export async function cleanup(env, now = new Date()) {
     ].map((sql) => env.DB.prepare(sql).bind(cutoff)),
   );
   await Accounts.cleanup(env, now);
+  await Collection.cleanup(env, now);
   await Auction.cleanup(env, now);
   await Telegram.cleanup(env, now);
 }
 // Isolated acceptance can serve a real collector snapshot from its own assets.
 // This flag is ignored outside the explicit test environment.
 async function gameResponse(env, name, url, ttl = 60, headers = {}) {
+  const collected = await Collection.snapshotResponse(env, name, new Headers(headers));
+  if (collected) return collected;
+  if (/^(site|dashboard)\.json$/.test(name)) {
+    const version = await Collection.publishedVersion(env);
+    if (version) {
+      const source = new URL(url);
+      source.searchParams.set("collection", version);
+      url = source.href;
+    }
+  }
   if (env.GUILDBASE_ENV === "test" && env.ISOLATED_GAME_DATA === "true") {
     if (!env.ASSETS) return new Response("Isolated game data unavailable", { status: 503 });
     // Explicit read-only live guild snapshot source for phone acceptance. Static
@@ -332,6 +344,8 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       return new Response(asset.body, { status: asset.status, headers });
     }
     if (!env.DB) fail(503, "Servizio condiviso non configurato.");
+    const collectionRoute = await Collection.route(request, env, ctx);
+    if (collectionRoute) return collectionRoute;
     await cleanup(env, now);
     const accountRoute = await Accounts.route(request, env, now);
     if (accountRoute) return accountRoute;

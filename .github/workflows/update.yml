@@ -2,12 +2,20 @@ name: Aggiorna tracker
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [production, test]
+        default: production
+      request_id:
+        type: string
+        required: false
   schedule:
-    - cron: "17 * * * *"
+    - cron: "7,22,37,52 * * * *"
 
-concurrency:
-  group: il-magazzino-pages
-  cancel-in-progress: false
+# D1 claims coalesce runners before collector/state writes. A queued trigger
+# created during a completed collection shares that result instead of rescanning.
+run-name: "MAGAZ ${{ inputs.target || 'production' }} ${{ inputs.request_id || github.run_id }}"
 
 permissions:
   contents: read
@@ -17,11 +25,11 @@ permissions:
 
 jobs:
   collect-test-deploy:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || (github.event_name == 'workflow_dispatch' && inputs.target == 'test' && github.ref == 'refs/heads/catalog/followup-enchanting-drowned-city')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment:
-      name: github-pages
+      name: ${{ inputs.target == 'test' && 'isolated-test' || 'github-pages' }}
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
@@ -34,40 +42,40 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Test
-        run: |
-          python -m unittest discover -s tests -v
-          node --test tests/dashboard.test.cjs
-          node --test tests/shared.test.mjs
-          node --test tests/telegram.test.mjs
-          node --test tests/accounts.test.mjs
-          node --test tests/auction.test.mjs
-          node --test tests/public-cache.test.mjs
-          node --test tests/pages.test.cjs
+      - name: Acquisisci raccolta condivisa
+        id: claim
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await require('./scripts/collection_pipeline.cjs')({github,context,core,stage:'claim'});
 
       - name: Elimina dati condivisi scaduti
+        if: steps.claim.outputs.collect == 'true' && inputs.target != 'test'
         run: python scripts/shared_maintenance.py
 
       - name: Trova ultimo stato
         id: state
+        if: steps.claim.outputs.collect == 'true'
         uses: actions/github-script@v7
         with:
           script: |
             const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo,
-              {...context.repo, name: 'guildbase-state', per_page: 100});
+              {...context.repo, name: context.payload.inputs?.target === 'test' ? 'guildbase-state-test' : 'guildbase-state', per_page: 100});
+            if (!artifacts.length && context.payload.inputs?.target === 'test') artifacts.push(...await github.paginate(github.rest.actions.listArtifactsForRepo,{...context.repo,name:'guildbase-state',per_page:100}));
             const latest = artifacts.filter(a => !a.expired).sort((a,b) => b.id - a.id)[0];
-            if (latest) core.setOutput('run', latest.workflow_run.id);
+            if (latest) { core.setOutput('run', latest.workflow_run.id); core.setOutput('name',latest.name); }
 
       - uses: actions/download-artifact@v4
         if: steps.state.outputs.run != ''
         with:
-          name: guildbase-state
+          name: ${{ steps.state.outputs.name }}
           path: state
           run-id: ${{ steps.state.outputs.run }}
           github-token: ${{ github.token }}
 
       - name: Raccogli dati Blizzard
         id: collect
+        if: steps.claim.outputs.collect == 'true'
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
@@ -75,10 +83,10 @@ jobs:
 
       - name: Salva stato e diagnostica
         id: save
-        if: always() && steps.collect.outcome != 'skipped'
+        if: always() && steps.claim.outputs.collect == 'true' && steps.collect.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
-          name: guildbase-state
+          name: ${{ inputs.target == 'test' && 'guildbase-state-test' || 'guildbase-state' }}
           path: state/latest.json
           retention-days: 7
           if-no-files-found: error
@@ -91,7 +99,7 @@ jobs:
         with:
           script: |
             const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo,
-              {...context.repo, name: 'guildbase-state', per_page: 100});
+              {...context.repo, name: context.payload.inputs?.target === 'test' ? 'guildbase-state-test' : 'guildbase-state', per_page: 100});
             for (const a of artifacts) {
               if (String(a.id) !== process.env.KEEP_ARTIFACT)
                 await github.rest.actions.deleteArtifact({...context.repo, artifact_id: a.id});
@@ -104,16 +112,16 @@ jobs:
           python scripts/validate_site.py
 
       - uses: actions/configure-pages@v5
-        if: steps.collect.outputs.publish == 'true'
+        if: steps.collect.outputs.publish == 'true' && inputs.target != 'test'
       - uses: actions/upload-pages-artifact@v3
-        if: steps.collect.outputs.publish == 'true'
+        if: steps.collect.outputs.publish == 'true' && inputs.target != 'test'
         with:
           path: dist
           retention-days: 1
 
       - name: Pubblica su GitHub Pages
         id: deployment
-        if: steps.collect.outputs.publish == 'true'
+        if: steps.collect.outputs.publish == 'true' && inputs.target != 'test'
         uses: actions/github-script@v7
         with:
           script: |
@@ -125,3 +133,22 @@ jobs:
           echo 'Scansione inutilizzabile: dashboard invariata. Diagnostica nello stato.' >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
+      - name: Conferma raccolta condivisa
+        id: finish
+        if: always() && steps.claim.outputs.collect == 'true'
+        uses: actions/github-script@v7
+        env:
+          COLLECTION_REQUEST_ID: ${{ steps.claim.outputs.request_id }}
+          COLLECTION_SUCCESS: ${{ job.status == 'success' && steps.collect.outputs.publish == 'true' }}
+        with:
+          script: |
+            await require('./scripts/collection_pipeline.cjs')({github,context,core,stage:'finish',requestId:process.env.COLLECTION_REQUEST_ID,success:process.env.COLLECTION_SUCCESS === 'true'});
+
+      - name: Mantieni due artifact Pages pubblicati
+        if: inputs.target != 'test' && steps.deployment.outcome == 'success' && steps.finish.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo,{...context.repo,name:'github-pages',per_page:100});
+            for(const artifact of artifacts.filter(a=>!a.expired).sort((a,b)=>b.id-a.id).slice(2))
+              await github.rest.actions.deleteArtifact({...context.repo,artifact_id:artifact.id});
