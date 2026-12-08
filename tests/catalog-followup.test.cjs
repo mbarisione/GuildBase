@@ -215,3 +215,21 @@ test("static learning disclosure survives unavailable prices and distinguishes m
   assert.ok(all(c.recipeLearningReference(unknown), (n) => n.textContent === "Tariffa non verificata").length);
   assert.equal(all(c.recipeLearningReference(unknown), (n) => n.textContent === "Gratuito").length, 0);
 });
+
+test("verified trainer links use the same NPC training record without trusting arbitrary source URLs", () => {
+  const c = app();
+  for (const [pid, id, npc] of [
+    [333, 7999, 257020],
+    [164, 1653, 5511],
+  ]) {
+    const facts = require(`../reference/professions/${pid}.json`).recipes.find((r) => r.id === id).learning;
+    assert.equal(c.learningTrainerDestination(facts), `https://questing.wiki/wow-forever/npcs/${npc}/training/`);
+    for (const source of [
+      "https://evil.example/",
+      `https://questing.wiki/wow-forever/npcs/${npc + 1}/training/`,
+      facts.source + "?redirect=other",
+    ])
+      assert.equal(c.learningTrainerDestination({ ...facts, source }), facts.npc_url);
+    assert.equal(c.learningTrainerDestination({ ...facts, source: undefined }), facts.npc_url);
+  }
+});

@@ -1535,6 +1535,18 @@ function recipeLearningReference(recipe) {
   }
   return disclosure;
 }
+function learningTrainerDestination(facts) {
+  const training = `https://questing.wiki/wow-forever/npcs/${facts?.trainer_id}/training/`;
+  if (
+    facts?.verified &&
+    facts.method === "trainer" &&
+    Number.isSafeInteger(facts.trainer_id) &&
+    facts.trainer_id > 0 &&
+    facts.source === training
+  )
+    return training;
+  return referenceDestination(facts?.npc_url);
+}
 function growthRouteView(steps, { learning = false, gaps = [], from, to, icons = true } = {}) {
   const route = node("div", "growth-route"),
     cost = routeCost(steps, learning, gaps);
@@ -1579,7 +1591,7 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
       if (facts?.verified && facts.method === "trainer") {
         line.append(document.createTextNode("Da apprendere da "));
         const trainer = node("a", null, facts.trainer_name || MagazGuides.npcs[facts.trainer_id]?.name || "Trainer");
-        trainer.href = facts.npc_url;
+        trainer.href = learningTrainerDestination(facts);
         trainer.target = "_blank";
         trainer.rel = "noopener noreferrer";
         line.append(trainer, document.createTextNode(" \u00b7 " + facts.zone));
