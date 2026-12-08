@@ -51,6 +51,17 @@ export async function cleanup(env, now = new Date()) {
 async function gameResponse(env, name, url, ttl = 60, headers = {}) {
   if (env.GUILDBASE_ENV === "test" && env.ISOLATED_GAME_DATA === "true") {
     if (!env.ASSETS) return new Response("Isolated game data unavailable", { status: 503 });
+    // Explicit read-only live guild snapshot source for phone acceptance. Static
+    // catalog/players and every booking/account binding remain isolated.
+    if (env.ROSTER_URL && (/^(site|dashboard)\.json$/.test(name) || /^craftables\.[a-f0-9]{12}\.json$/.test(name))) {
+      try {
+        const source = new URL(name, env.ROSTER_URL);
+        const response = await (env.TEST_GAME_FETCH || fetch)(source.href, { headers, cf: { cacheTtl: ttl } });
+        if (response.ok || response.status === 304) return response;
+      } catch (_) {
+        /* Bundled last-valid observation retains its source timestamp. */
+      }
+    }
     return env.ASSETS.fetch(new Request("https://isolated-data.invalid/data/" + name, { headers }));
   }
   return (env.TEST_GAME_FETCH || fetch)(url, { headers, cf: { cacheTtl: ttl } });

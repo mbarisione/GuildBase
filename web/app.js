@@ -656,15 +656,6 @@ function characterDetails(member, personal = false) {
       row.append(professionIcon(p), body);
       section.append(row);
     }
-    if (!personal) {
-      const value = member.freshness?.professions,
-        timestamp = node("small", "freshness", freshLabel(value));
-      if (value && Number.isFinite(Date.parse(value))) {
-        timestamp.title = fullObservation(value);
-        timestamp.setAttribute("aria-label", fullObservation(value));
-      }
-      section.append(timestamp);
-    }
     content.append(section);
   }
   const gear = node("section", "detail-section");
@@ -884,18 +875,6 @@ function profileObservation(member, now = Date.now()) {
 function personalSummary(member, personal = true, detailsControl = true) {
   const wrap = node("div", "personal-summary"),
     observed = profileObservation(member);
-  if (personal) {
-    const stamp = node(
-      "p",
-      "summary-freshness",
-      observed ? "Ultimo aggiornamento il " + compactDate(observed) : "Aggiornamento profilo non disponibile",
-    );
-    if (observed) {
-      stamp.title = fullObservation(observed);
-      stamp.setAttribute("aria-label", "Ultimo aggiornamento il " + fullObservation(observed));
-    }
-    wrap.append(stamp);
-  }
   wrap.append(characterCard(member, "", true, false, true));
   if (!personal && !observed) {
     const explanation = node(
@@ -988,7 +967,7 @@ function projectDisclosure() {
       node(
         "p",
         null,
-        "Prezzi: Forever AH e Blizzard Battle.net API. Prezzo minimo di acquisto per unità nel mercato EU PvP Alliance. La quantità indica tutte le unità in vendita, non solo quelle al prezzo minimo. Snapshot circa orari; il controllo non crea una nuova rilevazione. Nessun acquisto viene eseguito da MAGAZ.",
+        "Controllo prezzi ogni 15 minuti durante l’uso; snapshot della fonte circa orari. Prezzi: Forever AH e Blizzard Battle.net API. Prezzo minimo di acquisto per unità nel mercato EU PvP Alliance. La quantità indica tutte le unità in vendita, non solo quelle al prezzo minimo. Snapshot circa orari; il controllo non crea una nuova rilevazione. Nessun acquisto viene eseguito da MAGAZ.",
       ),
     );
     const source = node("a", null, "Forever AH · API e fonte dei prezzi");
@@ -1423,8 +1402,7 @@ function renderCraftables(data) {
       if (craftableName.dataset.pinned !== "true") dismissCraftableTooltips();
     });
     if (quality) craftableName.dataset.quality = craftedItem.quality;
-    if (Number.isSafeInteger(craftedItem.id))
-      nameWrap.append(equipmentIcon({ item_id: craftedItem.id, name: displayName }, { lazy: true }));
+
     nameWrap.append(craftableName, tooltip);
     identity.append(nameWrap, node("small", "muted", craftableProfession(item)));
     if (quality) {
@@ -1536,20 +1514,6 @@ function recipeLearningReference(recipe) {
         document.createTextNode(` (${location.coordinates.x.toFixed(1)}, ${location.coordinates.y.toFixed(1)})`),
       );
     const rank = observation.requirements.skill_rank;
-    line.append(
-      node(
-        "small",
-        "muted",
-        Number.isInteger(rank) ? `Requisito di apprendimento: ${rank}` : "Requisiti non verificati",
-      ),
-    );
-    line.append(
-      node(
-        "small",
-        "muted",
-        observation.evidence.status === "forever_verified" ? "Osservazione Forever" : "Riferimento Classic ereditato",
-      ),
-    );
     disclosure.append(line);
   }
   return disclosure;
@@ -1591,21 +1555,20 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
       name.target = "_blank";
       name.rel = "noopener noreferrer";
     }
-    if (icons) heading.append(equipmentIcon({ item_id: step.recipe.item_id, name: step.recipe.name }));
+
     heading.append(name);
     card.append(heading, node("p", "growth-count", `${step.crafts} creazioni stimate`));
     const tiles = node("div", "material-tiles");
-    for (const material of step.materials) tiles.append(materialTile(material, icons));
+    for (const material of step.materials) tiles.append(materialTile(material, false));
     card.append(tiles);
-    if (learning) {
+    let learningLine = null;
+    if (learning || facts?.verified) {
       card.append(
         node(
           "small",
           "muted",
           Number.isInteger(step.recipe.learn_skill)
-            ? "Requisito di apprendimento: " +
-                step.recipe.learn_skill +
-                (step.recipe.learning_status === "classic_inherited" ? " (riferimento Classic)" : "")
+            ? "Requisito di apprendimento: " + step.recipe.learn_skill
             : "Requisiti di apprendimento non verificati",
         ),
       );
@@ -1654,7 +1617,7 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
           line.append(name);
         }
       } else line.textContent = "Metodo di apprendimento non verificato";
-      if (facts?.status === "classic_inherited") line.append(node("small", "muted", "Riferimento Classic ereditato"));
+      learningLine = line;
       card.append(line);
     }
     const reference = recipeLearningReference(step.recipe);
@@ -1682,13 +1645,21 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
     trigger.addEventListener("keydown", (e) => {
       if (e.key === "Escape") dismissCraftableTooltips();
     });
-    tip.append(...card.childNodes);
+    const quote = quoteMemory.get(step.recipe.item_id),
+      price = node("p", "growth-output-price");
+    price.append(
+      document.createTextNode("Prezzo per oggetto: "),
+      quote?.kind === "listed" ? coinPrice(quote.copper) : node("span", "muted", "Non disponibile"),
+    );
+    tip.append(...[...card.childNodes].filter((n) => n !== learningLine), price);
+    if (learningLine) learningLine.remove();
     wrap.append(trigger, tip);
     card.append(
       node("strong", "growth-interval", `${step.start} \u2192 ${step.target}`),
       wrap,
       node("small", "growth-count", `${step.crafts} creazioni stimate`),
     );
+    if (learningLine) card.append(learningLine);
     route.append(card);
   }
   const total = node("div", "growth-total");
@@ -1714,7 +1685,7 @@ function materialTile(material, icons = true) {
   button.className = "material-disclosure";
   button.setAttribute("aria-label", material.name);
   button.setAttribute("aria-expanded", "false");
-  if (icons) button.append(equipmentIcon({ item_id: material.id, name: material.name }));
+
   button.append(node("span", "material-name", material.name));
   button.addEventListener("blur", () => button.setAttribute("aria-expanded", "false"));
   button.addEventListener("keydown", (e) => {
@@ -1766,6 +1737,48 @@ async function readKnownAuction(path, onData, controller) {
   onData(data, false);
   return data;
 }
+function growthCostPerPoint(step) {
+  const cost = step.materials_copper;
+  return Number.isSafeInteger(cost) && cost >= 0 && step.crafts > 0 && step.target > step.start
+    ? ((cost / step.crafts) * step.expected) / (step.target - step.start)
+    : null;
+}
+function rankGrowthAlternatives(steps) {
+  return [...steps].sort((a, b) => {
+    const ac = growthCostPerPoint(a),
+      bc = growthCostPerPoint(b);
+    if (ac !== null && bc !== null) return ac - bc || a.recipe.id - b.recipe.id;
+    if (ac !== null || bc !== null) return ac === null ? 1 : -1;
+    return a.expected / (a.target - a.start) - b.expected / (b.target - b.start) || a.recipe.id - b.recipe.id;
+  });
+}
+function growthAlternatives(member, from, to, pid, quotes = []) {
+  const profession = memberProfessions(member).find((p) => p.id === pid);
+  return rankGrowthAlternatives(
+    MagazGrowth.range(pid, from, to)
+      .filter((r) => !profession?.recipes?.some((k) => k.id === r.id))
+      .map((r) =>
+        MagazGrowth.route(
+          r,
+          Math.max(from, r.model_start ?? r.orange),
+          Math.min(to, r.grey, profession?.max ?? to),
+          member,
+          quotes,
+        ),
+      )
+      .filter((r) => r?.prerequisite),
+  );
+}
+function growthQuoteIds(member, from, to, pid) {
+  const quotes = knownPrices(growthRelevantIds(member, from, to, pid));
+  const steps = [
+    ...MagazGrowth.plan(from, to, member, quotes, pid).steps,
+    ...growthAlternatives(member, from, to, pid, quotes).slice(0, 3),
+  ];
+  return [
+    ...new Set(steps.flatMap((s) => [...s.materials.map((m) => m.id), s.recipe.item_id].filter(Number.isSafeInteger))),
+  ].sort((a, b) => a - b);
+}
 function growthRelevantIds(member, from, to, professionId = 164) {
   const profession = memberProfessions(member).find((p) => p.id === professionId);
   if (!profession || !Number.isInteger(from) || !Number.isInteger(to) || to <= from || to > 300) return [];
@@ -1813,8 +1826,9 @@ function growthPriceBatch(ids, onData) {
 }
 function renderGrowth() {
   const target = $("#growth-content");
+  if (target.querySelector(".growth-form")?.dataset.generation === String(accountGeneration)) return;
   target.replaceChildren();
-  if (!state.data) return;
+  if (!state.data || !shared.catalog) return;
   const supported = shared.catalog?.reference?.professions || { 164: { eligible: 4 } };
   const available = (m) => memberProfessions(m).filter((p) => supported[p.id]?.eligible > 0);
   const members = state.data.members.filter((m) => available(m).length),
@@ -1822,6 +1836,7 @@ function renderGrowth() {
     member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
   const form = node("form", "shared-form growth-form"),
     who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
+  form.dataset.generation = String(accountGeneration);
   if (member) who.value = String(member.id);
   const profession = field(
       form,
@@ -1849,7 +1864,7 @@ function renderGrowth() {
     renderedInput = "";
   const getMember = () =>
     MagazGrowth.knowledge(
-      members.find((m) => String(m.id) === who.value),
+      state.data.members.find((m) => String(m.id) === who.value),
       state.data.craftables,
     );
   function invalidate() {
@@ -1912,6 +1927,11 @@ function renderGrowth() {
     status.textContent = "Obiettivo modificato. Calcola percorso.";
   });
   defaults();
+  form.addEventListener("snapshotrefresh", () => {
+    const goal = end.value;
+    defaults();
+    end.value = goal;
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const m = getMember(),
@@ -1920,7 +1940,8 @@ function renderGrowth() {
     if (from === null) return;
     const serial = ++sequence,
       generation = accountGeneration,
-      ids = growthRelevantIds(m, from, to, Number(profession.value));
+      ids = growthQuoteIds(m, from, to, Number(profession.value));
+    start.value = String(from);
     const inputKey = JSON.stringify([m.id, profession.value, from, to]);
     let signature = renderedInput === inputKey ? renderedSignature : null;
     const valid = () => serial === sequence && generation === accountGeneration && output.isConnected;
@@ -1932,19 +1953,7 @@ function renderGrowth() {
         output.replaceChildren(empty("Inserisci un intervallo valido tra 1 e 300."));
         return;
       }
-      const p = memberProfessions(m).find((p) => p.id === Number(profession.value));
-      const alternatives = MagazGrowth.range(Number(profession.value), from, to)
-        .filter((r) => !p?.recipes?.some((k) => k.id === r.id))
-        .map((r) =>
-          MagazGrowth.route(
-            r,
-            Math.max(from, r.model_start ?? r.orange),
-            Math.min(to, r.grey, p?.max ?? to),
-            m,
-            quotes,
-          ),
-        )
-        .filter(Boolean);
+      const alternatives = growthAlternatives(m, from, to, Number(profession.value), quotes).slice(0, 3);
       const stamp = JSON.stringify(
         [plan.steps, alternatives].map((steps) =>
           steps.map((s) => [
@@ -1967,9 +1976,6 @@ function renderGrowth() {
       );
       unknown.open = output.querySelector(".growth-alternatives")?.open || false;
       unknown.append(node("summary", null, "Percorso con ricette non conosciute"));
-      alternatives.sort(
-        (a, b) => b.target - b.start - (a.target - a.start) || a.crafts - b.crafts || a.recipe.id - b.recipe.id,
-      );
       if (alternatives.length)
         for (const step of alternatives)
           unknown.append(growthRouteView([step], { learning: true, from, to, icons: signature !== stamp }));
@@ -1979,11 +1985,11 @@ function renderGrowth() {
         );
       comparison.append(known, unknown);
       if (signature === stamp) {
-        for (const selector of [".material-subtotal", ".growth-total", ".learning-line", ".learning-fee"]) {
+        for (const selector of [".material-subtotal", ".growth-total", ".learning-line", ".growth-output-price"]) {
           const old = output.querySelectorAll(selector),
             next = comparison.querySelectorAll(selector);
           old.forEach((element, i) => {
-            if (element.innerHTML !== next[i]?.innerHTML) element.replaceChildren(...next[i].childNodes);
+            if (next[i] && element.innerHTML !== next[i].innerHTML) element.replaceChildren(...next[i].childNodes);
             element.title = next[i]?.title || "";
           });
         }
@@ -2076,7 +2082,7 @@ function renderProfessions() {
           freshness = professionObservationStatus(person.observed_at, data);
         if (member?.class?.color) name.style.setProperty("--class-color", member.class.color);
         entry.append(characterIcon(member), name, node("strong", "skill-score", score(person)));
-        if (freshness) entry.append(node("small", "freshness", freshness));
+
         top.append(entry);
       }
       row.append(top);
@@ -2132,14 +2138,16 @@ function refreshActiveView() {
   viewRefreshPromise = (async () => {
     const route = state.route;
     if (route === "auction") await refreshAuction();
-    else if (route === "calendar" || route === "dungeons") await refreshAgenda();
     else {
       const path = route === "professions" ? "data/site.json" : SNAPSHOT_PATH;
       const data = await publicJSON(DATA_ROOT + path);
       if (!Array.isArray(data.members) || !Array.isArray(data.events)) throw Error("Formato dati non valido");
-      // Do not let a dashboard projection discard an already loaded craftables snapshot.
+      if (Date.parse(data.generated_at) < Date.parse(state.data.generated_at))
+        throw Error("Rilevazione precedente conservata");
       if (!data.craftables && state.data.craftables) data.craftables = state.data.craftables;
       state.data = data;
+      const form = $("#growth-content .growth-form");
+      if (form) form.dispatchEvent(new Event("snapshotrefresh"));
       if (state.route === route) {
         if (route === "home") renderHome();
         if (route === "characters" && $("#selection-form").hidden) renderPersonal();
@@ -2147,6 +2155,7 @@ function refreshActiveView() {
         if (route === "guild") renderGuild();
         if (route === "professions" && state.professionPage !== "growth") renderProfessions();
       }
+      if (route === "calendar" || route === "dungeons") await refreshAgenda();
     }
     renderViewFreshness();
     feedback.textContent = "Dati verificati";
@@ -2728,8 +2737,6 @@ function renderAuction() {
         price.append(coinPrice(item.copper));
         price.setAttribute("aria-label", formatCopper(item.copper) + " per oggetto");
         body.append(price);
-        if (item.from_cache && item.kind === "listed" && !item.stale)
-          body.append(node("small", "freshness", "Prezzo dalla cache condivisa"));
       }
       body.append(
         node(
@@ -2745,8 +2752,7 @@ function renderAuction() {
       refreshQuoteButton.classList.add("quote-refresh");
       refreshQuoteButton.setAttribute("aria-label", "Verifica prezzo: " + item.name);
       refreshQuoteButton.disabled = quoteRefreshes.has(item.id);
-      observation.append(quoteObservation(item.observed_at), refreshQuoteButton);
-      body.append(observation, feedback);
+      body.append(feedback);
       if (item.lookup_failed)
         body.append(node("p", "availability", "Fonte temporaneamente non disponibile. Riprova tra poco."));
       const saved = auction.ids.includes(item.id),
@@ -2759,18 +2765,22 @@ function renderAuction() {
       button.disabled = auction.pending.has(item.id);
       if (auction.favoriteError && auction.favoriteErrorId === item.id)
         body.append(node("p", "availability", auction.favoriteError));
-      const openChart = action("\u25a5", () => {
+      const openChart = action("", () => {
         const content = sharedDialog("Storico prezzi \u00b7 " + item.name),
           history = node("section", "auction-history");
         content.append(history);
         loadAuctionHistory(item, history);
       });
       openChart.classList.add("chart-icon");
+      openChart.innerHTML =
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3v18h18M5 16l5-6 4 3 6-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       openChart.setAttribute("aria-label", "Storico prezzi: " + item.name);
       const price = body.querySelector(".auction-price");
       if (price) price.prepend(openChart);
       else body.prepend(openChart);
-      card.append(icon, body, button);
+      const rail = node("div", "auction-card-rail");
+      rail.append(button, refreshQuoteButton, quoteObservation(item.observed_at));
+      card.append(icon, body, rail);
       target.append(card);
     }
   }
@@ -3601,7 +3611,7 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         link.append(name);
         row.append(link);
       } else row.append(name);
-      if (key === "bosses" && entry.optional === true) row.append(node("small", "rare-label", "Raro"));
+
       const locationLine = (label, location) => {
         if (!location?.name) return;
         const line = node("small", "quest-location", label + ": "),
@@ -3626,101 +3636,89 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         row.append(line);
       };
       if (key === "quests") {
-        locationLine(entry.dungeon_pickup ? "Inizio catena" : "Ritiro", entry.pickup);
-        locationLine("Quest dell'istanza", entry.dungeon_pickup);
-        if (entry.turnin) locationLine("Consegna", entry.turnin);
-        if (!entry.pickup) for (const option of entry.pickup_options || []) locationLine("Ritiro possibile", option);
-        if (!entry.turnin) for (const option of entry.turnin_options || []) locationLine("Consegna possibile", option);
-        if (!entry.pickup && !entry.pickup_options?.length) {
-          for (const object of entry.pickup_objects || [])
-            if (object.name) row.append(node("small", "quest-location", "Ritiro: " + object.name));
-          for (const item of entry.pickup_items || [])
-            if (item.name) row.append(node("small", "quest-location", "Inizio tramite oggetto: " + item.name));
-        }
-        if (entry.preparation_chain?.length) {
-          const chain = node("small", "quest-location", "Prerequisiti: ");
-          entry.preparation_chain.forEach((quest, index) => {
-            if (index) chain.append(document.createTextNode(" \u2192 "));
-            const url = referenceDestination(quest.url),
-              name = node(url ? "a" : "span", null, quest.name);
-            if (url) {
-              name.href = url;
-              name.target = "_blank";
-              name.rel = "noopener noreferrer";
-            }
-            chain.append(name);
-          });
-          row.append(chain);
-        }
-        if (entry.chain_steps?.length) {
-          const steps = node("details", "quest-location");
-          steps.append(node("summary", null, "Ritiro e consegna dei passaggi"));
-          for (const quest of entry.chain_steps) {
-            const section = node("div"),
-              url = referenceDestination(quest.url),
-              name = node(url ? "a" : "strong", null, quest.name || "Quest non identificata");
-            if (url) {
-              name.href = url;
-              name.target = "_blank";
-              name.rel = "noopener noreferrer";
-            }
-            section.append(name);
-            for (const [key, label] of [
-              ["pickup_options", "Ritiro"],
-              ["turnin_options", "Consegna"],
-            ])
-              for (const npc of quest[key] || [])
-                if (npc.name)
-                  section.append(
-                    node(
-                      "small",
-                      "quest-location",
-                      label + ": " + npc.name + " \u00b7 " + (npc.zone || "Zona non verificata"),
-                    ),
-                  );
-            for (const item of [...(quest.pickup_items || []), ...(quest.pickup_objects || [])])
-              if (item.name) section.append(node("small", "quest-location", "Inizio tramite: " + item.name));
-            steps.append(section);
+        if (!preparation) locationLine("Ritiro", entry.pickup || entry.pickup_options?.[0]);
+        if (preparation) {
+          locationLine(entry.dungeon_pickup ? "Inizio catena" : "Ritiro", entry.pickup);
+          locationLine("Quest dell'istanza", entry.dungeon_pickup);
+          if (entry.turnin) locationLine("Consegna", entry.turnin);
+          if (!entry.pickup) for (const option of entry.pickup_options || []) locationLine("Ritiro possibile", option);
+          if (!entry.turnin)
+            for (const option of entry.turnin_options || []) locationLine("Consegna possibile", option);
+          if (!entry.pickup && !entry.pickup_options?.length) {
+            for (const object of entry.pickup_objects || [])
+              if (object.name) row.append(node("small", "quest-location", "Ritiro: " + object.name));
+            for (const item of entry.pickup_items || [])
+              if (item.name) row.append(node("small", "quest-location", "Inizio tramite oggetto: " + item.name));
           }
-          row.append(steps);
-        }
-        if (entry.linked_quests?.length) {
-          const connected = node("details", "quest-location");
-          connected.append(node("summary", null, "Quest collegate"));
-          for (const quest of entry.linked_quests) {
-            const step = node("p", null, quest.name);
-            for (const [kind, requirements] of Object.entries(quest.requirements || {})) {
-              if (!requirements.length) continue;
-              step.append(
-                node(
-                  "small",
-                  "muted",
-                  (kind === "all" ? "Prerequisiti: " : "Un prerequisito tra: ") +
-                    requirements.map((q) => q.name || "Quest non identificata").join(", "),
-                ),
-              );
+          if (entry.preparation_chain?.length) {
+            const chain = node("small", "quest-location", "Prerequisiti: ");
+            entry.preparation_chain.forEach((quest, index) => {
+              if (index) chain.append(document.createTextNode(" \u2192 "));
+              const url = referenceDestination(quest.url),
+                name = node(url ? "a" : "span", null, quest.name);
+              if (url) {
+                name.href = url;
+                name.target = "_blank";
+                name.rel = "noopener noreferrer";
+              }
+              chain.append(name);
+            });
+            row.append(chain);
+          }
+          if (entry.chain_steps?.length) {
+            const steps = node("details", "quest-location");
+            steps.append(node("summary", null, "Ritiro e consegna dei passaggi"));
+            for (const quest of entry.chain_steps) {
+              const section = node("div"),
+                url = referenceDestination(quest.url),
+                name = node(url ? "a" : "strong", null, quest.name || "Quest non identificata");
+              if (url) {
+                name.href = url;
+                name.target = "_blank";
+                name.rel = "noopener noreferrer";
+              }
+              section.append(name);
+              for (const [key, label] of [
+                ["pickup_options", "Ritiro"],
+                ["turnin_options", "Consegna"],
+              ])
+                for (const npc of quest[key] || [])
+                  if (npc.name)
+                    section.append(
+                      node(
+                        "small",
+                        "quest-location",
+                        label + ": " + npc.name + " \u00b7 " + (npc.zone || "Zona non verificata"),
+                      ),
+                    );
+              for (const item of [...(quest.pickup_items || []), ...(quest.pickup_objects || [])])
+                if (item.name) section.append(node("small", "quest-location", "Inizio tramite: " + item.name));
+              steps.append(section);
             }
-            connected.append(step);
+            row.append(steps);
           }
-          row.append(connected);
-        }
-      } else
-        for (const drop of guide?.drops || []) {
-          if (drop.npc_id !== entry.npc_id) continue;
-          const line = node("small", "quest-location", drop.quest_id ? "Oggetto di missione: " : "Bottino segnalato: "),
-            url = referenceDestination(drop.item_url),
-            name = node(url ? "a" : "span", null, drop.name);
-          if (url) {
-            name.href = url;
-            name.target = "_blank";
-            name.rel = "noopener noreferrer";
+          if (entry.linked_quests?.length) {
+            const connected = node("details", "quest-location");
+            connected.append(node("summary", null, "Quest collegate"));
+            for (const quest of entry.linked_quests) {
+              const step = node("p", null, quest.name);
+              for (const [kind, requirements] of Object.entries(quest.requirements || {})) {
+                if (!requirements.length) continue;
+                step.append(
+                  node(
+                    "small",
+                    "muted",
+                    (kind === "all" ? "Prerequisiti: " : "Un prerequisito tra: ") +
+                      requirements.map((q) => q.name || "Quest non identificata").join(", "),
+                  ),
+                );
+              }
+              connected.append(step);
+            }
+            row.append(connected);
           }
-          line.append(name);
-          row.append(line);
         }
-      if (entry.availability_flags?.length)
-        row.append(node("small", "availability", "Disponibilit? da verificare nel gioco"));
-
+      }
       list.append(row);
     }
     column.append(list);
@@ -5140,6 +5138,8 @@ if (typeof module !== "undefined")
     latestProfessionObservation,
     professionObservationStatus,
     reliableXP,
+    rankGrowthAlternatives,
+    growthCostPerPoint,
     growthStartingScore,
     growthRelevantIds,
     latestRosterObservation,

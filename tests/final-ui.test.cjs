@@ -67,7 +67,7 @@ test("quote source time is plain, Rome-local and retains the original source ins
   }
   assert.equal(c.quoteObservation(null).textContent, "Data non disponibile");
 });
-test("catalog-optional bosses have Raro text, with links and quest faction selection preserved", () => {
+test("boss rows keep only names, with optional metadata, links and quest faction selection preserved", () => {
   const c = app(),
     before = JSON.stringify(c.MagazGuides);
   for (const [id, count, prep] of [
@@ -75,7 +75,7 @@ test("catalog-optional bosses have Raro text, with links and quest faction selec
     ["razorfen-kraul", 2, 3],
   ]) {
     const guide = c.questGuide({ id }, { skipReference: true });
-    assert.equal(all(guide, (n) => n.className === "rare-label").length, count);
+    assert.equal(all(guide, (n) => n.className === "rare-label").length, 0);
     assert.ok(all(guide, (n) => n.className === "rare-label").every((n) => n.textContent === "Raro"));
     assert.equal(all(guide, (n) => n.className === "optional-marker").length, 0);
     assert.ok(all(guide, (n) => n.tagName === "A").length > count);
@@ -92,6 +92,6 @@ test("catalog-optional bosses have Raro text, with links and quest faction selec
   };
   assert.equal(
     all(c.questGuide({ id: "fixture" }, { skipReference: true }), (n) => n.className === "rare-label").length,
-    1,
+    0,
   );
 });
