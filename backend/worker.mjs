@@ -76,7 +76,17 @@ async function gameResponse(env, name, url, ttl = 60, headers = {}) {
     }
     return env.ASSETS.fetch(new Request("https://isolated-data.invalid/data/" + name, { headers }));
   }
-  return (env.TEST_GAME_FETCH || fetch)(url, { headers, cf: { cacheTtl: ttl } });
+  const response = await (env.TEST_GAME_FETCH || fetch)(url, { headers, cf: { cacheTtl: ttl } });
+  // The pre-release Pages build has no lazy projection yet. Use this release's
+  // production-derived bundle only for missing projection/feature files until
+  // its first collection publishes them. Source timestamps are unchanged.
+  if (
+    response.status === 404 &&
+    env.ASSETS &&
+    (name === "dashboard.json" || /^craftables\.[a-f0-9]{12}\.json$/.test(name))
+  )
+    return env.ASSETS.fetch(new Request("https://snapshot-assets.invalid/data/" + name, { headers }));
+  return response;
 }
 async function roster(env) {
   if (env.TEST_ROSTER) return env.TEST_ROSTER;
