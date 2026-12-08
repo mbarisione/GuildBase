@@ -2618,3 +2618,11 @@ time.auction-observation{display:block;font-size:.75rem;color:var(--muted);margi
 .auction-card{grid-template-columns:40px minmax(0,1fr) minmax(74px,auto);gap:.5rem}.auction-item-icon{width:40px;height:40px}.auction-item-icon img{width:40px;height:40px}.auction-card-rail{display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:74px}.auction-card-rail time.auction-observation{font-size:.65rem;white-space:nowrap;margin:.15rem 0}.auction-card-rail .favorite-star,.auction-card-rail .quote-refresh{position:static;margin:0;min-width:36px;min-height:36px}.auction-card .auction-price{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap}.auction-card .chart-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;margin:0;padding:.1rem}.auction-card .auction-price .coin-price{flex-wrap:wrap}.auction-card .auction-item-body h3{overflow-wrap:anywhere}.auction-card .muted{font-size:.75rem}
 
 .price-line-chart>line,.price-line-chart>text{pointer-events:none}
+
+/* Owner phone feedback: matching square controls, source time below quantity. */
+.auction-card{grid-template-columns:40px minmax(0,1fr) 44px}
+.auction-card-rail{min-width:44px;gap:.4rem}
+.auction-card .auction-icon-button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--accent);line-height:1}
+.auction-card .favorite-star[aria-pressed="true"]{background:var(--selected);color:var(--gold)}
+.auction-card .quote-refresh{font-size:1.6rem}
+.auction-item-body>time.auction-observation{font-size:.75rem;margin:.4rem 0 0}

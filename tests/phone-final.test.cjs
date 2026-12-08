@@ -12,3 +12,11 @@ test('ordinary background render retains the same planner form and its current m
  vm.runInContext(`var form={dataset:{generation:String(accountGeneration)},member:'Wazza Gana',profession:197,target:125};var target={querySelector:()=>form,replaceChildren:()=>{throw Error('must not rebuild the open form')}};`,c);
  c.document={querySelector:()=>c.target};vm.runInContext('renderGrowth();renderGrowth()',c);assert.equal(c.form.member,'Wazza Gana');assert.equal(c.form.profession,197);assert.equal(c.form.target,125);
 });
+
+test('quote controls share 44px square styling and source time stays outside the right rail',()=>{
+ const s=fs.readFileSync('web/app.js','utf8'),css=fs.readFileSync('web/styles.css','utf8');
+ assert.ok(s.includes('rail.append(button, refreshQuoteButton);'));
+ assert.ok(s.includes('body.append(quoteObservation(item.observed_at));'));
+ assert.equal((s.match(/classList\.add\([^;]*"auction-icon-button"/g)||[]).length,3);
+ assert.match(css,/\.auction-card \.auction-icon-button\{[^}]*width:44px;[^}]*height:44px;[^}]*border-radius:10px/);
+});

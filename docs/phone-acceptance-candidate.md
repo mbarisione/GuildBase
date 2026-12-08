@@ -26,3 +26,7 @@ Focused tests: 16 passed. Built local disposable two-account fixture journey pas
 Full JavaScript suite: 190 passed. Python application: 86 initially passed; two target-selection tests encountered duplicate module imports caused by the runner's injected PYTHONPATH. Correcting only the runner environment and rerunning the affected target-selection file passed all 11 tests. Reference Python: 36 passed. The separate remote-write utility test_isolated_cloud.py was deliberately excluded. Both application builds, public path validation, formatting and whitespace checks passed. Generated Worker results and published acceptance are recorded in the handoff.
 
 Authenticated production-like read acceptance needs a real Battle.net login in the isolated verification window. No credentials or session tokens are logged or committed. No real test bookings, preference writes, favorites writes or Telegram messages are part of published acceptance. Telegram remains false/channel; no migration or reset.
+
+
+## Owner layout correction
+After the first authenticated acceptance, the owner requested matching 44px square rounded star/chart/refresh controls. The quote time is below the price and quantity in the body, while the right rail contains star and refresh only. This supersedes the earlier date-in-rail arrangement. No data, catalog or backend behavior changed in this correction.

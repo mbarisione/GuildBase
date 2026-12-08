@@ -2749,7 +2749,7 @@ function renderAuction() {
         feedback = node("small", "availability");
       feedback.setAttribute("role", "status");
       const refreshQuoteButton = action("\u21bb", () => refreshQuote(item, refreshQuoteButton, feedback));
-      refreshQuoteButton.classList.add("quote-refresh");
+      refreshQuoteButton.classList.add("quote-refresh", "auction-icon-button");
       refreshQuoteButton.setAttribute("aria-label", "Verifica prezzo: " + item.name);
       refreshQuoteButton.disabled = quoteRefreshes.has(item.id);
       body.append(feedback);
@@ -2757,7 +2757,7 @@ function renderAuction() {
         body.append(node("p", "availability", "Fonte temporaneamente non disponibile. Riprova tra poco."));
       const saved = auction.ids.includes(item.id),
         button = action(saved ? "★" : "☆", () => saveAuctionFavorite(item, !saved));
-      button.classList.add("favorite-star");
+      button.classList.add("favorite-star", "auction-icon-button");
       button.dataset.auctionToggle = String(item.id);
       button.setAttribute("aria-label", (saved ? "Rimuovi dai preferiti: " : "Salva nei preferiti: ") + item.name);
       button.title = saved ? "Salvato nei preferiti" : "Salva nei preferiti";
@@ -2771,7 +2771,7 @@ function renderAuction() {
         content.append(history);
         loadAuctionHistory(item, history);
       });
-      openChart.classList.add("chart-icon");
+      openChart.classList.add("chart-icon", "auction-icon-button");
       openChart.innerHTML =
         '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3v18h18M5 16l5-6 4 3 6-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       openChart.setAttribute("aria-label", "Storico prezzi: " + item.name);
@@ -2779,7 +2779,8 @@ function renderAuction() {
       if (price) price.prepend(openChart);
       else body.prepend(openChart);
       const rail = node("div", "auction-card-rail");
-      rail.append(button, refreshQuoteButton, quoteObservation(item.observed_at));
+      body.append(quoteObservation(item.observed_at));
+      rail.append(button, refreshQuoteButton);
       card.append(icon, body, rail);
       target.append(card);
     }
