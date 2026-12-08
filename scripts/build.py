@@ -78,14 +78,23 @@ def project_snapshot(source):
     import copy
     snapshot=copy.deepcopy(source)
     definitions=[]; observed=[]
+    item_file=ROOT/'reference/items.json'
+    item_reference=json.loads(item_file.read_text(encoding="utf-8")) if item_file.exists() else {}
+    used_items=set()
     for recipe in source.get("craftables",[]):
         definition={k:copy.deepcopy(v) for k,v in recipe.items() if k!="crafters"}
         membership={k:copy.deepcopy(recipe[k]) for k in ("recipe_id","profession_id","crafters") if k in recipe}
         timestamps={key:definition.get("crafted_item",{}).pop(key) for key in ("combat_stats_observed_at","combat_stats_checked_at") if key in definition.get("crafted_item",{})}
         if timestamps: membership["crafted_item"]=timestamps
+        for item in [definition.get("crafted_item",{})]+definition.get("reagents",[]):
+            iid=item.get("id") or item.get("item_id")
+            if type(iid) is not int:continue
+            used_items.add(str(iid));known=item_reference.get(str(iid),{})
+            if not isinstance(item.get("name"),str) or not item["name"].strip() or re.match(r"^Item #\d+",item["name"]):
+                if known.get("name"):item["name"]=known["name"]
         definitions.append(definition);observed.append(membership)
     definitions.sort(key=lambda r:(r.get("profession_id",0),r.get("recipe_id",0)))
-    feature=json.dumps({"version":1,"recipes":definitions},ensure_ascii=False,separators=(",",":"),sort_keys=True)
+    feature=json.dumps({"version":1,"recipes":definitions,"items":{id:item_reference[id] for id in sorted(used_items) if id in item_reference}},ensure_ascii=False,separators=(",",":"),sort_keys=True)
     stamp=hashlib.sha256(feature.encode()).hexdigest()[:12]
     snapshot["craftables"]=observed
     snapshot["craftable_catalog"]=f"data/craftables.{stamp}.json"

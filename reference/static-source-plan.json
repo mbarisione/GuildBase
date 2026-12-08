@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "limits": {
+    "gets": 30,
+    "bytes": 100000000,
+    "file_bytes": 80000000,
+    "seconds": 1200,
+    "minimum_interval_seconds": 1
+  },
+  "sources": {
+    "wowsims-tree.json": {
+      "url": "https://api.github.com/repos/wowsims/forever/git/trees/f6df6fec62e4ef1bcf12b15e8b34be66c533814f?recursive=1",
+      "sha256": "d6863220a1cbca41d7f2a687eecd976ccfea1d3af4d8717c191c9e0798e7cf88",
+      "bytes": 1293354,
+      "status": 200,
+      "checked_at": 1796742433.408989
+    },
+    "wowsims-LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/wowsims/forever/f6df6fec62e4ef1bcf12b15e8b34be66c533814f/LICENSE",
+      "sha256": "3f15baa7d26d5ad9bb2284fbd826617dacecb17ab9ce304b12620f92f69978a7",
+      "bytes": 1069,
+      "status": 200,
+      "checked_at": 1796742434.0742347
+    },
+    "wowsims-db.json": {
+      "url": "https://raw.githubusercontent.com/wowsims/forever/f6df6fec62e4ef1bcf12b15e8b34be66c533814f/assets/database/db.json",
+      "sha256": "9f0ecbe59590d2157c7d1e8ae8115a1d312d018b38b815fa6e90bc571dad3277",
+      "bytes": 3136198,
+      "status": 200,
+      "checked_at": 1796742448.6328552
+    },
+    "wowsims-leftover_db.json": {
+      "url": "https://raw.githubusercontent.com/wowsims/forever/f6df6fec62e4ef1bcf12b15e8b34be66c533814f/assets/database/leftover_db.json",
+      "sha256": "539171a9038c62c23e788213d1dbbf1f38b71e6136957e91a5a740626f237920",
+      "bytes": 1370203,
+      "status": 200,
+      "checked_at": 1796742449.4475524
+    },
+    "classic-tree.json": {
+      "url": "https://api.github.com/repos/nexus-devs/wow-classic-items/git/trees/8339771805564c6de7850ff9428be8e841f69622?recursive=1",
+      "sha256": "338411e3621377dc6bfc1458538f002718f7708278b30a9bbbc46864a5522a6d",
+      "bytes": 6673,
+      "status": 200,
+      "checked_at": 1796742476.401008
+    },
+    "classic-LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/nexus-devs/wow-classic-items/8339771805564c6de7850ff9428be8e841f69622/LICENSE.md",
+      "sha256": "a683d995fefb7cb950ff6e2089738e24b9556bbd404899a6b773a1cff1a9dbb0",
+      "bytes": 1064,
+      "status": 200,
+      "checked_at": 1796742490.3093576
+    },
+    "classic-items.json": {
+      "url": "https://raw.githubusercontent.com/nexus-devs/wow-classic-items/8339771805564c6de7850ff9428be8e841f69622/data/json/data.json",
+      "sha256": "8acd5a2e35d1bbcc830bc97c40089812ec6c8ca59f7750e9e08fab505f0bb0d9",
+      "bytes": 34813045,
+      "status": 200,
+      "checked_at": 1796742495.3566847
+    },
+    "classic-index.js": {
+      "url": "https://raw.githubusercontent.com/nexus-devs/wow-classic-items/8339771805564c6de7850ff9428be8e841f69622/index.js",
+      "sha256": "5fc70d599ee7ad1ecc2ed3445c95819d6c39932f406b4a32e6819188066a235b",
+      "bytes": 3399,
+      "status": 200,
+      "checked_at": 1796742495.6724834
+    },
+    "art/item-11287.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_staff_02.jpg",
+      "sha256": "2d1b3fb87d493d027e16d895b1f2395abb332e8f8b990ebaf73fbd5775a7f10b",
+      "bytes": 2436,
+      "status": 200,
+      "checked_at": 1796742577.1769757
+    },
+    "questing-sitemap.xml": {
+      "url": "https://questing.wiki/wow-forever/sitemap-0.xml",
+      "sha256": "7d524e08de16967b47925f6965c3162995a791828b82985a83ffc669cc6dfded",
+      "bytes": 2899052,
+      "status": 200,
+      "checked_at": 1796742578.651683
+    },
+    "art/item-4470.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_tradeskillitem_01.jpg",
+      "sha256": "46f98dcaccf21e76eb6a9da2151e1a05169304d9112595aed249d1a59c108cc4",
+      "bytes": 2134,
+      "status": 200,
+      "checked_at": 1796742590.0392866
+    },
+    "art/item-2841.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_ingot_bronze.jpg",
+      "sha256": "0aea1aa767de2ea8d7c7818eca490aa8f08501573908165883e739c280f5e15e",
+      "bytes": 2212,
+      "status": 200,
+      "checked_at": 1796742591.0220208
+    },
+    "art/item-10938.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_enchant_essencemagicsmall.jpg",
+      "sha256": "a2811c642e5a99f10ba887df8e92c621c8e93c5a6c843c9e7dfd1783cd09d588",
+      "bytes": 1590,
+      "status": 200,
+      "checked_at": 1796742592.061583
+    },
+    "art/item-2880.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_misc_ammo_gunpowder_02.jpg",
+      "sha256": "3648e36b01519189bdd835f95af9bf96ff1862c21fbe628cb0d00f69cb53e8f2",
+      "bytes": 2280,
+      "status": 200,
+      "checked_at": 1796742593.0240498
+    },
+    "art/item-3466.jpg": {
+      "url": "https://render.worldofwarcraft.com/classic-us/icons/56/inv_misc_ammo_gunpowder_01.jpg",
+      "sha256": "c67e551b782b9f931fe6c00cf194172ccb039966d9d4339f11b6d06f288e1a21",
+      "bytes": 2245,
+      "status": 200,
+      "checked_at": 1796742594.022203
+    }
+  }
+}

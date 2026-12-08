@@ -439,12 +439,22 @@ function professionIcon(p) {
   return gameIcon("profession", p.id || LEGACY_NAMES[p.name], professionName(p), "⚒");
 }
 const failedEquipmentIcons = new Map();
-function equipmentIcon(item) {
+function installReferenceItems(items) {
+  for (const [id, value] of Object.entries(items || {})) {
+    if (!/^\d+$/.test(id) || Number(value.id) !== Number(id) || !value.icon?.url) continue;
+    const old = MagazGuides.item_icons[id];
+    if (!old?.url?.startsWith("assets/game/"))
+      MagazGuides.item_icons[id] = { url: value.icon.url, source: value.icon.evidence?.source };
+  }
+}
+function equipmentIcon(item, { lazy = false } = {}) {
   const box = gameIcon("equipment", null, item.name || "Oggetto", "◇"),
-    url = MagazGuides.item_icons?.[item.item_id]?.url || state.data?.item_icons?.[item.item_id]?.url;
+    local = MagazGuides.item_icons?.[item.item_id]?.url,
+    url = local?.startsWith("assets/game/") ? local : state.data?.item_icons?.[item.item_id]?.url || local;
   if (
     typeof url === "string" &&
     (/^https:\/\/render\.worldofwarcraft\.com\/forever-eu\/icons\/56\/\d+\.jpg$/.test(url) ||
+      /^https:\/\/render\.worldofwarcraft\.com\/classic-us\/icons\/56\/[a-z0-9_]+\.jpg$/.test(url) ||
       (url === `assets/game/item-${item.item_id}.jpg` && MagazGuides.item_icons?.[item.item_id]?.url === url)) &&
     !(failedEquipmentIcons.get(url) > Date.now() - 60000)
   ) {
@@ -461,7 +471,7 @@ function equipmentIcon(item) {
     img.alt = "";
     img.width = 40;
     img.height = 40;
-    img.loading = "eager";
+    img.loading = lazy ? "lazy" : "eager";
     img.referrerPolicy = "no-referrer";
     img.addEventListener(
       "error",
@@ -1256,17 +1266,19 @@ async function ensureCraftables() {
   const entry = { url };
   craftableLoad = entry;
   entry.promise = (async () => {
-    let definitions;
+    let definitions, referenceItems;
     try {
       const source = await publicJSON(DATA_ROOT + url, { reference: true });
       if (source.version !== 1 || !Array.isArray(source.recipes)) throw Error();
       definitions = source.recipes;
+      referenceItems = source.items;
     } catch (_) {
       const full = await publicJSON(DATA_ROOT + "data/site.json");
       if (!Array.isArray(full.craftables)) throw Error();
       definitions = full.craftables;
     }
     if (state.data !== data) return;
+    installReferenceItems(referenceItems);
     const byId = new Map(definitions.map((r) => [r.profession_id + ":" + r.recipe_id, r]));
     data.craftables = (data.craftables || []).map((r) => {
       const definition = byId.get(r.profession_id + ":" + r.recipe_id);
@@ -1402,6 +1414,8 @@ function renderCraftables(data) {
       if (craftableName.dataset.pinned !== "true") dismissCraftableTooltips();
     });
     if (quality) craftableName.dataset.quality = craftedItem.quality;
+    if (Number.isSafeInteger(craftedItem.id))
+      nameWrap.append(equipmentIcon({ item_id: craftedItem.id, name: displayName }, { lazy: true }));
     nameWrap.append(craftableName, tooltip);
     identity.append(nameWrap, node("small", "muted", craftableProfession(item)));
     if (quality) {
@@ -1483,7 +1497,16 @@ function routeCost(steps, learning = false, gaps = []) {
   };
 }
 function recipeLearningReference(recipe) {
-  const edges = recipe.learning_sources || [];
+  const edges = recipe.learning_options?.length
+    ? recipe.learning_options.map((option) => ({
+        npc_id: option.npc_id,
+        kind: option.method,
+        recipe_item_name: option.recipe_item_name,
+        observations: [
+          { requirements: { skill_rank: option.required_skill }, costs: option.costs, evidence: option.evidence },
+        ],
+      }))
+    : recipe.learning_sources || [];
   if (!edges.length) return null;
   const disclosure = node("details", "growth-probability");
   disclosure.append(node("summary", null, "Fonti di apprendimento"));
@@ -1492,9 +1515,11 @@ function recipeLearningReference(recipe) {
       observation =
         edge.observations.findLast((o) => o.evidence.status === "forever_verified") || edge.observations.at(-1),
       line = node("p", "learning-line"),
-      location = npc?.location,
+      location = npc?.zone ? npc : npc?.location,
       zone = location?.zone || npc?.zone;
-    line.append(node("strong", null, npc?.name || "Trainer non identificato"));
+    line.append(node("strong", null, npc?.name || "NPC non identificato"));
+    if (edge.kind === "vendor" && edge.recipe_item_name)
+      line.append(node("small", "muted", "Ricetta venduta: " + edge.recipe_item_name));
     line.append(document.createTextNode(" \u00b7 " + (zone || "Zona non verificata")));
     if (Number.isFinite(location?.coordinates?.x) && Number.isFinite(location?.coordinates?.y))
       line.append(
@@ -1583,30 +1608,56 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
           "small",
           "muted",
           Number.isInteger(step.recipe.learn_skill)
-            ? "Requisito di apprendimento: " + step.recipe.learn_skill
+            ? "Requisito di apprendimento: " +
+                step.recipe.learn_skill +
+                (step.recipe.learning_status === "classic_inherited" ? " (riferimento Classic)" : "")
             : "Requisiti di apprendimento non verificati",
         ),
       );
       const line = node("p", "learning-line");
       if (facts?.verified && facts.method === "trainer") {
         line.append(document.createTextNode("Da apprendere da "));
-        const trainer = node("a", null, facts.trainer_name || MagazGuides.npcs[facts.trainer_id]?.name || "Trainer");
-        trainer.href = learningTrainerDestination(facts);
+        const trainerURL = learningTrainerDestination(facts),
+          trainer = node(
+            trainerURL ? "a" : "span",
+            null,
+            facts.trainer_name || MagazGuides.npcs[facts.trainer_id]?.name || "Trainer non identificato",
+          );
+        if (trainerURL) trainer.href = trainerURL;
         trainer.target = "_blank";
         trainer.rel = "noopener noreferrer";
-        line.append(trainer, document.createTextNode(" \u00b7 " + facts.zone));
+        line.append(trainer, document.createTextNode(" \u00b7 " + (facts.zone || "Zona non verificata")));
       } else if (facts?.verified && facts.method === "vendor") {
         const vendor = facts.vendors.find((v) => v.id === facts.selected_vendor_id) || facts.vendors[0];
         line.append(document.createTextNode("Ricetta acquistabile da "));
         if (vendor) {
-          const link = node("a", null, vendor.name || "NPC #" + vendor.id);
-          link.href = vendor.npc_url;
+          const vendorURL = referenceDestination(vendor.npc_url),
+            link = node(vendorURL ? "a" : "span", null, vendor.name || "Venditore non identificato");
+          if (vendorURL) link.href = vendorURL;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          line.append(link);
+          line.append(link, document.createTextNode(" \u00b7 " + (vendor.zone || "Zona non verificata")));
         }
         if (!facts.fee_verified) line.append(document.createTextNode(" ? Valuta o costo da verificare"));
+      } else if (facts?.verified && facts.method === "recipe_item") {
+        line.textContent =
+          "Da apprendere tramite: " + facts.items.map((item) => item.name || "Oggetto non identificato").join(", ");
+      } else if (facts?.verified && facts.method === "automatic") {
+        line.textContent = "Appresa con la professione o con l\u2019aumento dell\u2019abilit\u00e0";
+      } else if (facts?.verified && facts.method === "quest") {
+        line.append(document.createTextNode("Da apprendere con una quest: "));
+        for (const quest of facts.quests) {
+          const url = referenceDestination(quest.url),
+            name = node(url ? "a" : "span", null, quest.name || "Quest non identificata");
+          if (url) {
+            name.href = url;
+            name.target = "_blank";
+            name.rel = "noopener noreferrer";
+          }
+          line.append(name);
+        }
       } else line.textContent = "Metodo di apprendimento non verificato";
+      if (facts?.status === "classic_inherited") line.append(node("small", "muted", "Riferimento Classic ereditato"));
       card.append(line);
       const fee = node("p", "learning-fee");
       if (facts?.verified && facts.fee_verified && Number.isSafeInteger(facts.fee_copper) && facts.fee_copper >= 0) {
@@ -3448,7 +3499,15 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
       if (key === "quests") {
         locationLine(entry.dungeon_pickup ? "Inizio catena" : "Ritiro", entry.pickup);
         locationLine("Quest dell'istanza", entry.dungeon_pickup);
-        if (entry.turnin && entry.turnin.id !== entry.pickup?.id) locationLine("Consegna", entry.turnin);
+        if (entry.turnin) locationLine("Consegna", entry.turnin);
+        if (!entry.pickup) for (const option of entry.pickup_options || []) locationLine("Ritiro possibile", option);
+        if (!entry.turnin) for (const option of entry.turnin_options || []) locationLine("Consegna possibile", option);
+        if (!entry.pickup && !entry.pickup_options?.length) {
+          for (const object of entry.pickup_objects || [])
+            if (object.name) row.append(node("small", "quest-location", "Ritiro: " + object.name));
+          for (const item of entry.pickup_items || [])
+            if (item.name) row.append(node("small", "quest-location", "Inizio tramite oggetto: " + item.name));
+        }
         if (entry.preparation_chain?.length) {
           const chain = node("small", "quest-location", "Prerequisiti: ");
           entry.preparation_chain.forEach((quest, index) => {
@@ -3463,6 +3522,38 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
             chain.append(name);
           });
           row.append(chain);
+        }
+        if (entry.chain_steps?.length) {
+          const steps = node("details", "quest-location");
+          steps.append(node("summary", null, "Ritiro e consegna dei passaggi"));
+          for (const quest of entry.chain_steps) {
+            const section = node("div"),
+              url = referenceDestination(quest.url),
+              name = node(url ? "a" : "strong", null, quest.name || "Quest non identificata");
+            if (url) {
+              name.href = url;
+              name.target = "_blank";
+              name.rel = "noopener noreferrer";
+            }
+            section.append(name);
+            for (const [key, label] of [
+              ["pickup_options", "Ritiro"],
+              ["turnin_options", "Consegna"],
+            ])
+              for (const npc of quest[key] || [])
+                if (npc.name)
+                  section.append(
+                    node(
+                      "small",
+                      "quest-location",
+                      label + ": " + npc.name + " \u00b7 " + (npc.zone || "Zona non verificata"),
+                    ),
+                  );
+            for (const item of [...(quest.pickup_items || []), ...(quest.pickup_objects || [])])
+              if (item.name) section.append(node("small", "quest-location", "Inizio tramite: " + item.name));
+            steps.append(section);
+          }
+          row.append(steps);
         }
         if (entry.linked_quests?.length) {
           const connected = node("details", "quest-location");
@@ -4371,9 +4462,42 @@ function loadProfessionReference(pid) {
         Object.entries(data.npcs || {}).map(([id, value]) => [id, { ...value, ...MagazGuides.npcs[id] }]),
       ),
     );
+    installReferenceItems(data.items);
     MagazGrowth.install(data);
     loadedProfessionReferences.add(descriptor.path);
   });
+}
+function enrichStaticGuide(guide, entities = {}) {
+  for (const boss of guide.bosses || []) {
+    const id = boss.npc_id || Number(/\/npcs\/(\d+)/.exec(boss.npc_url || boss.url || "")?.[1]),
+      facts = entities.bosses?.[id];
+    if (!facts) continue;
+    if (!boss.name || /^NPC #/.test(boss.name)) boss.name = facts.name || "Boss non identificato";
+    if (!boss.npc_url && facts.npc_url) boss.npc_url = facts.npc_url;
+  }
+  for (const quest of guide.quests || []) {
+    const first =
+        Number(
+          /\/quests\/(?:series\/)?(\d+)/.exec(quest.first_quest_url || quest.series_url || quest.url || "")?.[1],
+        ) ||
+        quest.preparation_chain?.[0]?.id ||
+        (quest.quest_ids?.length === 1 ? quest.quest_ids[0] : null),
+      facts = entities.quests?.[first];
+    if (!facts) continue;
+    if (!quest.name || /^(Quest|Catena di quest) #/.test(quest.name))
+      quest.name = facts.name || "Quest non identificata";
+    if (!quest.url && !quest.first_quest_url && facts.url) quest.url = facts.url;
+    if (!quest.pickup && facts.pickup) quest.pickup = facts.pickup;
+    for (const field of ["pickup_options", "pickup_objects", "pickup_items"])
+      if (!quest[field]?.length && facts[field]?.length) quest[field] = facts[field];
+    if (quest.quest_ids?.length > 1)
+      quest.chain_steps = quest.quest_ids.map((id) => entities.quests?.[id]).filter(Boolean);
+    if (quest.quest_ids?.length === 1) {
+      if (!quest.turnin && facts.turnin) quest.turnin = facts.turnin;
+      for (const field of ["pickup_options", "turnin_options", "pickup_objects", "pickup_items"])
+        if (!quest[field]?.length && facts[field]?.length) quest[field] = facts[field];
+    }
+  }
 }
 function loadDungeonReference(id) {
   const descriptor = shared.catalog?.reference?.dungeons?.[id];
@@ -4432,6 +4556,7 @@ function loadDungeonReference(id) {
         Object.entries(data.npcs || {}).map(([key, value]) => [key, { ...value, ...MagazGuides.npcs[key] }]),
       ),
     );
+    enrichStaticGuide(MagazGuides.links[id], data.entities);
     loadedDungeonReferences.add(descriptor.path);
   });
 }

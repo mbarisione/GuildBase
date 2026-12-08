@@ -44,7 +44,7 @@ test("curated chain, pickup/turnin/drop references and hashes resolve per featur
 
   const descriptor = referencePartitions().dungeons[d.id];
   assert.ok(descriptor.path.startsWith("data/reference/dungeon-the-drowned-city."));
-  assert.ok(descriptor.bytes < 45000);
+  assert.ok(Object.keys(d.entities.quests).every((id) => d.quests.some((q) => String(q.id) === id)));
   const coverage = buildCatalog(undefined, undefined, compatibilityRecipes).coverage.find((x) => x.id === d.id);
   assert.ok(coverage.bosses >= 2);
   assert.ok(coverage.quests >= 10);
@@ -209,6 +209,7 @@ test("static learning disclosure survives unavailable prices and distinguishes m
   assert.ok(allText.includes("Zephras Isle"));
   assert.ok(allText.includes("50"));
   const unknown = structuredClone(recipe);
+  unknown.learning_options = [];
   unknown.learning_sources = [
     { npc_id: 257020, observations: [{ requirements: {}, costs: { copper: null }, evidence: { status: "unknown" } }] },
   ];

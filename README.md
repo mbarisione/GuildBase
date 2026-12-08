@@ -146,3 +146,5 @@ Offline reference archive follow-up (separate branch; no deployment):
 [implementation, provenance, reuse and regeneration](docs/reference-archive-implementation.md),
 [35-dungeon coverage](docs/reference-archive-coverage.md),
 [machine-readable counts and sizes](docs/reference-archive-results.json).
+
+Static metadata completion and browser evidence: [field coverage and remaining IDs](docs/static-metadata-completion.md).

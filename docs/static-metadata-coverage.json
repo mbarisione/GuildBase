@@ -1,0 +1,3245 @@
+{
+  "base": "4cf8eb6",
+  "scope": {
+    "planner_recipes": 1518,
+    "craftables": 410,
+    "items": 1839,
+    "dungeons": 35
+  },
+  "snapshot_sha256": "1e983ef3e518715d002f9558b664c2abc3e63c6cb4c8be6850e65f1b798a78b7",
+  "before": {
+    "item.name": {
+      "available": 1839,
+      "total": 1839
+    },
+    "item.icon": {
+      "available": 25,
+      "total": 1839
+    },
+    "recipe.name": {
+      "available": 1518,
+      "total": 1518
+    },
+    "recipe.method": {
+      "available": 281,
+      "total": 1518
+    },
+    "recipe.trainer_vendor": {
+      "available": 281,
+      "total": 1518
+    },
+    "recipe.location": {
+      "available": 2,
+      "total": 1518
+    },
+    "recipe.required_skill": {
+      "available": 1254,
+      "total": 1518
+    },
+    "recipe.base_fee": {
+      "available": 6,
+      "total": 1518
+    },
+    "craftable.name": {
+      "available": 410,
+      "total": 410
+    },
+    "craftable.reagents": {
+      "available": 410,
+      "total": 410
+    },
+    "boss.name": {
+      "available": 251,
+      "total": 319
+    },
+    "boss.link": {
+      "available": 90,
+      "total": 319
+    },
+    "quest.name": {
+      "available": 520,
+      "total": 520
+    },
+    "quest.link": {
+      "available": 246,
+      "total": 520
+    },
+    "quest.faction": {
+      "available": 520,
+      "total": 520
+    },
+    "quest.pickup": {
+      "available": 409,
+      "total": 520
+    },
+    "quest.turnin": {
+      "available": 483,
+      "total": 520
+    },
+    "quest.location": {
+      "available": 352,
+      "total": 520
+    },
+    "quest.chain_start": {
+      "available": 520,
+      "total": 520
+    },
+    "recipe.provider_name": {
+      "available": 281,
+      "total": 1518
+    }
+  },
+  "after": {
+    "item.name": {
+      "available": 1839,
+      "total": 1839
+    },
+    "item.icon": {
+      "available": 1318,
+      "total": 1839
+    },
+    "recipe.name": {
+      "available": 1518,
+      "total": 1518
+    },
+    "recipe.method": {
+      "available": 1508,
+      "total": 1518
+    },
+    "recipe.trainer_vendor": {
+      "available": 869,
+      "total": 1518,
+      "not_applicable": 639
+    },
+    "recipe.provider_name": {
+      "available": 869,
+      "total": 1518,
+      "not_applicable": 639
+    },
+    "recipe.location": {
+      "available": 859,
+      "total": 1518,
+      "not_applicable": 639
+    },
+    "recipe.required_skill": {
+      "available": 1516,
+      "total": 1518
+    },
+    "recipe.base_fee": {
+      "available": 6,
+      "total": 1518
+    },
+    "craftable.name": {
+      "available": 410,
+      "total": 410
+    },
+    "craftable.reagents": {
+      "available": 410,
+      "total": 410
+    },
+    "boss.name": {
+      "available": 319,
+      "total": 319
+    },
+    "boss.link": {
+      "available": 267,
+      "total": 319
+    },
+    "quest.name": {
+      "available": 520,
+      "total": 520
+    },
+    "quest.link": {
+      "available": 474,
+      "total": 520
+    },
+    "quest.faction": {
+      "available": 520,
+      "total": 520
+    },
+    "quest.pickup": {
+      "available": 513,
+      "total": 520
+    },
+    "quest.turnin": {
+      "available": 500,
+      "total": 520
+    },
+    "quest.location": {
+      "available": 394,
+      "total": 520
+    },
+    "quest.chain_start": {
+      "available": 520,
+      "total": 520
+    }
+  },
+  "dungeons": [
+    {
+      "id": "alcaz-prison",
+      "boss_rows": 5,
+      "quest_rows": 1,
+      "preparation_rows": 1,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 1
+          },
+          "quest.faction": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.pickup": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.turnin": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.location": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.chain_start": {
+            "available": 1,
+            "total": 1
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 1
+          },
+          "quest.faction": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.pickup": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.turnin": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.location": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.chain_start": {
+            "available": 1,
+            "total": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "blackfathom-deeps",
+      "boss_rows": 8,
+      "quest_rows": 16,
+      "preparation_rows": 13,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 11,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 12,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 10,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 12,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        }
+      }
+    },
+    {
+      "id": "blackmaw-hold",
+      "boss_rows": 8,
+      "quest_rows": 5,
+      "preparation_rows": 3,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "blackrock-depths",
+      "boss_rows": 28,
+      "quest_rows": 31,
+      "preparation_rows": 30,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 9,
+            "total": 28
+          },
+          "boss.link": {
+            "available": 19,
+            "total": 28
+          },
+          "quest.name": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.link": {
+            "available": 19,
+            "total": 31
+          },
+          "quest.faction": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.pickup": {
+            "available": 28,
+            "total": 31
+          },
+          "quest.turnin": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.location": {
+            "available": 20,
+            "total": 31
+          },
+          "quest.chain_start": {
+            "available": 31,
+            "total": 31
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 28,
+            "total": 28
+          },
+          "boss.link": {
+            "available": 28,
+            "total": 28
+          },
+          "quest.name": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.link": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.faction": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.pickup": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.turnin": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.location": {
+            "available": 22,
+            "total": 31
+          },
+          "quest.chain_start": {
+            "available": 31,
+            "total": 31
+          }
+        }
+      }
+    },
+    {
+      "id": "city-of-dalaran",
+      "boss_rows": 8,
+      "quest_rows": 9,
+      "preparation_rows": 4,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "dire-maul-east",
+      "boss_rows": 5,
+      "quest_rows": 29,
+      "preparation_rows": 29,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.link": {
+            "available": 19,
+            "total": 29
+          },
+          "quest.faction": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 29
+          },
+          "quest.turnin": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.location": {
+            "available": 11,
+            "total": 29
+          },
+          "quest.chain_start": {
+            "available": 29,
+            "total": 29
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.link": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.faction": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.pickup": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.turnin": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.location": {
+            "available": 13,
+            "total": 29
+          },
+          "quest.chain_start": {
+            "available": 29,
+            "total": 29
+          }
+        }
+      }
+    },
+    {
+      "id": "dire-maul-north",
+      "boss_rows": 7,
+      "quest_rows": 29,
+      "preparation_rows": 29,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 7,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.link": {
+            "available": 20,
+            "total": 29
+          },
+          "quest.faction": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 29
+          },
+          "quest.turnin": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 29
+          },
+          "quest.chain_start": {
+            "available": 29,
+            "total": 29
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 7,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.link": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.faction": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.pickup": {
+            "available": 29,
+            "total": 29
+          },
+          "quest.turnin": {
+            "available": 28,
+            "total": 29
+          },
+          "quest.location": {
+            "available": 10,
+            "total": 29
+          },
+          "quest.chain_start": {
+            "available": 29,
+            "total": 29
+          }
+        }
+      }
+    },
+    {
+      "id": "dire-maul-west",
+      "boss_rows": 8,
+      "quest_rows": 31,
+      "preparation_rows": 31,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.link": {
+            "available": 20,
+            "total": 31
+          },
+          "quest.faction": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.pickup": {
+            "available": 18,
+            "total": 31
+          },
+          "quest.turnin": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.location": {
+            "available": 11,
+            "total": 31
+          },
+          "quest.chain_start": {
+            "available": 31,
+            "total": 31
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.link": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.faction": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.pickup": {
+            "available": 31,
+            "total": 31
+          },
+          "quest.turnin": {
+            "available": 30,
+            "total": 31
+          },
+          "quest.location": {
+            "available": 13,
+            "total": 31
+          },
+          "quest.chain_start": {
+            "available": 31,
+            "total": 31
+          }
+        }
+      }
+    },
+    {
+      "id": "excavation-site-wetlands",
+      "boss_rows": 3,
+      "quest_rows": 13,
+      "preparation_rows": 11,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 3,
+            "total": 3
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 3
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 10,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 11,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 10,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 3,
+            "total": 3
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 3
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 12,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 12,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 12,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        }
+      }
+    },
+    {
+      "id": "gnomeregan",
+      "boss_rows": 7,
+      "quest_rows": 22,
+      "preparation_rows": 20,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 2,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.link": {
+            "available": 19,
+            "total": 22
+          },
+          "quest.faction": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 22
+          },
+          "quest.turnin": {
+            "available": 18,
+            "total": 22
+          },
+          "quest.location": {
+            "available": 14,
+            "total": 22
+          },
+          "quest.chain_start": {
+            "available": 22,
+            "total": 22
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 7,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.link": {
+            "available": 21,
+            "total": 22
+          },
+          "quest.faction": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.pickup": {
+            "available": 21,
+            "total": 22
+          },
+          "quest.turnin": {
+            "available": 18,
+            "total": 22
+          },
+          "quest.location": {
+            "available": 14,
+            "total": 22
+          },
+          "quest.chain_start": {
+            "available": 22,
+            "total": 22
+          }
+        }
+      }
+    },
+    {
+      "id": "hall-of-thanes",
+      "boss_rows": 5,
+      "quest_rows": 5,
+      "preparation_rows": 5,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 1,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 4,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 4,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 3,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 2,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 4,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 3,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "kroldok-stronghold",
+      "boss_rows": 6,
+      "quest_rows": 7,
+      "preparation_rows": 5,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 6,
+            "total": 6
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 6
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 6,
+            "total": 6
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 6
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "lower-blackrock-spire",
+      "boss_rows": 16,
+      "quest_rows": 27,
+      "preparation_rows": 26,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 16,
+            "total": 16
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 16
+          },
+          "quest.name": {
+            "available": 27,
+            "total": 27
+          },
+          "quest.link": {
+            "available": 16,
+            "total": 27
+          },
+          "quest.faction": {
+            "available": 27,
+            "total": 27
+          },
+          "quest.pickup": {
+            "available": 25,
+            "total": 27
+          },
+          "quest.turnin": {
+            "available": 26,
+            "total": 27
+          },
+          "quest.location": {
+            "available": 19,
+            "total": 27
+          },
+          "quest.chain_start": {
+            "available": 27,
+            "total": 27
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 16,
+            "total": 16
+          },
+          "boss.link": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.name": {
+            "available": 27,
+            "total": 27
+          },
+          "quest.link": {
+            "available": 26,
+            "total": 27
+          },
+          "quest.faction": {
+            "available": 27,
+            "total": 27
+          },
+          "quest.pickup": {
+            "available": 27,
+            "total": 27
+          },
+          "quest.turnin": {
+            "available": 26,
+            "total": 27
+          },
+          "quest.location": {
+            "available": 19,
+            "total": 27
+          },
+          "quest.chain_start": {
+            "available": 27,
+            "total": 27
+          }
+        }
+      }
+    },
+    {
+      "id": "maraudon",
+      "boss_rows": 9,
+      "quest_rows": 15,
+      "preparation_rows": 12,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 1,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.link": {
+            "available": 9,
+            "total": 15
+          },
+          "quest.faction": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.location": {
+            "available": 14,
+            "total": 15
+          },
+          "quest.chain_start": {
+            "available": 15,
+            "total": 15
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 9,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.link": {
+            "available": 14,
+            "total": 15
+          },
+          "quest.faction": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.location": {
+            "available": 14,
+            "total": 15
+          },
+          "quest.chain_start": {
+            "available": 15,
+            "total": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "ragefire-chasm",
+      "boss_rows": 5,
+      "quest_rows": 5,
+      "preparation_rows": 5,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 3,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 4,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.link": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.faction": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.chain_start": {
+            "available": 5,
+            "total": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "razorfen-downs",
+      "boss_rows": 8,
+      "quest_rows": 15,
+      "preparation_rows": 14,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 7,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 1,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.link": {
+            "available": 7,
+            "total": 15
+          },
+          "quest.faction": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.pickup": {
+            "available": 12,
+            "total": 15
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.location": {
+            "available": 9,
+            "total": 15
+          },
+          "quest.chain_start": {
+            "available": 15,
+            "total": 15
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.link": {
+            "available": 12,
+            "total": 15
+          },
+          "quest.faction": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.location": {
+            "available": 11,
+            "total": 15
+          },
+          "quest.chain_start": {
+            "available": 15,
+            "total": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "razorfen-kraul",
+      "boss_rows": 9,
+      "quest_rows": 11,
+      "preparation_rows": 8,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 9,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 11
+          },
+          "quest.faction": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 11
+          },
+          "quest.turnin": {
+            "available": 5,
+            "total": 11
+          },
+          "quest.location": {
+            "available": 4,
+            "total": 11
+          },
+          "quest.chain_start": {
+            "available": 11,
+            "total": 11
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 9,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.link": {
+            "available": 9,
+            "total": 11
+          },
+          "quest.faction": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.pickup": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.turnin": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.location": {
+            "available": 9,
+            "total": 11
+          },
+          "quest.chain_start": {
+            "available": 11,
+            "total": 11
+          }
+        }
+      }
+    },
+    {
+      "id": "ruins-of-lordaeron",
+      "boss_rows": 8,
+      "quest_rows": 16,
+      "preparation_rows": 11,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 1,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 10,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 10,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 10,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 11,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        }
+      }
+    },
+    {
+      "id": "scarlet-monastery-armory",
+      "boss_rows": 1,
+      "quest_rows": 9,
+      "preparation_rows": 8,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 1,
+            "total": 1
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 1
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 1,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 1,
+            "total": 1
+          },
+          "boss.link": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "scarlet-monastery-cathedral",
+      "boss_rows": 3,
+      "quest_rows": 9,
+      "preparation_rows": 8,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 3,
+            "total": 3
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 3
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 1,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 3,
+            "total": 3
+          },
+          "boss.link": {
+            "available": 3,
+            "total": 3
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "scarlet-monastery-graveyard",
+      "boss_rows": 5,
+      "quest_rows": 7,
+      "preparation_rows": 6,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 5,
+            "total": 5
+          },
+          "boss.link": {
+            "available": 5,
+            "total": 5
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "scarlet-monastery-library",
+      "boss_rows": 2,
+      "quest_rows": 10,
+      "preparation_rows": 9,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 2,
+            "total": 2
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 2
+          },
+          "quest.name": {
+            "available": 10,
+            "total": 10
+          },
+          "quest.link": {
+            "available": 1,
+            "total": 10
+          },
+          "quest.faction": {
+            "available": 10,
+            "total": 10
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 10
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 10
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 10
+          },
+          "quest.chain_start": {
+            "available": 10,
+            "total": 10
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 2,
+            "total": 2
+          },
+          "boss.link": {
+            "available": 2,
+            "total": 2
+          },
+          "quest.name": {
+            "available": 10,
+            "total": 10
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 10
+          },
+          "quest.faction": {
+            "available": 10,
+            "total": 10
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 10
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 10
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 10
+          },
+          "quest.chain_start": {
+            "available": 10,
+            "total": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "scholomance",
+      "boss_rows": 15,
+      "quest_rows": 25,
+      "preparation_rows": 25,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 15,
+            "total": 15
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 15
+          },
+          "quest.name": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.link": {
+            "available": 5,
+            "total": 25
+          },
+          "quest.faction": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.pickup": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.turnin": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.location": {
+            "available": 24,
+            "total": 25
+          },
+          "quest.chain_start": {
+            "available": 25,
+            "total": 25
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 15,
+            "total": 15
+          },
+          "boss.link": {
+            "available": 15,
+            "total": 15
+          },
+          "quest.name": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.link": {
+            "available": 24,
+            "total": 25
+          },
+          "quest.faction": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.pickup": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.turnin": {
+            "available": 25,
+            "total": 25
+          },
+          "quest.location": {
+            "available": 24,
+            "total": 25
+          },
+          "quest.chain_start": {
+            "available": 25,
+            "total": 25
+          }
+        }
+      }
+    },
+    {
+      "id": "shadowfang-keep",
+      "boss_rows": 12,
+      "quest_rows": 7,
+      "preparation_rows": 6,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 10,
+            "total": 12
+          },
+          "boss.link": {
+            "available": 2,
+            "total": 12
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 4,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 5,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 12,
+            "total": 12
+          },
+          "boss.link": {
+            "available": 11,
+            "total": 12
+          },
+          "quest.name": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.link": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.faction": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.pickup": {
+            "available": 7,
+            "total": 7
+          },
+          "quest.turnin": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.location": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.chain_start": {
+            "available": 7,
+            "total": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "shapers-terrace",
+      "boss_rows": 8,
+      "quest_rows": 1,
+      "preparation_rows": 0,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 1
+          },
+          "quest.faction": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.pickup": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.turnin": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.location": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.chain_start": {
+            "available": 1,
+            "total": 1
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 8,
+            "total": 8
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 8
+          },
+          "quest.name": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.link": {
+            "available": 0,
+            "total": 1
+          },
+          "quest.faction": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.pickup": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.turnin": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.location": {
+            "available": 1,
+            "total": 1
+          },
+          "quest.chain_start": {
+            "available": 1,
+            "total": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "stormwind-stockade",
+      "boss_rows": 7,
+      "quest_rows": 8,
+      "preparation_rows": 8,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 7,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.link": {
+            "available": 6,
+            "total": 8
+          },
+          "quest.faction": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.pickup": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.turnin": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.location": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.chain_start": {
+            "available": 8,
+            "total": 8
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 7,
+            "total": 7
+          },
+          "boss.link": {
+            "available": 6,
+            "total": 7
+          },
+          "quest.name": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.faction": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.pickup": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.turnin": {
+            "available": 8,
+            "total": 8
+          },
+          "quest.location": {
+            "available": 7,
+            "total": 8
+          },
+          "quest.chain_start": {
+            "available": 8,
+            "total": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "stratholme-dead",
+      "boss_rows": 18,
+      "quest_rows": 16,
+      "preparation_rows": 16,
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 18,
+            "total": 18
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 18
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 3,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 18,
+            "total": 18
+          },
+          "boss.link": {
+            "available": 18,
+            "total": 18
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        }
+      }
+    },
+    {
+      "id": "stratholme-live",
+      "boss_rows": 18,
+      "quest_rows": 16,
+      "preparation_rows": 16,
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 18,
+            "total": 18
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 18
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 3,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 18,
+            "total": 18
+          },
+          "boss.link": {
+            "available": 18,
+            "total": 18
+          },
+          "quest.name": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.link": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.faction": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.pickup": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.turnin": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.location": {
+            "available": 15,
+            "total": 16
+          },
+          "quest.chain_start": {
+            "available": 16,
+            "total": 16
+          }
+        }
+      }
+    },
+    {
+      "id": "temple-of-atalhakkar",
+      "boss_rows": 16,
+      "quest_rows": 22,
+      "preparation_rows": 22,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 15,
+            "total": 16
+          },
+          "boss.link": {
+            "available": 1,
+            "total": 16
+          },
+          "quest.name": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.link": {
+            "available": 1,
+            "total": 22
+          },
+          "quest.faction": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.pickup": {
+            "available": 14,
+            "total": 22
+          },
+          "quest.turnin": {
+            "available": 21,
+            "total": 22
+          },
+          "quest.location": {
+            "available": 14,
+            "total": 22
+          },
+          "quest.chain_start": {
+            "available": 22,
+            "total": 22
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 16,
+            "total": 16
+          },
+          "boss.link": {
+            "available": 16,
+            "total": 16
+          },
+          "quest.name": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.link": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.faction": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.pickup": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.turnin": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.location": {
+            "available": 22,
+            "total": 22
+          },
+          "quest.chain_start": {
+            "available": 22,
+            "total": 22
+          }
+        }
+      }
+    },
+    {
+      "id": "the-deadmines",
+      "boss_rows": 13,
+      "quest_rows": 12,
+      "preparation_rows": 11,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 13,
+            "total": 13
+          },
+          "boss.link": {
+            "available": 12,
+            "total": 13
+          },
+          "quest.name": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.link": {
+            "available": 8,
+            "total": 12
+          },
+          "quest.faction": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.pickup": {
+            "available": 3,
+            "total": 12
+          },
+          "quest.turnin": {
+            "available": 4,
+            "total": 12
+          },
+          "quest.location": {
+            "available": 3,
+            "total": 12
+          },
+          "quest.chain_start": {
+            "available": 12,
+            "total": 12
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 13,
+            "total": 13
+          },
+          "boss.link": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.name": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.link": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.faction": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.pickup": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.turnin": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.location": {
+            "available": 10,
+            "total": 12
+          },
+          "quest.chain_start": {
+            "available": 12,
+            "total": 12
+          }
+        }
+      }
+    },
+    {
+      "id": "the-drowned-city",
+      "boss_rows": 6,
+      "quest_rows": 13,
+      "preparation_rows": 7,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 6,
+            "total": 6
+          },
+          "boss.link": {
+            "available": 2,
+            "total": 6
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 4,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 6,
+            "total": 6
+          },
+          "boss.link": {
+            "available": 2,
+            "total": 6
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 6,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        }
+      }
+    },
+    {
+      "id": "uldaman",
+      "boss_rows": 11,
+      "quest_rows": 30,
+      "preparation_rows": 28,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 4,
+            "total": 11
+          },
+          "boss.link": {
+            "available": 7,
+            "total": 11
+          },
+          "quest.name": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.link": {
+            "available": 18,
+            "total": 30
+          },
+          "quest.faction": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.pickup": {
+            "available": 24,
+            "total": 30
+          },
+          "quest.turnin": {
+            "available": 25,
+            "total": 30
+          },
+          "quest.location": {
+            "available": 22,
+            "total": 30
+          },
+          "quest.chain_start": {
+            "available": 30,
+            "total": 30
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 11,
+            "total": 11
+          },
+          "boss.link": {
+            "available": 11,
+            "total": 11
+          },
+          "quest.name": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.link": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.faction": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.pickup": {
+            "available": 30,
+            "total": 30
+          },
+          "quest.turnin": {
+            "available": 26,
+            "total": 30
+          },
+          "quest.location": {
+            "available": 23,
+            "total": 30
+          },
+          "quest.chain_start": {
+            "available": 30,
+            "total": 30
+          }
+        }
+      }
+    },
+    {
+      "id": "upper-blackrock-spire",
+      "boss_rows": 9,
+      "quest_rows": 26,
+      "preparation_rows": 25,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 9,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 0,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 26,
+            "total": 26
+          },
+          "quest.link": {
+            "available": 13,
+            "total": 26
+          },
+          "quest.faction": {
+            "available": 26,
+            "total": 26
+          },
+          "quest.pickup": {
+            "available": 24,
+            "total": 26
+          },
+          "quest.turnin": {
+            "available": 25,
+            "total": 26
+          },
+          "quest.location": {
+            "available": 19,
+            "total": 26
+          },
+          "quest.chain_start": {
+            "available": 26,
+            "total": 26
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 9,
+            "total": 9
+          },
+          "boss.link": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.name": {
+            "available": 26,
+            "total": 26
+          },
+          "quest.link": {
+            "available": 25,
+            "total": 26
+          },
+          "quest.faction": {
+            "available": 26,
+            "total": 26
+          },
+          "quest.pickup": {
+            "available": 26,
+            "total": 26
+          },
+          "quest.turnin": {
+            "available": 25,
+            "total": 26
+          },
+          "quest.location": {
+            "available": 19,
+            "total": 26
+          },
+          "quest.chain_start": {
+            "available": 26,
+            "total": 26
+          }
+        }
+      }
+    },
+    {
+      "id": "wailing-caverns",
+      "boss_rows": 10,
+      "quest_rows": 9,
+      "preparation_rows": 8,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 2,
+            "total": 10
+          },
+          "boss.link": {
+            "available": 8,
+            "total": 10
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 6,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 10,
+            "total": 10
+          },
+          "boss.link": {
+            "available": 9,
+            "total": 10
+          },
+          "quest.name": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.link": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.faction": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.pickup": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.turnin": {
+            "available": 9,
+            "total": 9
+          },
+          "quest.location": {
+            "available": 8,
+            "total": 9
+          },
+          "quest.chain_start": {
+            "available": 9,
+            "total": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "zul-farrak",
+      "boss_rows": 12,
+      "quest_rows": 13,
+      "preparation_rows": 12,
+      "shared_wing_scope": [],
+      "field_coverage": {
+        "before": {
+          "boss.name": {
+            "available": 6,
+            "total": 12
+          },
+          "boss.link": {
+            "available": 6,
+            "total": 12
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 7,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 11,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 11,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        },
+        "after": {
+          "boss.name": {
+            "available": 12,
+            "total": 12
+          },
+          "boss.link": {
+            "available": 12,
+            "total": 12
+          },
+          "quest.name": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.link": {
+            "available": 11,
+            "total": 13
+          },
+          "quest.faction": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.pickup": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.turnin": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.location": {
+            "available": 13,
+            "total": 13
+          },
+          "quest.chain_start": {
+            "available": 13,
+            "total": 13
+          }
+        }
+      }
+    }
+  ],
+  "acquisition": {
+    "gets": 16,
+    "successful_files": 15,
+    "bytes": 43536954,
+    "elapsed_seconds": 161.23,
+    "new_archives": 0,
+    "individual_metadata_entity_reads": 0,
+    "individual_art_reads": 6,
+    "combined_prior_and_current_gets": 92,
+    "combined_prior_and_current_bytes": 156911882,
+    "failures": [
+      {
+        "url": "https://raw.githubusercontent.com/nexus-devs/wow-classic-items/8339771805564c6de7850ff9428be8e841f69622/LICENSE",
+        "status": 404,
+        "evidence": "recorded console result; corrected to LICENSE.md using the cached source tree"
+      }
+    ]
+  },
+  "reference_version": "74f80a2082ec",
+  "limits": "Counts are visible facts or available image references, not proof that every remote image decoded. Quests are rendered rows/chains, not a sum of unique quest IDs. Fields for automatic/item/quest learning need no trainer; those are not applicable.",
+  "tests": [
+    {
+      "suite": "python-app",
+      "exit_code": 0,
+      "tail": [
+        "test_unallocated_target_never_invokes_remote_wranger_or_uploads (test_wrangler_target.TargetTests) ... ok",
+        "test_unallocated_target_supports_local_preparation_but_refuses_remote_operations (test_wrangler_target.TargetTests) ... ok",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 88 tests in 0.584s",
+        "",
+        "OK"
+      ]
+    },
+    {
+      "suite": "python-reference",
+      "exit_code": 0,
+      "tail": [
+        "test_upstream_dungeon_or_npc_conflict_is_not_silently_overwritten (test_reference_overrides.VerifiedOverrides) ... ok",
+        "test_valid_identity_preserves_id_mapping_and_quantity (test_reference_overrides.VerifiedOverrides) ... ok",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 28 tests in 0.759s",
+        "",
+        "OK"
+      ]
+    },
+    {
+      "suite": "python-metadata",
+      "exit_code": 0,
+      "tail": [
+        "test_valid_cache_does_not_make_requests_and_changed_source_fails_closed (__main__.StaticMetadataTests) ... ok",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 1 test in 0.004s",
+        "",
+        "OK"
+      ]
+    },
+    {
+      "suite": "javascript",
+      "exit_code": 0,
+      "tail": [
+        "ℹ suites 0",
+        "ℹ pass 180",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 12248.5331"
+      ]
+    },
+    {
+      "suite": "format",
+      "exit_code": 0,
+      "tail": [
+        "",
+        "> lint",
+        "> prettier --check \"{web,backend}/**/*.{js,mjs,cjs}\"",
+        "",
+        "Checking formatting...",
+        "All matched files use Prettier code style!"
+      ]
+    }
+  ]
+}

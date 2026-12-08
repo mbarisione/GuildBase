@@ -36,7 +36,7 @@ def validate(root=Path('dist')):
         paths=[info['path'] for kind in ('professions','dungeons') for info in partitioned.get(kind,{}).values()]
         paths += [source['license_path'] for source in partitioned.get('sources',{}).values()]
         for path in paths:
-            assert re.fullmatch(r'data/reference/(?:profession-\d+|dungeon-[a-z0-9-]+|license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink))\.[a-f0-9]{12}\.(?:json|txt)',path)
+            assert re.fullmatch(r'data/reference/(?:profession-\d+|dungeon-[a-z0-9-]+|license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink|wowsimsforever|classicitems))\.[a-f0-9]{12}\.(?:json|txt)',path)
             body=(root/path).read_bytes()
             assert hashlib.sha256(body).hexdigest()[:12] in path
             allowed.add(path)

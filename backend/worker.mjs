@@ -275,7 +275,9 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       }
       const referenceAsset =
         /^\/data\/reference\/(?:profession-\d+|dungeon-[a-z0-9-]+)\.[a-f0-9]{12}\.json$/.test(path) ||
-        /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests)\.[a-f0-9]{12}\.txt$/.test(path);
+        /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink|wowsimsforever|classicitems)\.[a-f0-9]{12}\.txt$/.test(
+          path,
+        );
       if (
         !referenceAsset &&
         ![
@@ -295,7 +297,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           "/icon-512.png",
           "/manifest.webmanifest",
         ].includes(path) &&
-        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486))\.jpg$/.test(
+        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486|11287|4470|2841|10938|2880|3466))\.jpg$/.test(
           path,
         )
       )
