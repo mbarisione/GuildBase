@@ -273,7 +273,11 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           if (response.headers.has(name)) headers.set(name, response.headers.get(name));
         return new Response(response.body, { status: response.status, headers });
       }
+      const referenceAsset =
+        /^\/data\/reference\/(?:profession-\d+|dungeon-[a-z0-9-]+)\.[a-f0-9]{12}\.json$/.test(path) ||
+        /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests)\.[a-f0-9]{12}\.txt$/.test(path);
       if (
+        !referenceAsset &&
         ![
           "/",
           "/index.html",
@@ -308,7 +312,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
         "Cache-Control",
         path === "/" || path === "/index.html"
           ? "no-store"
-          : /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
+          : referenceAsset || /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
             ? "public, max-age=31536000, immutable"
             : "public, no-cache",
       );

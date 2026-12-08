@@ -8,6 +8,91 @@ const root = path.resolve(__dirname, ".."),
   growth = require("../web/growth.js"),
   { ENGLISH_PROFESSIONS } = require("../web/app.js");
 const hash = (b) => crypto.createHash("sha256").update(b).digest("hex").slice(0, 12);
+function validatePartition(kind, id, value) {
+  if (kind === "professions") {
+    assert.equal(value.profession_id, Number(id), "Wrong profession partition");
+    const ids = new Set(),
+      eligible = new Map();
+    for (const recipe of value.recipes) {
+      assert.ok(Number.isInteger(recipe.id) && recipe.id > 0 && !ids.has(recipe.id), "Duplicate/invalid API recipe ID");
+      ids.add(recipe.id);
+      if (!recipe.planner_eligible) continue;
+      assert.equal(recipe.profession_id, Number(id));
+      assert.ok(["derived_exact", "explicit_reference"].includes(recipe.mapping));
+      assert.ok(Number.isInteger(recipe.spell_id) && recipe.spell_id > 0);
+      assert.ok(Number.isSafeInteger(recipe.yield) && recipe.yield > 0, "Unknown output cannot be planner eligible");
+      assert.ok(
+        recipe.model_start >= 1 &&
+          recipe.model_start <= recipe.yellow &&
+          recipe.yellow <= recipe.green &&
+          recipe.green < recipe.grey,
+      );
+      assert.ok(
+        recipe.materials.length &&
+          recipe.materials.every(
+            (m) => Number.isInteger(m.id) && m.id > 0 && Number.isInteger(m.quantity) && m.quantity > 0,
+          ),
+      );
+      eligible.set(recipe.id, recipe);
+    }
+    for (const [bin, references] of Object.entries(value.skill_index))
+      for (const rid of references) {
+        const recipe = eligible.get(rid);
+        assert.ok(recipe && recipe.model_start < Number(bin) + 10 && recipe.grey > Number(bin), "Invalid skill index");
+      }
+  } else {
+    assert.equal(value.id, id, "Wrong dungeon partition");
+    const ids = new Set();
+    for (const quest of value.quests) {
+      assert.ok(Number.isInteger(quest.id) && !ids.has(quest.id));
+      ids.add(quest.id);
+      assert.ok(["Alliance", "Horde", "Both"].includes(quest.faction));
+    }
+  }
+}
+function referencePartitions(outputDir = null) {
+  const base = path.join(root, "reference"),
+    file = path.join(base, "manifest.json");
+  if (!fs.existsSync(file)) return null;
+  const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+  const result = {
+    sources: structuredClone(manifest.sources),
+    blizzard: manifest.blizzard || null,
+    professions: {},
+    dungeons: {},
+  };
+  for (const [id, source] of Object.entries(result.sources)) {
+    const notice = fs.readFileSync(path.join(base, "licenses", id + "-MIT.txt")),
+      name = `license-${id}.${hash(notice)}.txt`;
+    source.license_path = "data/reference/" + name;
+    if (outputDir) {
+      fs.mkdirSync(path.join(outputDir, "reference"), { recursive: true });
+      fs.writeFileSync(path.join(outputDir, "reference", name), notice);
+    }
+  }
+  const npcs = JSON.parse(fs.readFileSync(path.join(base, "npcs.json"), "utf8"));
+  for (const [kind, folder] of [
+    ["professions", "professions"],
+    ["dungeons", "dungeons"],
+  ])
+    for (const [id, info] of Object.entries(manifest[kind])) {
+      const value = JSON.parse(fs.readFileSync(path.join(base, folder, id + ".json"), "utf8"));
+      validatePartition(kind, id, value);
+      if (kind === "dungeons") {
+        const ids = new Set([...value.bosses.map((b) => b.npc_id), ...value.quests.flatMap((q) => q.pickup_npc_ids)]);
+        value.npcs = Object.fromEntries([...ids].filter((id) => npcs[id]).map((id) => [id, npcs[id]]));
+      }
+      const bytes = JSON.stringify(value),
+        stamp = hash(bytes),
+        name = `${kind === "professions" ? "profession" : "dungeon"}-${id}.${stamp}.json`;
+      if (outputDir) {
+        fs.mkdirSync(path.join(outputDir, "reference"), { recursive: true });
+        fs.writeFileSync(path.join(outputDir, "reference", name), bytes);
+      }
+      result[kind][id] = { ...info, path: "data/reference/" + name, bytes: Buffer.byteLength(bytes) };
+    }
+  return result;
+}
 function buildCatalog(
   dungeons = JSON.parse(fs.readFileSync(path.join(root, "dungeons.json"))),
   g = guides,
@@ -92,6 +177,7 @@ function buildCatalog(
     source: d.source,
   }));
   const body = {
+    reference: referencePartitions(),
     ...dungeons,
     professions: ENGLISH_PROFESSIONS,
     items: [...items.values()],
@@ -112,16 +198,20 @@ if (require.main === module) {
   const output = process.argv[2];
   if (!output) throw Error("Explicit output required");
   const data = buildCatalog();
+  referencePartitions(path.dirname(output));
   fs.writeFileSync(output, JSON.stringify(data));
   console.log(
     JSON.stringify({
       reference_version: data.reference_version,
       dungeons: data.dungeons.length,
       covered_guides: Object.keys(guides.links).length,
-      modeled_recipes: growth.recipes.length,
+      modeled_recipes:
+        Object.values(data.reference?.professions || {}).reduce((n, p) => n + p.eligible, 0) || growth.recipes.length,
+      compatibility_recipes: growth.recipes.length,
+      reference_recipes: Object.values(data.reference?.professions || {}).reduce((n, p) => n + p.records, 0),
       reported_drops: data.drops.length,
       coverage: "partial",
     }),
   );
 }
-module.exports = { buildCatalog, hash };
+module.exports = { buildCatalog, hash, referencePartitions, validatePartition };

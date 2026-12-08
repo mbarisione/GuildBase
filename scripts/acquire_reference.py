@@ -37,7 +37,8 @@ def acquire(client, state, *, clock=time.monotonic, sleep=time.sleep):
     observed = {tuple(x) for x in state.get("forever_observed", [])}
 
     def save():
-        state.update(requests_this_execution=count, status=halted or "complete",
+        incomplete = any(e.get("status") != 200 or not isinstance(e.get("data"), dict) for e in responses.values())
+        state.update(requests_this_execution=count, status=halted or ("partial_sources" if incomplete else "complete"),
                      elapsed_seconds=round(clock() - started, 2), memberships=memberships,
                      exclusions=excluded, checked_at=iso(utc_now()))
         DIRECTORY.mkdir(parents=True, exist_ok=True)

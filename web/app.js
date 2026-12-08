@@ -979,9 +979,19 @@ function projectDisclosure() {
       node(
         "p",
         null,
-        "Ricette e oggetti: Blizzard. Crescita: BootyBayBroker, guide.wow4ever.se e bindonforever.com; fonti e limiti disponibili nella pagina.",
+        "Ricette, quantit\u00e0 e reagenti: Blizzard. Riferimenti compatibili: LibProfessionDB e AllTheThings; provenienza, licenze e limiti disponibili nella pagina.",
       ),
     );
+  if (["professions", "dungeons", "calendar"].includes(state.route))
+    for (const [id, source] of Object.entries(shared.catalog?.reference?.sources || {})) {
+      const p = node("p", "muted", `${source.attribution} ? ${source.version} ? `),
+        a = node("a", null, "Licenza e attribuzione");
+      a.href = DATA_ROOT + source.license_path;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.append(a);
+      content.append(p);
+    }
   if (state.route === "professions") {
     content.append(
       node(
@@ -1005,7 +1015,7 @@ function projectDisclosure() {
         node(
           "p",
           null,
-          "Catalogo statico verificato: quattro ricette Blacksmithing, intervalli 95\u2013170. La copertura personale dipende da conoscenza e rango. Probabilit\u00e0 stimata lineare fra giallo e grigio, non confermata da Blizzard. Le creazioni sono arrotondate per eccesso e non garantiscono un guadagno. Prezzi mancanti impediscono un totale completo; le scorte non vengono lette.",
+          "Cataloghi statici per professione: definizioni Blizzard e soglie compatibili, con provenienza distinta. Gli incroci derivati non sono identificatori ufficiali Blizzard. La copertura personale dipende da conoscenza e rango. Probabilit\u00e0 stimata lineare fra giallo e grigio, non confermata da Blizzard. Le creazioni sono arrotondate per eccesso e non garantiscono un guadagno. Prezzi mancanti impediscono un totale completo; le scorte non vengono lette.",
         ),
       );
       for (const url of [
@@ -1374,8 +1384,11 @@ function renderCraftables(data) {
   target.append(list);
 }
 let growthEvidence = null;
+function memberProfessions(member) {
+  return [...(member?.primary_professions || []), ...(member?.secondary_professions || [])];
+}
 function growthStartingScore(member, professionId) {
-  const p = member?.primary_professions?.find((p) => p.id === professionId);
+  const p = memberProfessions(member).find((p) => p.id === professionId);
   const observed = member?.freshness?.professions;
   return typeof observed === "string" &&
     Number.isFinite(Date.parse(observed)) &&
@@ -1460,6 +1473,15 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
     for (const material of step.materials) tiles.append(materialTile(material, icons));
     card.append(tiles);
     if (learning) {
+      card.append(
+        node(
+          "small",
+          "muted",
+          Number.isInteger(step.recipe.learn_skill)
+            ? "Requisito di apprendimento: " + step.recipe.learn_skill
+            : "Requisiti di apprendimento non verificati",
+        ),
+      );
       const line = node("p", "learning-line");
       if (facts?.verified && facts.method === "trainer") {
         line.append(document.createTextNode("Da apprendere da "));
@@ -1468,6 +1490,17 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
         trainer.target = "_blank";
         trainer.rel = "noopener noreferrer";
         line.append(trainer, document.createTextNode(" \u00b7 " + facts.zone));
+      } else if (facts?.verified && facts.method === "vendor") {
+        const vendor = facts.vendors.find((v) => v.id === facts.selected_vendor_id) || facts.vendors[0];
+        line.append(document.createTextNode("Ricetta acquistabile da "));
+        if (vendor) {
+          const link = node("a", null, vendor.name || "NPC #" + vendor.id);
+          link.href = vendor.npc_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          line.append(link);
+        }
+        if (!facts.fee_verified) line.append(document.createTextNode(" ? Valuta o costo da verificare"));
       } else line.textContent = "Metodo di apprendimento non verificato";
       card.append(line);
       const fee = node("p", "learning-fee");
@@ -1567,22 +1600,30 @@ async function readKnownAuction(path, onData, controller) {
   return data;
 }
 function growthRelevantIds(member, from, to, professionId = 164) {
-  const profession = member?.primary_professions?.find((p) => p.id === professionId);
+  const profession = memberProfessions(member).find((p) => p.id === professionId);
   if (!profession || !Number.isInteger(from) || !Number.isInteger(to) || to <= from || to > 300) return [];
-  const recipes = MagazGrowth.recipes.filter(
-    (r) =>
-      r.profession_id === professionId &&
-      MagazGrowth.route(
-        r,
-        Math.max(from, r.model_start ?? r.orange),
-        Math.min(to, r.grey, profession.max ?? to),
-        member,
-        [],
-      ),
+  const recipes = MagazGrowth.range(professionId, from, to).filter((r) =>
+    MagazGrowth.route(
+      r,
+      Math.max(from, r.model_start ?? r.orange),
+      Math.min(to, r.grey, profession.max ?? to),
+      member,
+      [],
+    ),
   );
   return [...new Set(recipes.flatMap((r) => r.materials.map((m) => m.id)))].sort((a, b) => a - b);
 }
-function growthPrices(ids, onData) {
+async function growthPrices(ids, onData) {
+  const generation = accountGeneration;
+  // Reuse existing shared cache/requests; the existing quotes API accepts 20 IDs.
+  for (let offset = 0; offset < ids.length; offset += 20) {
+    if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
+    await growthPriceBatch(ids.slice(offset, offset + 20), (_items, pending) =>
+      onData(knownPrices(ids), pending || offset + 20 < ids.length),
+    );
+  }
+}
+function growthPriceBatch(ids, onData) {
   if (ids.every((id) => memoryPriceFresh(quoteMemory.get(id)))) {
     onData(knownPrices(ids), false);
     return Promise.resolve();
@@ -1607,15 +1648,19 @@ function renderGrowth() {
   const target = $("#growth-content");
   target.replaceChildren();
   if (!state.data) return;
-  const members = state.data.members.filter((m) =>
-      (m.primary_professions || []).some((p) => p.id === 164 || professionName(p) === "Blacksmithing"),
-    ),
+  const supported = shared.catalog?.reference?.professions || { 164: { eligible: 4 } };
+  const available = (m) => memberProfessions(m).filter((p) => supported[p.id]?.eligible > 0);
+  const members = state.data.members.filter((m) => available(m).length),
     main = personalMain(state.data, state.selection),
     member = members.find((m) => String(m.id) === String(main?.id)) || members[0];
   const form = node("form", "shared-form growth-form"),
     who = field(form, "Osservazione del personaggio", selectOptions(members.map((m) => [String(m.id), m.name])));
   if (member) who.value = String(member.id);
-  const profession = field(form, "Professione", selectOptions([["164", "Blacksmithing"]])),
+  const profession = field(
+      form,
+      "Professione",
+      selectOptions(available(member).map((p) => [String(p.id), professionName(p)])),
+    ),
     start = node("output", "growth-start"),
     end = node("input");
   end.type = "number";
@@ -1660,8 +1705,44 @@ function renderGrowth() {
     button.disabled = score === null;
     end.value = score === null ? 140 : Math.min(300, Math.ceil((score + 1) / 10) * 10);
     status.textContent = score === null ? "Punteggio osservato non disponibile. Scegli un altro personaggio." : "";
+    const pid = Number(profession.value),
+      descriptor = shared.catalog?.reference?.professions?.[pid];
+    if (descriptor && score !== null) {
+      const serial = sequence,
+        generation = accountGeneration,
+        referenceMember = who.value;
+      const currentReference = () =>
+        generation === accountGeneration &&
+        Number(profession.value) === pid &&
+        who.value === referenceMember &&
+        form.isConnected;
+      button.disabled = true;
+      status.textContent = "Caricamento dei riferimenti della professione...";
+      loadProfessionReference(pid)
+        .then(() => {
+          if (!currentReference()) return;
+          button.disabled = false;
+          if (sequence === serial)
+            status.textContent =
+              "Intervalli coperti: " +
+              descriptor.intervals.map(([a, b]) => a + "\u2013" + b).join(", ") +
+              ". Copertura personale subordinata alle ricette conosciute e al rango.";
+        })
+        .catch(() => {
+          if (currentReference()) status.textContent = "Riferimenti non disponibili. Riapri Crescita per riprovare.";
+        });
+    }
   }
-  who.addEventListener("change", defaults);
+  who.addEventListener("change", () => {
+    const previous = profession.value;
+    profession.replaceChildren(
+      ...selectOptions(
+        available(members.find((m) => String(m.id) === who.value)).map((p) => [String(p.id), professionName(p)]),
+      ).childNodes,
+    );
+    if ([...profession.options].some((option) => option.value === previous)) profession.value = previous;
+    defaults();
+  });
   profession.addEventListener("change", defaults);
   end.addEventListener("input", () => {
     invalidate();
@@ -1682,15 +1763,15 @@ function renderGrowth() {
     const valid = () => serial === sequence && generation === accountGeneration && output.isConnected;
     function draw(quotes, pending = false) {
       if (!valid()) return;
-      const plan = MagazGrowth.plan(from, to, m, quotes);
+      const plan = MagazGrowth.plan(from, to, m, quotes, Number(profession.value));
       growthEvidence = { member: m, quotes };
       if (plan.invalid) {
         output.replaceChildren(empty("Inserisci un intervallo valido tra 1 e 300."));
         return;
       }
-      const p = m?.primary_professions?.find((p) => p.id === Number(profession.value));
-      const alternatives = MagazGrowth.recipes
-        .filter((r) => !p?.recipes.some((k) => k.id === r.id))
+      const p = memberProfessions(m).find((p) => p.id === Number(profession.value));
+      const alternatives = MagazGrowth.range(Number(profession.value), from, to)
+        .filter((r) => !p?.recipes?.some((k) => k.id === r.id))
         .map((r) =>
           MagazGrowth.route(
             r,
@@ -3176,10 +3257,41 @@ function renderDungeons() {
     sources.append(p);
   }
 }
-function questGuide(d, { preparation = false } = {}) {
+function questGuide(d, { preparation = false, skipReference = false } = {}) {
   const section = node("section", "detail-section quest-guide"),
     guide = MagazGuides.links[d.id];
   if (preparation) section.classList.add("quest-preparation");
+  const descriptor = shared.catalog?.reference?.dungeons?.[d.id];
+  if (descriptor && !skipReference && !loadedDungeonReferences.has(descriptor.path)) {
+    section.append(node("p", "muted", "Caricamento dei riferimenti dell'istanza..."));
+    loadDungeonReference(d.id)
+      .then(() => {
+        if (section.isConnected) section.replaceWith(questGuide(d, { preparation }));
+      })
+      .catch(() => {
+        if (section.isConnected) {
+          const failure = node(
+            "p",
+            "availability",
+            "Riferimenti aggiuntivi non disponibili. I dati precedenti sono conservati.",
+          );
+          section.replaceChildren(
+            questGuide(d, { preparation, skipReference: true }),
+            failure,
+            action("Riprova", () => section.replaceWith(questGuide(d, { preparation }))),
+          );
+        }
+      });
+    return section;
+  }
+  if (guide?.shared_instance_scope?.length)
+    section.append(
+      node(
+        "small",
+        "coverage-note",
+        "Riferimenti condivisi dell'istanza: associazione alle singole ali non verificata.",
+      ),
+    );
   for (const [key, title] of preparation
     ? [["quests", "Quest"]]
     : [
@@ -3229,6 +3341,9 @@ function questGuide(d, { preparation = false } = {}) {
         });
         row.append(marker, explanation);
       }
+      if (entry.availability_flags?.length)
+        row.append(node("small", "availability", "Disponibilit? da verificare nel gioco"));
+      if (entry.status === "classic_inherited") row.append(node("small", "muted", "Riferimento Classic ereditato"));
       if (entry.faction)
         row.append(
           node(
@@ -3244,7 +3359,11 @@ function questGuide(d, { preparation = false } = {}) {
   }
   if (guide?.partial !== false)
     section.append(
-      node("small", "coverage-note", guide ? "Copertura verificata parziale" : "Copertura non disponibile"),
+      node(
+        "small",
+        "coverage-note",
+        guide ? "Copertura parziale ? base Classic e riscontri Forever" : "Copertura non disponibile",
+      ),
     );
   return section;
 }
@@ -4089,6 +4208,72 @@ function groupDialog(slot, group) {
 }
 // Only public, non-account-specific JSON enters this in-flight map. HTTP
 // revalidation supplies freshness; resolved bodies are not persisted here.
+const loadedProfessionReferences = new Set(),
+  loadedDungeonReferences = new Set();
+function loadProfessionReference(pid) {
+  const descriptor = shared.catalog?.reference?.professions?.[pid];
+  if (!descriptor || loadedProfessionReferences.has(descriptor.path)) return Promise.resolve();
+  return publicJSON(DATA_ROOT + descriptor.path, { reference: true }).then((data) => {
+    if (data.profession_id !== pid) throw Error("Riferimento incompatibile");
+    MagazGrowth.install(data);
+    loadedProfessionReferences.add(descriptor.path);
+  });
+}
+function loadDungeonReference(id) {
+  const descriptor = shared.catalog?.reference?.dungeons?.[id];
+  if (!descriptor || loadedDungeonReferences.has(descriptor.path)) return Promise.resolve();
+  return publicJSON(DATA_ROOT + descriptor.path, { reference: true }).then((data) => {
+    if (data.id !== id) throw Error("Riferimento incompatibile");
+    const old = MagazGuides.links[id] || {},
+      covered = new Set((old.quests || []).flatMap((q) => q.quest_ids || []));
+    const quests = (data.quests || []).filter((q) => !covered.has(q.id));
+    // Connected prerequisites of the same faction appear once as a chain.
+    const groups = [];
+    for (const q of quests) {
+      const connected = groups.filter(
+        (g) =>
+          g[0].faction === q.faction &&
+          g.some((x) => q.prerequisite_ids.includes(x.id) || x.prerequisite_ids.includes(q.id)),
+      );
+      if (!connected.length) groups.push([q]);
+      else {
+        connected[0].push(q);
+        for (const other of connected.slice(1)) {
+          connected[0].push(...other);
+          groups.splice(groups.indexOf(other), 1);
+        }
+      }
+    }
+    const imported = groups.map((group) => {
+      const ids = new Set(group.map((q) => q.id)),
+        first = group.find((q) => !q.prerequisite_ids.some((id) => ids.has(id))) || group[0];
+      return { ...first, quest_ids: [...ids], name: group.length > 1 ? "Catena di quest #" + first.id : first.name };
+    });
+    const bosses = [...(old.bosses || [])];
+    for (const boss of data.bosses || [])
+      if (
+        !bosses.some(
+          (b) => b.npc_id === boss.npc_id || (b.npc_url || b.url || "").includes("/npcs/" + boss.npc_id + "/"),
+        )
+      )
+        bosses.push(boss);
+    MagazGuides.links[id] = {
+      ...old,
+      bosses,
+      quests: [...(old.quests || []), ...imported],
+      partial: true,
+      shared_instance_scope: data.shared_instance_scope,
+      status: data.status,
+    };
+    Object.assign(
+      MagazGuides.npcs,
+      Object.fromEntries(
+        Object.entries(data.npcs || {}).map(([key, value]) => [key, { ...value, ...MagazGuides.npcs[key] }]),
+      ),
+    );
+    loadedDungeonReferences.add(descriptor.path);
+  });
+}
 const publicRequests = new Map();
 function publicJSON(url, { reference = false } = {}) {
   if (!publicRequests.has(url)) {
@@ -4153,6 +4338,7 @@ async function startShared(loading) {
   renderDungeons();
   renderCalendar();
   renderAccount();
+  if (state.route === "professions" && state.professionPage === "growth") renderGrowth();
   await refreshAgenda();
   if (state.route === "auction") openAuction();
 }

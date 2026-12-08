@@ -32,6 +32,16 @@ def validate(root=Path('dist')):
         reference=json.loads((root/'data/catalog.json').read_text(encoding='utf-8'))
         assert reference['reference_version']==version[1] and len(reference['dungeons'])==35
         assert len({d['id'] for d in reference['coverage']})==35
+        partitioned=reference.get('reference') or {}
+        paths=[info['path'] for kind in ('professions','dungeons') for info in partitioned.get(kind,{}).values()]
+        paths += [source['license_path'] for source in partitioned.get('sources',{}).values()]
+        for path in paths:
+            assert re.fullmatch(r'data/reference/(?:profession-\d+|dungeon-[a-z0-9-]+|license-(?:libprofessiondb|allthethings|everythingquests))\.[a-f0-9]{12}\.(?:json|txt)',path)
+            body=(root/path).read_bytes()
+            assert hashlib.sha256(body).hexdigest()[:12] in path
+            allowed.add(path)
+        assert 'reference' not in dashboard  # no full catalog in initial observations
+
         for name in ('growth.js','guides.js'):
             stamp=hashlib.sha256((root/name).read_bytes()).hexdigest()[:12]
             assert f'src="{name}?v={stamp}"' in html

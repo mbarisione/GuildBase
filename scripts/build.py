@@ -27,6 +27,13 @@ def main() -> None:
     (DIST / "data").mkdir(exist_ok=True)
     (DIST / "data" / "players.json").write_text(json.dumps(players, ensure_ascii=False, indent=2), encoding="utf-8")
     shutil.copy2(ROOT / 'dungeons.json', DIST / 'data' / 'dungeons.json')
+    # Remove only prior generated reference assets in this build's own data directory.
+    reference_dir = DIST / 'data/reference'
+    if reference_dir.exists():
+        assert reference_dir.resolve().is_relative_to(DIST.resolve())
+        for old in reference_dir.iterdir():
+            if old.is_file() and re.fullmatch(r'(?:profession-\d+|dungeon-[a-z0-9-]+|license-[a-z]+)\.[a-f0-9]{12}\.(?:json|txt)',old.name):
+                old.unlink()
     # Static reference catalog is validated before publication, not scraped at runtime.
     subprocess.run(["node", str(ROOT / "scripts/reference_catalog.cjs"), str(DIST / "data/catalog.json")],check=True,cwd=ROOT)
     catalog=json.loads((DIST / "data/catalog.json").read_text(encoding="utf-8"))

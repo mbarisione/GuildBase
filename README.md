@@ -126,3 +126,17 @@ The formatter is development-only; its independent JavaScript quality workflow d
 
 
 Candidate PR #20 data-loading map, coverage and measurements: [docs/pr20-data-loading.md](docs/pr20-data-loading.md). Production rollout remains separate.
+
+
+### Cataloghi statici del candidato PR #20
+
+Il checkpoint 2 acquisisce le definizioni Blizzard con un workflow di sviluppo
+separato e limitato; la raccolta oraria resta invariata. Crescita usa partizioni per
+professione e indici per intervallo, con identificatori API e spell distinti.
+I riferimenti dungeon applicano una base Classic e correzioni Forever, conservando
+copertura parziale, nomi mancanti e ambiti condivisi delle ali.
+
+Inventario, dimensioni e limiti: [risultati checkpoint 2](docs/pr20-reference-results.md).
+Riproduzione e provenienza: [implementazione](docs/pr20-reference-implementation.md).
+Il candidato resta in bozza: build complete, verifica browser e distribuzione sono
+riservate al checkpoint 3. Nessuna pubblicazione avviene dal workflow di acquisizione.

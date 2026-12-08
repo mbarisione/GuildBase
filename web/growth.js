@@ -1,4 +1,4 @@
-// Small independently attributed Forever catalog. Not a complete recipe database.
+// Planner with lazy profession partitions. Four legacy records remain as compatibility fallback only.
 const MagazGrowth = (() => {
   const source = "https://bootybaybroker.com/forever/professions/leveling/blacksmithing";
   const recipes = [
@@ -94,6 +94,46 @@ const MagazGrowth = (() => {
       threshold_source: "https://bindonforever.com/spell/9987",
     },
   );
+  // Only the requested profession partition is installed. Index by ten-point bands.
+  const indexes = new Map();
+  function install(partition) {
+    const pid = partition.profession_id;
+    if (!Number.isInteger(pid) || !Array.isArray(partition.recipes)) throw Error("Invalid profession reference");
+    const rows = partition.recipes.filter((r) => r.profession_id === pid && r.planner_eligible === true);
+    recipes.splice(0, recipes.length, ...recipes.filter((r) => r.profession_id !== pid), ...rows);
+    if (partition.skill_index) {
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      indexes.set(
+        pid,
+        new Map(
+          Object.entries(partition.skill_index).map(([bin, ids]) => [
+            Number(bin),
+            ids.map((id) => byId.get(id)).filter(Boolean),
+          ]),
+        ),
+      );
+    } else indexes.delete(pid);
+  }
+  function range(pid, start, target) {
+    if (!indexes.has(pid)) {
+      const bins = new Map();
+      for (const recipe of recipes.filter((r) => r.profession_id === pid))
+        for (
+          let bin = Math.floor((recipe.model_start ?? recipe.orange) / 10) * 10;
+          bin < Math.min(300, recipe.grey);
+          bin += 10
+        ) {
+          if (!bins.has(bin)) bins.set(bin, []);
+          bins.get(bin).push(recipe);
+        }
+      indexes.set(pid, bins);
+    }
+    const found = new Map();
+    for (let bin = Math.floor(start / 10) * 10; bin < target; bin += 10)
+      for (const recipe of indexes.get(pid).get(bin) || [])
+        if ((recipe.model_start ?? recipe.orange) < target && recipe.grey > start) found.set(recipe.id, recipe);
+    return [...found.values()];
+  }
   function route(recipe, start, target, member, quotes = []) {
     if (
       !Number.isInteger(start) ||
@@ -103,8 +143,11 @@ const MagazGrowth = (() => {
       target > recipe.grey
     )
       return null;
-    const profession = member?.primary_professions?.find((p) => p.id === 164 || p.name === "Blacksmithing");
+    const profession = [...(member?.primary_professions || []), ...(member?.secondary_professions || [])].find(
+      (p) => p.id === recipe.profession_id,
+    );
     const known = !!profession?.recipes?.some((r) => r.id === recipe.id);
+    if (!known && Number.isInteger(recipe.learn_skill) && start < recipe.learn_skill) return null;
     let expected = 0,
       guaranteed = true;
     for (let skill = start; skill < target; skill++) {
@@ -149,22 +192,22 @@ const MagazGrowth = (() => {
   }
   function knowledge(member, catalog) {
     if (!member) return null;
-    return {
-      ...member,
-      primary_professions: (member.primary_professions || []).map((p) => ({
+    const result = { ...member };
+    for (const field of ["primary_professions", "secondary_professions"])
+      result[field] = (member[field] || []).map((p) => ({
         ...p,
         recipes: (catalog || [])
           .filter((r) => r.profession_id === p.id && r.crafters?.some((c) => String(c.id) === String(member.id)))
           .map((r) => ({ id: r.recipe_id })),
-      })),
-    };
+      }));
+    return result;
   }
-  function plan(start, target, member, quotes = []) {
+  function plan(start, target, member, quotes = [], professionId = 164) {
     if (!Number.isInteger(start) || !Number.isInteger(target) || target <= start || start < 1 || target > 300)
       return { steps: [], gaps: [], invalid: true };
     const intervals = [];
     for (let skill = start; skill < target; skill++) {
-      const available = recipes
+      const available = range(professionId, skill, skill + 1)
         .map((recipe) => route(recipe, skill, skill + 1, member, quotes))
         .filter((r) => r?.known && r.prerequisite);
       available.sort((a, b) => {
@@ -195,6 +238,8 @@ const MagazGrowth = (() => {
   }
   return {
     recipes,
+    install,
+    range,
     route,
     plan,
     knowledge,

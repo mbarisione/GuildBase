@@ -61,6 +61,17 @@ class AcquisitionTests(unittest.TestCase):
             self.assertEqual(result["status"], "halted_http_" + str(status))
             self.assertEqual(saved["requests_this_execution"], 1)
 
+    def test_source_failures_stop_after_three_without_retry(self):
+        value = state(); value['forever_observed'] = [[164, 3]]
+        result, client, saved = self.run_acquisition(value, 503)
+        self.assertEqual(len(client.calls), 3)
+        self.assertEqual(result['status'], 'halted_source_failure')
+
+    def test_isolated_transport_failures_are_reported_as_partial(self):
+        result, client, saved = self.run_acquisition(state(), 0)
+        self.assertEqual(len(client.calls), 2)
+        self.assertEqual(saved['status'], 'partial_sources')
+
     def test_forever_observed_variant_is_retained(self):
         value = state(); value["forever_observed"] = [[164, 3]]
         result, client, _ = self.run_acquisition(value)
