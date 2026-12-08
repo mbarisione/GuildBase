@@ -90,7 +90,7 @@ async function expire(env) {
 async function create(env, runId = null) {
   const id = crypto.randomUUID();
   return env.DB.prepare(
-    `INSERT INTO collection_job(id,request_id,run_id,state,requested_at,lease_until,error,retry_at) VALUES(1,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),${CLOCK}+2100000,'',0) ON CONFLICT(id) DO UPDATE SET request_id=excluded.request_id,run_id=excluded.run_id,state=excluded.state,requested_at=excluded.requested_at,lease_until=excluded.lease_until,observed_at=NULL,finished_at=NULL,error='',retry_at=0 WHERE (collection_job.state NOT IN ('queued','running') OR collection_job.lease_until<=${CLOCK}) AND collection_job.retry_at<=${CLOCK} RETURNING *`,
+    `INSERT INTO collection_job(id,request_id,run_id,state,requested_at,lease_until,error,retry_at) VALUES(1,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),${CLOCK}+2100000,'',0) ON CONFLICT(id) DO UPDATE SET request_id=excluded.request_id,run_id=excluded.run_id,state=excluded.state,requested_at=excluded.requested_at,lease_until=excluded.lease_until,finished_at=NULL,error='',retry_at=0 WHERE (collection_job.state NOT IN ('queued','running') OR collection_job.lease_until<=${CLOCK}) AND collection_job.retry_at<=${CLOCK} RETURNING *`,
   )
     .bind(id, runId, runId ? "running" : "queued")
     .first();
@@ -239,7 +239,7 @@ async function finish(env, runId, body) {
   );
   statements.push(
     env.DB.prepare(
-      `UPDATE collection_job SET state=?,observed_at=?,error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK}`,
+      `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK}`,
     ).bind(
       body.success ? "succeeded" : "failed",
       body.success ? body.observed_at : null,
@@ -294,7 +294,7 @@ async function cleanup(env, now = new Date()) {
 async function publishedVersion(env) {
   if (env.COLLECTION_ENABLED !== "true" || env.GUILDBASE_ENV === "test") return null;
   const job = await current(env);
-  return job?.state === "succeeded" ? job.observed_at : null;
+  return job?.observed_at || null;
 }
 async function route(request, env, ctx) {
   const path = new URL(request.url).pathname;
