@@ -15,7 +15,7 @@ TELEGRAM_ENABLED = "false"
 TELEGRAM_CHAT_TYPE = "channel"
 
 [assets]
-directory = "../web"
+directory = "../dist"
 binding = "ASSETS"
 run_worker_first = true
 
