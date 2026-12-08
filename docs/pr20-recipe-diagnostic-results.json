@@ -1,0 +1,159 @@
+{
+  "total_static_gets": 5,
+  "http_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "namespace_requested": "static-forever-eu",
+  "namespace_reported": "static-1.60.1_70399-forever-eu",
+  "locale": "en_US",
+  "runs": [
+    {
+      "id": 47913881496,
+      "url": "https://github.com/mbarisione/GuildBase/actions/runs/47913881496",
+      "head": "07578dfa96283bdffcb7b28ff110aa91366f451c",
+      "conclusion": "success"
+    },
+    {
+      "id": 47914324318,
+      "url": "https://github.com/mbarisione/GuildBase/actions/runs/47914324318",
+      "head": "145447c3357cce364186d8818a6c0eb946cd04df",
+      "conclusion": "success"
+    }
+  ],
+  "responses": [
+    {
+      "endpoint": "/data/wow/recipe/1653",
+      "http_status": 200,
+      "checked_at": "2026-12-07T20:39:23Z",
+      "top_level_fields": [
+        "_links",
+        "crafted_item",
+        "crafted_quantity",
+        "id",
+        "media",
+        "name",
+        "reagents"
+      ]
+    },
+    {
+      "endpoint": "/data/wow/recipe/4847",
+      "http_status": 200,
+      "checked_at": "2026-12-07T20:39:23Z",
+      "top_level_fields": [
+        "_links",
+        "crafted_item",
+        "crafted_quantity",
+        "description",
+        "id",
+        "media",
+        "name",
+        "reagents"
+      ]
+    },
+    {
+      "endpoint": "/data/wow/profession/index",
+      "http_status": 200,
+      "checked_at": "2026-12-07T20:39:24Z",
+      "top_level_fields": [
+        "_links",
+        "professions"
+      ]
+    },
+    {
+      "endpoint": "/data/wow/profession/164",
+      "http_status": 200,
+      "checked_at": "2026-12-07T20:39:24Z",
+      "top_level_fields": [
+        "_links",
+        "description",
+        "id",
+        "media",
+        "name",
+        "skill_tiers",
+        "type"
+      ]
+    },
+    {
+      "endpoint": "/data/wow/profession/164/skill-tier/2938",
+      "http_status": 200,
+      "checked_at": "2026-12-07T20:41:44Z",
+      "top_level_fields": [
+        "_links",
+        "categories",
+        "id",
+        "maximum_skill_level",
+        "minimum_skill_level",
+        "name"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "recipe_id": 1653,
+      "name": "Bronze Shortsword",
+      "crafted_item_id": 2850,
+      "crafted_quantity": {
+        "value": 1.0
+      },
+      "reagents": [
+        {
+          "item_id": 2841,
+          "quantity": 5
+        },
+        {
+          "item_id": 2880,
+          "quantity": 4
+        },
+        {
+          "item_id": 2319,
+          "quantity": 2
+        }
+      ],
+      "spell_id_present": false,
+      "learning_requirements_present": false
+    },
+    {
+      "recipe_id": 4847,
+      "name": "Iron Buckle",
+      "crafted_item_id": 7071,
+      "crafted_quantity": {
+        "value": 2.0
+      },
+      "reagents": [
+        {
+          "item_id": 3575,
+          "quantity": 1
+        }
+      ],
+      "spell_id_present": false,
+      "learning_requirements_present": false
+    }
+  ],
+  "profession_index_entries": 13,
+  "test_profession_ids": [
+    2933
+  ],
+  "skill_tier": {
+    "profession_id": 164,
+    "tier_id": 2938,
+    "minimum_skill_level": 1,
+    "maximum_skill_level": 75,
+    "categories": 33,
+    "recipe_rows": 507,
+    "distinct_recipe_ids": 507,
+    "sample_recipe_ids_both_listed": {
+      "1653": true,
+      "4847": true
+    },
+    "season_of_discovery_rows": 66
+  },
+  "evidence_sha256": {
+    "blizzard-recipe-probe.json": "1ef9b0d248fdeead4091f724262cbf6c2603f52e73e26551d83ed2d7c6af1328",
+    "blizzard-recipe-tier-probe.json": "f18d40e321c91972b46d429fdddaa5b54f6562b96d267cf48564bc14e09fb58c"
+  },
+  "policy": "Classic baseline with Forever overlay; provenance states and redistribution rights are independent. No new mappings inferred, records imported or application changes deployed."
+}

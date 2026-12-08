@@ -1,0 +1,330 @@
+import Accounts from "./account.mjs";
+const REPO = "mbarisione/GuildBase",
+  ISSUER = "https://token.actions.githubusercontent.com";
+const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",
+  ACTIVE = "state IN ('queued','running')";
+const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function fail(status, message) {
+  throw Object.assign(Error(message), { status });
+}
+const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+let keyCache = { at: 0, keys: [] };
+async function pipelineIdentity(request, env) {
+  const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
+  try {
+    if (!token || token.length > 12000) throw Error();
+    const parts = token.split(".");
+    if (parts.length !== 3) throw Error();
+    const header = JSON.parse(new TextDecoder().decode(decode(parts[0]))),
+      claims = JSON.parse(new TextDecoder().decode(decode(parts[1])));
+    const ref = "refs/heads/" + (env.COLLECTION_REF || "main"),
+      aud = new URL(env.APP_URL).origin + "/collection",
+      now = Date.now() / 1000;
+    if (
+      header.alg !== "RS256" ||
+      !header.kid ||
+      claims.iss !== ISSUER ||
+      claims.aud !== aud ||
+      claims.repository !== REPO ||
+      String(claims.repository_id) !== "1477827028" ||
+      String(claims.repository_owner_id) !== "161491242" ||
+      claims.ref !== ref ||
+      claims.workflow_ref !== REPO + "/.github/workflows/update.yml@" + ref ||
+      !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
+      !/^\d+$/.test(String(claims.run_id)) ||
+      !(claims.exp > now && claims.iat <= now + 30 && claims.exp - claims.iat <= 600) ||
+      claims.nbf > now + 30
+    )
+      throw Error();
+    let keys = env.TEST_COLLECTION_KEYS;
+    if (!keys) {
+      if (Date.now() - keyCache.at > 3600000 || !keyCache.keys.some((k) => k.kid === header.kid)) {
+        const r = await fetch(ISSUER + "/.well-known/jwks", {
+          signal: AbortSignal.timeout(10000),
+          cf: { cacheTtl: 3600 },
+        });
+        if (!r.ok) throw Error();
+        keyCache = { at: Date.now(), keys: (await r.json()).keys };
+      }
+      keys = keyCache.keys;
+    }
+    const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (!jwk) throw Error();
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, [
+      "verify",
+    ]);
+    if (
+      !(await crypto.subtle.verify(
+        "RSASSA-PKCS1-v1_5",
+        key,
+        decode(parts[2]),
+        new TextEncoder().encode(parts[0] + "." + parts[1]),
+      ))
+    )
+      throw Error();
+    return String(claims.run_id);
+  } catch (_) {
+    fail(401, "Identità della raccolta non verificata.");
+  }
+}
+async function current(env) {
+  return env.DB.prepare("SELECT * FROM collection_job WHERE id=1").first();
+}
+function publicJob(job) {
+  return job
+    ? {
+        request_id: job.request_id,
+        run_id: job.run_id,
+        state: job.state,
+        requested_at: job.requested_at,
+        observed_at: job.observed_at,
+        error: job.error,
+      }
+    : null;
+}
+async function expire(env) {
+  await env.DB.prepare(
+    `UPDATE collection_job SET state='failed',error='Tempo massimo della raccolta superato. Ultimi dati conservati.' WHERE id=1 AND ${ACTIVE} AND lease_until<=${CLOCK}`,
+  ).run();
+}
+async function create(env, runId = null) {
+  const id = crypto.randomUUID();
+  return env.DB.prepare(
+    `INSERT INTO collection_job(id,request_id,run_id,state,requested_at,lease_until,error,retry_at) VALUES(1,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),${CLOCK}+2100000,'',0) ON CONFLICT(id) DO UPDATE SET request_id=excluded.request_id,run_id=excluded.run_id,state=excluded.state,requested_at=excluded.requested_at,lease_until=excluded.lease_until,observed_at=NULL,finished_at=NULL,error='',retry_at=0 WHERE (collection_job.state NOT IN ('queued','running') OR collection_job.lease_until<=${CLOCK}) AND collection_job.retry_at<=${CLOCK} RETURNING *`,
+  )
+    .bind(id, runId, runId ? "running" : "queued")
+    .first();
+}
+async function dispatch(env, job) {
+  try {
+    const response = await (env.TEST_COLLECTION_FETCH || fetch)(
+      "https://api.github.com/repos/" + REPO + "/actions/workflows/update.yml/dispatches",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + env.GITHUB_COLLECTION_TOKEN,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "User-Agent": "MAGAZ-collector",
+        },
+        body: JSON.stringify({
+          ref: env.COLLECTION_REF || "main",
+          inputs: { target: env.GUILDBASE_ENV === "test" ? "test" : "production", request_id: job.request_id },
+        }),
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+    if (!response.ok && response.status < 500) {
+      const rate =
+        response.status === 429 || (response.status === 403 && response.headers.get("X-RateLimit-Remaining") === "0");
+      const delay = rate ? Math.max(60, Number(response.headers.get("Retry-After")) || 60) * 1000 : 0;
+      await env.DB.prepare(
+        `UPDATE collection_job SET state='failed',error=?,retry_at=${CLOCK}+? WHERE id=1 AND request_id=? AND run_id IS NULL AND state='queued' AND lease_until>${CLOCK}`,
+      )
+        .bind(
+          rate
+            ? "GitHub temporaneamente al limite. Riprova più tardi."
+            : "Avvio raccolta non riuscito (GitHub HTTP " + response.status + ").",
+          delay,
+          job.request_id,
+        )
+        .run();
+    }
+    // An ambiguous dispatch is never blindly repeated. The workflow can still claim
+    // this request; expiry gives a bounded recovery path if no runner arrives.
+  } catch (_) {
+    /* Preserve queued identity until a signed claim or expiry. */
+  }
+}
+async function requestRefresh(env, ctx) {
+  if (!env.GITHUB_COLLECTION_TOKEN) fail(503, "Avvio raccolta non configurato.");
+  await expire(env);
+  const won = await create(env),
+    job = won || (await current(env));
+  if (!won && job?.retry_at > Date.now()) fail(503, job.error);
+  if (won) {
+    const task = dispatch(env, won);
+    if (ctx?.waitUntil) ctx.waitUntil(task);
+    else await task;
+  }
+  return { job: publicJob(won || job), shared: !won };
+}
+async function claim(env, runId, requested, createdAt = null) {
+  await expire(env);
+  let job = await current(env);
+  if (
+    !requested &&
+    job?.finished_at &&
+    Number.isFinite(Date.parse(createdAt)) &&
+    Date.parse(createdAt) <= Date.parse(job.finished_at)
+  )
+    return { collect: false, job: publicJob(job) };
+  if (requested && job?.request_id !== requested) return { collect: false, job: publicJob(job) };
+  if (!requested && (!job || !["queued", "running"].includes(job.state))) {
+    const won = await create(env, runId);
+    if (won) return { collect: true, job: publicJob(won) };
+    job = await current(env);
+  }
+  if (!job) return { collect: false };
+  if (job.state === "running") return { collect: false, job: publicJob(job) };
+  if (job.state !== "queued") return { collect: false, job: publicJob(job) };
+  const changed = await env.DB.prepare(
+    `UPDATE collection_job SET state='running',run_id=?,lease_until=${CLOCK}+1800000 WHERE id=1 AND request_id=? AND state='queued' AND run_id IS NULL AND lease_until>${CLOCK} RETURNING *`,
+  )
+    .bind(runId, job.request_id)
+    .first();
+  return { collect: !!changed, job: publicJob(changed || (await current(env))) };
+}
+async function finish(env, runId, body) {
+  if (typeof body.success !== "boolean") fail(400, "Esito raccolta non valido.");
+  const job = await current(env);
+  if (job?.request_id !== body.request_id || job.run_id !== runId)
+    fail(409, "Raccolta superata da una nuova richiesta.");
+  if (job.state === "succeeded") return { job: publicJob(job) };
+  const guard = `EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK})`,
+    values = [job.request_id, runId],
+    statements = [];
+  if (body.success) {
+    if (
+      !Number.isFinite(Date.parse(body.observed_at)) ||
+      Date.parse(body.observed_at) < Date.parse(job.requested_at) - 1000
+    )
+      fail(400, "Rilevazione non valida.");
+    if (env.GUILDBASE_ENV === "test") {
+      if (!Array.isArray(body.snapshots) || body.snapshots.length < 2 || body.snapshots.length > 3)
+        fail(400, "Snapshot mancanti.");
+      const site = body.snapshots.find((s) => s.name === "site.json"),
+        parsed = JSON.parse(site?.body || "null");
+      if (
+        !parsed?.members?.length ||
+        !["ok", "partial"].includes(parsed.scan?.status) ||
+        parsed.last_success_at !== body.observed_at
+      )
+        fail(400, "Snapshot inutilizzabile.");
+      statements.push(
+        env.DB.prepare(
+          `INSERT INTO collector_metadata(key,value_json) SELECT 'collection-snapshot:observed',? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
+        ).bind(JSON.stringify(body.observed_at), ...values),
+      );
+      statements.push(
+        env.DB.prepare(
+          `DELETE FROM collector_metadata WHERE key LIKE 'collection-snapshot:%' AND key<>'collection-snapshot:observed' AND ${guard}`,
+        ).bind(...values),
+      );
+      for (const snapshot of body.snapshots) {
+        if (
+          !/^(site|dashboard)\.json$|^craftables\.[a-f0-9]{12}\.json$/.test(snapshot.name) ||
+          typeof snapshot.body !== "string" ||
+          new TextEncoder().encode(snapshot.body).length > 1800000
+        )
+          fail(400, "Snapshot fuori limite.");
+        JSON.parse(snapshot.body);
+        statements.push(
+          env.DB.prepare(
+            `INSERT INTO collector_metadata(key,value_json) SELECT ?,? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
+          ).bind("collection-snapshot:" + snapshot.name, snapshot.body, ...values),
+        );
+      }
+    } else {
+      const response = await (env.TEST_COLLECTION_FETCH || fetch)(
+        "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
+        { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 0 } },
+      );
+      if (!response.ok || (await response.json()).last_success_at !== body.observed_at)
+        fail(503, "Pubblicazione non ancora verificata.");
+    }
+  }
+  statements.push(
+    env.DB.prepare(`INSERT INTO _checks(ok) SELECT CASE WHEN ${guard} THEN 1 ELSE 0 END`).bind(...values),
+  );
+  statements.push(
+    env.DB.prepare(
+      `UPDATE collection_job SET state=?,observed_at=?,error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK}`,
+    ).bind(
+      body.success ? "succeeded" : "failed",
+      body.success ? body.observed_at : null,
+      body.success ? "" : "Raccolta o pubblicazione non riuscita. Ultimi dati conservati.",
+      ...values,
+    ),
+  );
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO _checks(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND lease_until>${CLOCK}) THEN 1 ELSE 0 END`,
+    ).bind(...values),
+  );
+  statements.push(env.DB.prepare("DELETE FROM _checks"));
+  const results = await env.DB.batch(statements);
+  const ack = results[results.length - 3];
+  if (ack.meta.changes !== 1) fail(409, "Raccolta non più attiva.");
+  return { job: publicJob(await current(env)) };
+}
+async function snapshotResponse(env, name, headers) {
+  if (
+    env.COLLECTION_ENABLED !== "true" ||
+    env.GUILDBASE_ENV !== "test" ||
+    !/^(site|dashboard)\.json$|^craftables\.[a-f0-9]{12}\.json$/.test(name)
+  )
+    return null;
+  const row = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
+    .bind("collection-snapshot:" + name)
+    .first();
+  if (!row) return null;
+  const bytes = new TextEncoder().encode(row.value_json),
+    digest = await crypto.subtle.digest("SHA-256", bytes),
+    etag =
+      '"' +
+      Array.from(new Uint8Array(digest))
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("") +
+      '"';
+  return new Response(headers?.get("If-None-Match") === etag ? null : row.value_json, {
+    status: headers?.get("If-None-Match") === etag ? 304 : 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
+  });
+}
+async function cleanup(env, now = new Date()) {
+  if (env.COLLECTION_ENABLED !== "true") return;
+  const cutoff = new Date(now - 30 * 86400000).toISOString();
+  await env.DB.prepare(
+    "DELETE FROM collector_metadata WHERE key LIKE 'collection-snapshot:%' AND EXISTS(SELECT 1 FROM collector_metadata stamp WHERE stamp.key='collection-snapshot:observed' AND json_extract(stamp.value_json,'$')<?)",
+  )
+    .bind(cutoff)
+    .run();
+}
+async function publishedVersion(env) {
+  if (env.COLLECTION_ENABLED !== "true" || env.GUILDBASE_ENV === "test") return null;
+  const job = await current(env);
+  return job?.state === "succeeded" ? job.observed_at : null;
+}
+async function route(request, env, ctx) {
+  const path = new URL(request.url).pathname;
+  if (!path.startsWith("/collection/")) return null;
+  try {
+    if (env.COLLECTION_ENABLED !== "true") fail(503, "Aggiornamento Blizzard non ancora configurato.");
+    if (path.startsWith("/collection/pipeline/")) {
+      if (request.method !== "POST") fail(405, "Metodo non supportato.");
+      const runId = await pipelineIdentity(request, env),
+        raw = await request.text();
+      if (raw.length > 5500000) fail(413, "Snapshot fuori limite.");
+      const body = JSON.parse(raw);
+      if (path === "/collection/pipeline/claim")
+        return json(await claim(env, runId, body.request_id || null, body.created_at || null));
+      if (path === "/collection/pipeline/finish") return json(await finish(env, runId, body));
+      fail(404, "Operazione non disponibile.");
+    }
+    const actor = await Accounts.authorize(request, env);
+    if (!(await Accounts.owned(env, actor)).length) fail(403, "È richiesto un personaggio verificato del roster.");
+    if (path === "/collection/refresh" && request.method === "POST") return json(await requestRefresh(env, ctx), 202);
+    if (path === "/collection/status" && request.method === "GET") {
+      await expire(env);
+      return json({ job: publicJob(await current(env)) });
+    }
+    fail(405, "Metodo non supportato.");
+  } catch (error) {
+    return json(
+      { error: error.status ? error.message : "Aggiornamento non disponibile. Ultimi dati conservati." },
+      error.status || 503,
+    );
+  }
+}
+export default { route, requestRefresh, claim, finish, pipelineIdentity, snapshotResponse, publishedVersion, cleanup };

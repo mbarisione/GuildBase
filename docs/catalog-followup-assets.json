@@ -1,0 +1,33 @@
+{
+  "reference_version": "7a0e2cf3c0bd",
+  "catalog_bytes": 44222,
+  "referenced_feature_bytes": 2182239,
+  "profession333": {
+    "eligible": 40,
+    "intervals": [
+      [
+        1,
+        300
+      ]
+    ],
+    "mapped": 54,
+    "records": 224,
+    "path": "data/reference/profession-333.050d6d5dc23c.json",
+    "bytes": 135272
+  },
+  "drowned": {
+    "bosses": 2,
+    "quests": 10,
+    "scope": [],
+    "status": "forever_verified",
+    "path": "data/reference/dungeon-the-drowned-city.23bb14f139ff.json",
+    "bytes": 9641
+  },
+  "reproducible_files": 50,
+  "hashes_validated": 41,
+  "app_js_bytes": 190367,
+  "referenced_feature_gzip_bytes": 163926,
+  "catalog_gzip_bytes": 7180,
+  "baseline_catalog_bytes": 37962,
+  "catalog_delta_bytes": 6260
+}

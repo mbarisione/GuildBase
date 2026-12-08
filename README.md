@@ -123,3 +123,28 @@ Tooltips/profession filtering and JavaScript formatting are live through PR #18.
 See [contribution provenance, cache compatibility, measurements and rollback](docs/blacklotunz-integration.md).
 Development formatting uses the committed lockfile: `npm ci`, `npm run lint`, and `npm run format`.
 The formatter is development-only; its independent JavaScript quality workflow does not gate the hourly collector.
+
+
+Candidate PR #20 data-loading map, coverage and measurements: [docs/pr20-data-loading.md](docs/pr20-data-loading.md). Production rollout remains separate.
+
+
+### Cataloghi statici del candidato PR #20
+
+Il checkpoint 2 acquisisce le definizioni Blizzard con un workflow di sviluppo
+separato e limitato; la raccolta oraria resta invariata. Crescita usa partizioni per
+professione e indici per intervallo, con identificatori API e spell distinti.
+I riferimenti dungeon applicano una base Classic e correzioni Forever, conservando
+copertura parziale, nomi mancanti e ambiti condivisi delle ali.
+
+Inventario, dimensioni e limiti: [risultati checkpoint 2](docs/pr20-reference-results.md).
+Riproduzione e provenienza: [implementazione](docs/pr20-reference-implementation.md).
+Il candidato resta in bozza: build complete, verifica browser e distribuzione sono
+riservate al checkpoint 3. Nessuna pubblicazione avviene dal workflow di acquisizione.
+
+
+Offline reference archive follow-up (separate branch; no deployment):
+[implementation, provenance, reuse and regeneration](docs/reference-archive-implementation.md),
+[35-dungeon coverage](docs/reference-archive-coverage.md),
+[machine-readable counts and sizes](docs/reference-archive-results.json).
+
+Static metadata completion and browser evidence: [field coverage and remaining IDs](docs/static-metadata-completion.md).

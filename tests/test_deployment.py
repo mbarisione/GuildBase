@@ -69,7 +69,7 @@ class DeploymentTests(unittest.TestCase):
     def test_repository_subpath_bundle_and_upload_allowlist(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ('index.html', 'app.js', 'styles.css', 'favicon.svg', 'service.json', 'logo-light.svg', 'logo-dark.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'):
+            for name in ('index.html', 'app.js', 'growth.js', 'guides.js', 'styles.css', 'favicon.svg', 'service.json', 'logo-light.svg', 'logo-dark.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'):
                 shutil.copy2(ROOT / 'web' / name, root / name)
             (root / 'data').mkdir()
             shutil.copytree(ROOT / 'web/assets', root / 'assets')

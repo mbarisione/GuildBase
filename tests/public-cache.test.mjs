@@ -18,12 +18,19 @@ test('public Worker paths preserve validators and asset updates, without forward
  const source=request=>{requests.push(request);const etag='"'+version+'"';return new Response(request.headers.get('If-None-Match')===etag?null:JSON.stringify({version}),{status:request.headers.get('If-None-Match')===etag?304:200,headers:{ETag:etag,'Last-Modified':'Thu, 03 Dec 2026 12:00:00 GMT'}})};
  const env={ASSETS:{fetch:async r=>source(r)},TEST_GAME_FETCH:async(url,options)=>source(new Request(url,options))};
  const call=(path,headers={})=>handle(new Request('https://fixture/app/'+path,{headers:{Cookie:'must-not-forward',Authorization:'must-not-forward',...headers}}),env);
- for(const path of ['app.js','styles.css','data/site.json','data/players.json','data/dungeons.json','assets/game/class-11.jpg']){
+ for(const path of ['app.js','styles.css','data/site.json','data/players.json','data/dungeons.json','assets/game/class-11.jpg','assets/game/item-3486.jpg','assets/game/item-2838.jpg','assets/game/item-2850.jpg']){
   version='one';let response=await call(path);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'public, no-cache');assert.equal(response.headers.get('ETag'),'"one"');
   response=await call(path,{'If-None-Match':'"one"','If-Modified-Since':'Thu, 03 Dec 2026 12:00:00 GMT'});assert.equal(response.status,304);assert.equal(await response.text(),'');
   version='two';response=await call(path,{'If-None-Match':'"one"'});assert.equal(response.status,200);assert.equal((await response.json()).version,'two');
  }
+ assert.equal((await call('assets/game/item-1.jpg')).status,404);
  assert.ok(requests.every(r=>!r.headers.has('Cookie')&&!r.headers.has('Authorization')));
  const config=await call('service.json'),etag=config.headers.get('ETag');assert.equal((await call('service.json',{'If-None-Match':etag})).status,304);
  assert.equal((await call('')).headers.get('Cache-Control'),'no-store');
 });
+
+ test('only versioned public reference assets get immutable caching; account paths remain no-store',async()=>{
+ const env={ASSETS:{fetch:async()=>new Response('public reference')}};
+ for(const path of ['guides.js','growth.js','data/catalog.json','assets/game/item-2838.jpg']){const r=await handle(new Request('https://fixture/app/'+path+'?v=123456abcdef'),env);assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'public, max-age=31536000, immutable');}
+ assert.equal((await handle(new Request('https://fixture/auction/favorites?cached=1&v=123456abcdef'),{DB:(await import('../backend/local-db.mjs')).localDB()})).headers.get('Cache-Control'),'no-store');
+ });

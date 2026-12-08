@@ -1,0 +1,32 @@
+{
+  "member": {
+    "id": "2",
+    "name": "Burro Loco",
+    "primary_professions": [
+      {
+        "id": 164,
+        "name": "Blacksmithing",
+        "current": 114,
+        "max": 225
+      }
+    ]
+  },
+  "membership": [
+    {
+      "profession_id": 164,
+      "recipe_id": 1868,
+      "crafters": [
+        {
+          "id": "2"
+        }
+      ]
+    }
+  ],
+  "profession_id": 164,
+  "from": 114,
+  "target": 120,
+  "expected_recipe_id": 1868,
+  "expected_spell_id": 3337,
+  "expected_output_item_id": 3486,
+  "quotes": []
+}

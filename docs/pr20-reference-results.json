@@ -1,0 +1,1081 @@
+{
+  "acquisition": {
+    "url": "https://github.com/mbarisione/GuildBase/actions/runs/47950101067",
+    "new_gets": 2227,
+    "reused_seed_responses": 5,
+    "duration_seconds": 1262.75,
+    "state": "partial_sources",
+    "http_statuses": {
+      "200": 2217,
+      "0": 15
+    },
+    "exclusions": {
+      "unsupported_variant": 287,
+      "unsupported_or_test": 1
+    },
+    "failed_endpoints": [
+      {
+        "checked_at": "2026-12-08T00:14:30Z",
+        "endpoint": "/data/wow/recipe/2387",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:14:40Z",
+        "endpoint": "/data/wow/recipe/2388",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:14:52Z",
+        "endpoint": "/data/wow/recipe/2393",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:15:05Z",
+        "endpoint": "/data/wow/recipe/2400",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:15:24Z",
+        "endpoint": "/data/wow/recipe/4022",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:15:42Z",
+        "endpoint": "/data/wow/recipe/4848",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:16:38Z",
+        "endpoint": "/data/wow/recipe/10424",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:16:48Z",
+        "endpoint": "/data/wow/recipe/10425",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:18:32Z",
+        "endpoint": "/data/wow/recipe/55541",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:18:42Z",
+        "endpoint": "/data/wow/recipe/55542",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:18:58Z",
+        "endpoint": "/data/wow/recipe/58383",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:20:11Z",
+        "endpoint": "/data/wow/recipe/6878",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:21:23Z",
+        "endpoint": "/data/wow/recipe/56789",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:21:40Z",
+        "endpoint": "/data/wow/recipe/58903",
+        "http_status": 0
+      },
+      {
+        "checked_at": "2026-12-08T00:23:31Z",
+        "endpoint": "/data/wow/recipe/54412",
+        "http_status": 0
+      }
+    ],
+    "raw_results_sha256": "917cb1cdb5e860b73d6ef14626a31789ac6b27118015468522ce62f641978148"
+  },
+  "counts": {
+    "definitions": 2192,
+    "derived_exact": 2007,
+    "eligible": 1476,
+    "explicit_reference": 1,
+    "native_abilities": 2517,
+    "rejected": 184,
+    "variable_or_unknown_yield": 7,
+    "distinct_api_recipe_ids": 2192,
+    "output_item_ids": 2016,
+    "reagent_item_ids": 526,
+    "distinct_output_or_reagent_item_ids": 2381,
+    "distinct_imported_quest_ids": 407,
+    "unassigned_capture_quests": 28,
+    "distinct_explicit_encounter_npc_pairs": 104,
+    "distinct_unclassified_npc_containers": 141,
+    "distinct_npc_entities": 444,
+    "npc_entities_with_explicit_coordinates": 170,
+    "distinct_prerequisite_edges": 254,
+    "new_verified_english_quest_or_boss_names": 0,
+    "trainer_ids": [
+      5511
+    ],
+    "vendor_ids": [
+      3085,
+      5565,
+      256729,
+      256730,
+      256731,
+      256732,
+      256733,
+      256734,
+      256735
+    ],
+    "verified_copper_fee_recipes": 5,
+    "variable_yields": 7,
+    "missing_yields": 0
+  },
+  "professions": [
+    {
+      "id": 129,
+      "name": "First Aid",
+      "eligible": 26,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 32,
+      "records": 32,
+      "explicit": 0,
+      "derived": 32,
+      "verified_learning_requirements": 28,
+      "verified_trainer_records": 0,
+      "vendor_records": 0,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 164,
+      "name": "Blacksmithing",
+      "eligible": 291,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 441,
+      "records": 441,
+      "explicit": 1,
+      "derived": 440,
+      "verified_learning_requirements": 363,
+      "verified_trainer_records": 1,
+      "vendor_records": 64,
+      "verified_copper_fee_records": 1
+    },
+    {
+      "id": 165,
+      "name": "Leatherworking",
+      "eligible": 335,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 511,
+      "records": 513,
+      "explicit": 0,
+      "derived": 511,
+      "verified_learning_requirements": 460,
+      "verified_trainer_records": 0,
+      "vendor_records": 83,
+      "verified_copper_fee_records": 2
+    },
+    {
+      "id": 171,
+      "name": "Alchemy",
+      "eligible": 162,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 179,
+      "records": 181,
+      "explicit": 0,
+      "derived": 179,
+      "verified_learning_requirements": 145,
+      "verified_trainer_records": 0,
+      "vendor_records": 28,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 182,
+      "name": "Herbalism",
+      "eligible": 0,
+      "intervals": [],
+      "mapped": 3,
+      "records": 3,
+      "explicit": 0,
+      "derived": 3,
+      "verified_learning_requirements": 3,
+      "verified_trainer_records": 0,
+      "vendor_records": 0,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 185,
+      "name": "Cooking",
+      "eligible": 116,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 123,
+      "records": 125,
+      "explicit": 0,
+      "derived": 123,
+      "verified_learning_requirements": 119,
+      "verified_trainer_records": 0,
+      "vendor_records": 8,
+      "verified_copper_fee_records": 2
+    },
+    {
+      "id": 186,
+      "name": "Mining",
+      "eligible": 0,
+      "intervals": [],
+      "mapped": 17,
+      "records": 17,
+      "explicit": 0,
+      "derived": 17,
+      "verified_learning_requirements": 16,
+      "verified_trainer_records": 0,
+      "vendor_records": 0,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 197,
+      "name": "Tailoring",
+      "eligible": 315,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 405,
+      "records": 406,
+      "explicit": 0,
+      "derived": 405,
+      "verified_learning_requirements": 341,
+      "verified_trainer_records": 0,
+      "vendor_records": 67,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 202,
+      "name": "Engineering",
+      "eligible": 191,
+      "intervals": [
+        [
+          1,
+          300
+        ]
+      ],
+      "mapped": 237,
+      "records": 244,
+      "explicit": 0,
+      "derived": 237,
+      "verified_learning_requirements": 165,
+      "verified_trainer_records": 0,
+      "vendor_records": 23,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 333,
+      "name": "Enchanting",
+      "eligible": 40,
+      "intervals": [
+        [
+          1,
+          65
+        ],
+        [
+          75,
+          300
+        ]
+      ],
+      "mapped": 54,
+      "records": 224,
+      "explicit": 0,
+      "derived": 54,
+      "verified_learning_requirements": 42,
+      "verified_trainer_records": 0,
+      "vendor_records": 17,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 356,
+      "name": "Fishing",
+      "eligible": 0,
+      "intervals": [],
+      "mapped": 3,
+      "records": 3,
+      "explicit": 0,
+      "derived": 3,
+      "verified_learning_requirements": 3,
+      "verified_trainer_records": 0,
+      "vendor_records": 0,
+      "verified_copper_fee_records": 0
+    },
+    {
+      "id": 393,
+      "name": "Skinning",
+      "eligible": 0,
+      "intervals": [],
+      "mapped": 3,
+      "records": 3,
+      "explicit": 0,
+      "derived": 3,
+      "verified_learning_requirements": 3,
+      "verified_trainer_records": 0,
+      "vendor_records": 0,
+      "verified_copper_fee_records": 0
+    }
+  ],
+  "dungeons": [
+    {
+      "id": "hall-of-thanes",
+      "name": "Hall of Thanes",
+      "new_explicit_encounters": 4,
+      "imported_quest_ids": 5,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "ruins-of-lordaeron",
+      "name": "Ruins of Lordaeron",
+      "new_explicit_encounters": 7,
+      "imported_quest_ids": 15,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "excavation-site-wetlands",
+      "name": "Excavation Site: Wetlands",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "city-of-dalaran",
+      "name": "City of Dalaran",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "the-drowned-city",
+      "name": "The Drowned City",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "kroldok-stronghold",
+      "name": "Krol'dok Stronghold",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "alcaz-prison",
+      "name": "Alcaz Prison",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "blackmaw-hold",
+      "name": "Blackmaw Hold",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "shapers-terrace",
+      "name": "Shaper's Terrace",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 0,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "ragefire-chasm",
+      "name": "Ragefire Chasm",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 8,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "wailing-caverns",
+      "name": "Wailing Caverns",
+      "new_explicit_encounters": 8,
+      "imported_quest_ids": 10,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "the-deadmines",
+      "name": "The Deadmines",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 8,
+      "retained_named_boss_rows": 12,
+      "retained_named_quest_ids": 20,
+      "shared_scope": []
+    },
+    {
+      "id": "shadowfang-keep",
+      "name": "Shadowfang Keep",
+      "new_explicit_encounters": 2,
+      "imported_quest_ids": 4,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "stormwind-stockade",
+      "name": "Stormwind Stockade",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 7,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "blackfathom-deeps",
+      "name": "Blackfathom Deeps",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 14,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "gnomeregan",
+      "name": "Gnomeregan",
+      "new_explicit_encounters": 5,
+      "imported_quest_ids": 29,
+      "retained_named_boss_rows": 1,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "scarlet-monastery-graveyard",
+      "name": "Scarlet Monastery: Graveyard",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 3,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ]
+    },
+    {
+      "id": "scarlet-monastery-library",
+      "name": "Scarlet Monastery: Library",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 3,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ]
+    },
+    {
+      "id": "scarlet-monastery-armory",
+      "name": "Scarlet Monastery: Armory",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 3,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ]
+    },
+    {
+      "id": "scarlet-monastery-cathedral",
+      "name": "Scarlet Monastery: Cathedral",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 3,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ]
+    },
+    {
+      "id": "razorfen-kraul",
+      "name": "Razorfen Kraul",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 6,
+      "retained_named_boss_rows": 8,
+      "retained_named_quest_ids": 10,
+      "shared_scope": []
+    },
+    {
+      "id": "razorfen-downs",
+      "name": "Razorfen Downs",
+      "new_explicit_encounters": 1,
+      "imported_quest_ids": 8,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "uldaman",
+      "name": "Uldaman",
+      "new_explicit_encounters": 7,
+      "imported_quest_ids": 32,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "zul-farrak",
+      "name": "Zul'Farrak",
+      "new_explicit_encounters": 6,
+      "imported_quest_ids": 11,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "maraudon",
+      "name": "Maraudon",
+      "new_explicit_encounters": 8,
+      "imported_quest_ids": 11,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "temple-of-atalhakkar",
+      "name": "The Temple of Atal'Hakkar",
+      "new_explicit_encounters": 1,
+      "imported_quest_ids": 20,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "blackrock-depths",
+      "name": "Blackrock Depths",
+      "new_explicit_encounters": 19,
+      "imported_quest_ids": 63,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "lower-blackrock-spire",
+      "name": "Lower Blackrock Spire",
+      "new_explicit_encounters": 9,
+      "imported_quest_ids": 59,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "lower-blackrock-spire",
+        "upper-blackrock-spire"
+      ]
+    },
+    {
+      "id": "upper-blackrock-spire",
+      "name": "Upper Blackrock Spire",
+      "new_explicit_encounters": 9,
+      "imported_quest_ids": 59,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "lower-blackrock-spire",
+        "upper-blackrock-spire"
+      ]
+    },
+    {
+      "id": "scholomance",
+      "name": "Scholomance",
+      "new_explicit_encounters": 0,
+      "imported_quest_ids": 37,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": []
+    },
+    {
+      "id": "stratholme-live",
+      "name": "Stratholme: Live",
+      "new_explicit_encounters": 11,
+      "imported_quest_ids": 22,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ]
+    },
+    {
+      "id": "stratholme-dead",
+      "name": "Stratholme: Dead",
+      "new_explicit_encounters": 11,
+      "imported_quest_ids": 22,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ]
+    },
+    {
+      "id": "dire-maul-east",
+      "name": "Dire Maul: East",
+      "new_explicit_encounters": 16,
+      "imported_quest_ids": 35,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ]
+    },
+    {
+      "id": "dire-maul-north",
+      "name": "Dire Maul: North",
+      "new_explicit_encounters": 16,
+      "imported_quest_ids": 35,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ]
+    },
+    {
+      "id": "dire-maul-west",
+      "name": "Dire Maul: West",
+      "new_explicit_encounters": 16,
+      "imported_quest_ids": 35,
+      "retained_named_boss_rows": 0,
+      "retained_named_quest_ids": 0,
+      "shared_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ]
+    }
+  ],
+  "rejection_reasons": {
+    "ambiguous_or_unmatched_signature": 14,
+    "incomplete_signature": 170
+  },
+  "assets": [
+    {
+      "kind": "professions",
+      "id": "129",
+      "path": "data/reference/profession-129.714555e5a193.json",
+      "bytes": 25089,
+      "gzip_bytes": 2738
+    },
+    {
+      "kind": "professions",
+      "id": "164",
+      "path": "data/reference/profession-164.fa6f92d09f45.json",
+      "bytes": 395804,
+      "gzip_bytes": 25390
+    },
+    {
+      "kind": "professions",
+      "id": "165",
+      "path": "data/reference/profession-165.f63e64ea9cdc.json",
+      "bytes": 469145,
+      "gzip_bytes": 29356
+    },
+    {
+      "kind": "professions",
+      "id": "171",
+      "path": "data/reference/profession-171.9ed591795ab1.json",
+      "bytes": 149456,
+      "gzip_bytes": 10971
+    },
+    {
+      "kind": "professions",
+      "id": "182",
+      "path": "data/reference/profession-182.4c5a5e0fa79f.json",
+      "bytes": 2893,
+      "gzip_bytes": 837
+    },
+    {
+      "kind": "professions",
+      "id": "185",
+      "path": "data/reference/profession-185.cefff5dbc21c.json",
+      "bytes": 98258,
+      "gzip_bytes": 8544
+    },
+    {
+      "kind": "professions",
+      "id": "186",
+      "path": "data/reference/profession-186.579aa5b71759.json",
+      "bytes": 14021,
+      "gzip_bytes": 1607
+    },
+    {
+      "kind": "professions",
+      "id": "197",
+      "path": "data/reference/profession-197.74e1038c3268.json",
+      "bytes": 365032,
+      "gzip_bytes": 22604
+    },
+    {
+      "kind": "professions",
+      "id": "202",
+      "path": "data/reference/profession-202.0a4158a0e96f.json",
+      "bytes": 205427,
+      "gzip_bytes": 15895
+    },
+    {
+      "kind": "professions",
+      "id": "333",
+      "path": "data/reference/profession-333.558377b12b68.json",
+      "bytes": 134673,
+      "gzip_bytes": 8380
+    },
+    {
+      "kind": "professions",
+      "id": "356",
+      "path": "data/reference/profession-356.f2dd623a9a95.json",
+      "bytes": 2918,
+      "gzip_bytes": 832
+    },
+    {
+      "kind": "professions",
+      "id": "393",
+      "path": "data/reference/profession-393.01d7ee09219a.json",
+      "bytes": 2896,
+      "gzip_bytes": 824
+    },
+    {
+      "kind": "dungeons",
+      "id": "blackfathom-deeps",
+      "path": "data/reference/dungeon-blackfathom-deeps.630034c70bf1.json",
+      "bytes": 7087,
+      "gzip_bytes": 914
+    },
+    {
+      "kind": "dungeons",
+      "id": "blackrock-depths",
+      "path": "data/reference/dungeon-blackrock-depths.4a903e306c2c.json",
+      "bytes": 32666,
+      "gzip_bytes": 2782
+    },
+    {
+      "kind": "dungeons",
+      "id": "dire-maul-east",
+      "path": "data/reference/dungeon-dire-maul-east.47a96561f14b.json",
+      "bytes": 18664,
+      "gzip_bytes": 1708
+    },
+    {
+      "kind": "dungeons",
+      "id": "dire-maul-north",
+      "path": "data/reference/dungeon-dire-maul-north.bbc176dc2823.json",
+      "bytes": 18665,
+      "gzip_bytes": 1712
+    },
+    {
+      "kind": "dungeons",
+      "id": "dire-maul-west",
+      "path": "data/reference/dungeon-dire-maul-west.8103b63bfc44.json",
+      "bytes": 18664,
+      "gzip_bytes": 1711
+    },
+    {
+      "kind": "dungeons",
+      "id": "gnomeregan",
+      "path": "data/reference/dungeon-gnomeregan.3fe773157ba6.json",
+      "bytes": 14093,
+      "gzip_bytes": 1432
+    },
+    {
+      "kind": "dungeons",
+      "id": "hall-of-thanes",
+      "path": "data/reference/dungeon-hall-of-thanes.a61ce8dfe5a6.json",
+      "bytes": 3387,
+      "gzip_bytes": 658
+    },
+    {
+      "kind": "dungeons",
+      "id": "lower-blackrock-spire",
+      "path": "data/reference/dungeon-lower-blackrock-spire.9ed0bc4130da.json",
+      "bytes": 30086,
+      "gzip_bytes": 2500
+    },
+    {
+      "kind": "dungeons",
+      "id": "maraudon",
+      "path": "data/reference/dungeon-maraudon.5e7321a7bf96.json",
+      "bytes": 7234,
+      "gzip_bytes": 1036
+    },
+    {
+      "kind": "dungeons",
+      "id": "ragefire-chasm",
+      "path": "data/reference/dungeon-ragefire-chasm.d68bac9bd685.json",
+      "bytes": 4240,
+      "gzip_bytes": 679
+    },
+    {
+      "kind": "dungeons",
+      "id": "razorfen-downs",
+      "path": "data/reference/dungeon-razorfen-downs.65db03bfdd32.json",
+      "bytes": 4755,
+      "gzip_bytes": 824
+    },
+    {
+      "kind": "dungeons",
+      "id": "razorfen-kraul",
+      "path": "data/reference/dungeon-razorfen-kraul.4bcde298ad0f.json",
+      "bytes": 3640,
+      "gzip_bytes": 696
+    },
+    {
+      "kind": "dungeons",
+      "id": "ruins-of-lordaeron",
+      "path": "data/reference/dungeon-ruins-of-lordaeron.4ec5c8194e92.json",
+      "bytes": 8342,
+      "gzip_bytes": 1070
+    },
+    {
+      "kind": "dungeons",
+      "id": "scarlet-monastery-armory",
+      "path": "data/reference/dungeon-scarlet-monastery-armory.f9071d5b8a05.json",
+      "bytes": 1975,
+      "gzip_bytes": 598
+    },
+    {
+      "kind": "dungeons",
+      "id": "scarlet-monastery-cathedral",
+      "path": "data/reference/dungeon-scarlet-monastery-cathedral.fa9fecaf81e3.json",
+      "bytes": 1978,
+      "gzip_bytes": 597
+    },
+    {
+      "kind": "dungeons",
+      "id": "scarlet-monastery-graveyard",
+      "path": "data/reference/dungeon-scarlet-monastery-graveyard.75b21659d8cb.json",
+      "bytes": 1978,
+      "gzip_bytes": 594
+    },
+    {
+      "kind": "dungeons",
+      "id": "scarlet-monastery-library",
+      "path": "data/reference/dungeon-scarlet-monastery-library.272abd4b9467.json",
+      "bytes": 1976,
+      "gzip_bytes": 596
+    },
+    {
+      "kind": "dungeons",
+      "id": "scholomance",
+      "path": "data/reference/dungeon-scholomance.131fdf87079b.json",
+      "bytes": 17918,
+      "gzip_bytes": 1610
+    },
+    {
+      "kind": "dungeons",
+      "id": "shadowfang-keep",
+      "path": "data/reference/dungeon-shadowfang-keep.919c64816dcc.json",
+      "bytes": 3272,
+      "gzip_bytes": 693
+    },
+    {
+      "kind": "dungeons",
+      "id": "stormwind-stockade",
+      "path": "data/reference/dungeon-stormwind-stockade.4dedf27241d5.json",
+      "bytes": 4079,
+      "gzip_bytes": 696
+    },
+    {
+      "kind": "dungeons",
+      "id": "stratholme-dead",
+      "path": "data/reference/dungeon-stratholme-dead.ae61c16be9e0.json",
+      "bytes": 13270,
+      "gzip_bytes": 1414
+    },
+    {
+      "kind": "dungeons",
+      "id": "stratholme-live",
+      "path": "data/reference/dungeon-stratholme-live.90f9e4dbdf64.json",
+      "bytes": 13270,
+      "gzip_bytes": 1413
+    },
+    {
+      "kind": "dungeons",
+      "id": "temple-of-atalhakkar",
+      "path": "data/reference/dungeon-temple-of-atalhakkar.a78e00a9e6a2.json",
+      "bytes": 10328,
+      "gzip_bytes": 1300
+    },
+    {
+      "kind": "dungeons",
+      "id": "the-deadmines",
+      "path": "data/reference/dungeon-the-deadmines.b7b87792fc04.json",
+      "bytes": 4853,
+      "gzip_bytes": 754
+    },
+    {
+      "kind": "dungeons",
+      "id": "uldaman",
+      "path": "data/reference/dungeon-uldaman.2b7b645c18a3.json",
+      "bytes": 15799,
+      "gzip_bytes": 1571
+    },
+    {
+      "kind": "dungeons",
+      "id": "upper-blackrock-spire",
+      "path": "data/reference/dungeon-upper-blackrock-spire.e581d8a84899.json",
+      "bytes": 30086,
+      "gzip_bytes": 2502
+    },
+    {
+      "kind": "dungeons",
+      "id": "wailing-caverns",
+      "path": "data/reference/dungeon-wailing-caverns.fdc74e21158c.json",
+      "bytes": 6842,
+      "gzip_bytes": 1023
+    },
+    {
+      "kind": "dungeons",
+      "id": "zul-farrak",
+      "path": "data/reference/dungeon-zul-farrak.701df8ffe90e.json",
+      "bytes": 7240,
+      "gzip_bytes": 1067
+    },
+    {
+      "kind": "license",
+      "id": "allthethings",
+      "path": "data/reference/license-allthethings.955281b9174e.txt",
+      "bytes": 1079,
+      "gzip_bytes": 655
+    },
+    {
+      "kind": "license",
+      "id": "everythingquests",
+      "path": "data/reference/license-everythingquests.1792e40a17d5.txt",
+      "bytes": 1070,
+      "gzip_bytes": 650
+    },
+    {
+      "kind": "license",
+      "id": "libprofessiondb",
+      "path": "data/reference/license-libprofessiondb.0333c25c451f.txt",
+      "bytes": 1066,
+      "gzip_bytes": 646
+    }
+  ],
+  "initial_reference_index_bytes": 37962,
+  "initial_reference_index_gzip_bytes": 6064,
+  "reference_asset_bytes": 2175214,
+  "reference_asset_gzip_bytes": 164079,
+  "new_artwork_bytes": 0,
+  "source_versions": {
+    "allthethings": {
+      "archive_sha256": "c55d44873bb4f0cea6f58a78373f353e6545c13021531a5cf550b1e1f7e09d1d",
+      "attribution": "2026 AllTheThings WoW Addon",
+      "license": "MIT",
+      "license_sha256": "955281b9174e0f66b08c8e83d31e0f38b2fcaa247ca3af92d1723d81a13cddfb",
+      "version": "64b17f0be6d062412de564cd20f739c1241a0743"
+    },
+    "everythingquests": {
+      "archive_sha256": "b0ad2a7c577b520721f98bfa0b295c5460b6c916763be151fc644296566b9e4c",
+      "attribution": "2026 Wheelbarrel00",
+      "license": "MIT",
+      "license_sha256": "1792e40a17d56f3f0b12b2600052e16329fb2a283a9890e07370d5c12c4b2aa6",
+      "version": "982c5bc6f4a2e43b59ad1e590394ff4bde448af7"
+    },
+    "libprofessiondb": {
+      "archive_sha256": "fa3add2bf667b1499cdac7f9c0abe323571620536ec72ee26c6dec26d3ae98d6",
+      "attribution": "2026 Pimptasty",
+      "license": "MIT",
+      "license_sha256": "0333c25c451f6f0d12bc9bbd38d996fc80a44f5ba05900fe50d045b4769a0a15",
+      "version": "1.10.1"
+    }
+  },
+  "blizzard": {
+    "build_namespaces": [
+      "static-1.60.1_70399-forever-eu"
+    ],
+    "checked_at": "2026-12-08T00:23:58Z",
+    "locale": "en_US",
+    "namespace": "static-forever-eu",
+    "requests": 2227,
+    "status": "partial_sources",
+    "unavailable": 15
+  },
+  "planner_exclusion_reasons": {
+    "inherited_never_implemented": 22,
+    "unsupported_or_no_skillup_band": 386,
+    "specialization_not_verified": 91,
+    "reconciliation_rejected": 184,
+    "noncrafting_profession": 26,
+    "variable_output": 7
+  },
+  "initial_js": [
+    {
+      "file": "web/app.js",
+      "baseline_bytes": 178805,
+      "bytes": 186805,
+      "delta_bytes": 8000,
+      "baseline_gzip": 46227,
+      "gzip_bytes": 48349
+    },
+    {
+      "file": "web/growth.js",
+      "baseline_bytes": 7016,
+      "bytes": 8991,
+      "delta_bytes": 1975,
+      "baseline_gzip": 2300,
+      "gzip_bytes": 2905
+    }
+  ],
+  "initial_reference_index_delta_bytes": 8379
+}

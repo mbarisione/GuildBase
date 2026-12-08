@@ -35,7 +35,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: node backend/build.mjs
+      - run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
       - name: Test generated Worker
         env:
           GUILDBASE_WORKER_MODULE: ../backend/dist/server/index.js
-        run: node --test tests/shared.test.mjs tests/accounts.test.mjs tests/auction.test.mjs tests/public-cache.test.mjs tests/telegram.test.mjs
+        run: node --test tests/shared.test.mjs tests/accounts.test.mjs tests/auction.test.mjs tests/public-cache.test.mjs tests/telegram.test.mjs tests/day-proposals.test.mjs tests/history.test.mjs tests/followup.test.mjs tests/loading-cache.test.mjs tests/collection.test.mjs

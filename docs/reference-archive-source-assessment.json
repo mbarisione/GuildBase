@@ -1,0 +1,1147 @@
+{
+  "base": "73d177c7fee822cda845ad460862344bd9edbf07",
+  "catalog_scope": "all35canonicalDungeonIdentities; eight supported crafting professions; noncrafting definitions kept separate",
+  "checkpoint": 1,
+  "checkpoint1_api_or_schema_probe_budget": {
+    "conservative_reads": 5,
+    "entity_samples": 1,
+    "further_probes_stopped": true,
+    "openapi_reads": 2,
+    "schema_reads": 2
+  },
+  "current_counts": {
+    "definitions": 2192,
+    "derived_exact": 2007,
+    "eligible": 1476,
+    "explicit_reference": 1,
+    "native_abilities": 2517,
+    "rejected": 184,
+    "variable_or_unknown_yield": 7
+  },
+  "current_gaps": {
+    "failed_observed": 2,
+    "failed_visible": 2,
+    "missing_dungeons": [
+      "excavation-site-wetlands",
+      "city-of-dalaran",
+      "kroldok-stronghold",
+      "alcaz-prison",
+      "blackmaw-hold",
+      "shapers-terrace"
+    ],
+    "priority_recipe_records_included": 37,
+    "recommended_recipes": 36,
+    "unresolved": 184,
+    "unresolved_observed": 31,
+    "unresolved_visible": 31
+  },
+  "dungeons": [
+    {
+      "bosses": {
+        "named": 5,
+        "rows": 5
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 9,
+      "faction_tagged": 5,
+      "id": "hall-of-thanes",
+      "name": "Hall of Thanes",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 4,
+      "prerequisite_edges": 1,
+      "quests": {
+        "ids": 5,
+        "named": 0,
+        "rows": 5
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 8,
+        "rows": 8
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 22,
+      "faction_tagged": 15,
+      "id": "ruins-of-lordaeron",
+      "name": "Ruins of Lordaeron",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 10,
+      "prerequisite_edges": 5,
+      "quests": {
+        "ids": 15,
+        "named": 0,
+        "rows": 15
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "excavation-site-wetlands",
+      "name": "Excavation Site: Wetlands",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "city-of-dalaran",
+      "name": "City of Dalaran",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 2,
+        "rows": 2
+      },
+      "chains": 1,
+      "drops": 1,
+      "exact_links": 12,
+      "faction_tagged": 10,
+      "id": "the-drowned-city",
+      "name": "The Drowned City",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 6,
+      "prerequisite_edges": 6,
+      "quests": {
+        "ids": 10,
+        "named": 10,
+        "rows": 10
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 6
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "kroldok-stronghold",
+      "name": "Krol'dok Stronghold",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "alcaz-prison",
+      "name": "Alcaz Prison",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "blackmaw-hold",
+      "name": "Blackmaw Hold",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 0,
+      "faction_tagged": 0,
+      "id": "shapers-terrace",
+      "name": "Shaper's Terrace",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 0,
+        "named": 0,
+        "rows": 0
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 1,
+        "rows": 1
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 8,
+      "faction_tagged": 8,
+      "id": "ragefire-chasm",
+      "name": "Ragefire Chasm",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 8,
+      "prerequisite_edges": 5,
+      "quests": {
+        "ids": 8,
+        "named": 0,
+        "rows": 8
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 9,
+        "rows": 9
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 18,
+      "faction_tagged": 10,
+      "id": "wailing-caverns",
+      "name": "Wailing Caverns",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 10,
+      "prerequisite_edges": 6,
+      "quests": {
+        "ids": 10,
+        "named": 0,
+        "rows": 10
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 12,
+        "rows": 12
+      },
+      "chains": 5,
+      "drops": 6,
+      "exact_links": 20,
+      "faction_tagged": 8,
+      "id": "the-deadmines",
+      "name": "The Deadmines",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 0,
+      "prerequisite_edges": 6,
+      "quests": {
+        "ids": 20,
+        "named": 8,
+        "rows": 8
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 3,
+        "rows": 3
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 6,
+      "faction_tagged": 4,
+      "id": "shadowfang-keep",
+      "name": "Shadowfang Keep",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 4,
+      "prerequisite_edges": 0,
+      "quests": {
+        "ids": 4,
+        "named": 0,
+        "rows": 4
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 1,
+        "rows": 1
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 7,
+      "faction_tagged": 7,
+      "id": "stormwind-stockade",
+      "name": "Stormwind Stockade",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 7,
+      "prerequisite_edges": 3,
+      "quests": {
+        "ids": 7,
+        "named": 0,
+        "rows": 7
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 1,
+        "rows": 1
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 14,
+      "faction_tagged": 14,
+      "id": "blackfathom-deeps",
+      "name": "Blackfathom Deeps",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 12,
+      "prerequisite_edges": 6,
+      "quests": {
+        "ids": 14,
+        "named": 0,
+        "rows": 14
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 6,
+        "rows": 6
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 34,
+      "faction_tagged": 29,
+      "id": "gnomeregan",
+      "name": "Gnomeregan",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 17,
+      "prerequisite_edges": 16,
+      "quests": {
+        "ids": 29,
+        "named": 0,
+        "rows": 29
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 3,
+      "faction_tagged": 3,
+      "id": "scarlet-monastery-graveyard",
+      "name": "Scarlet Monastery: Graveyard",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 3,
+      "prerequisite_edges": 2,
+      "quests": {
+        "ids": 3,
+        "named": 0,
+        "rows": 3
+      },
+      "shared_wing_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 3,
+      "faction_tagged": 3,
+      "id": "scarlet-monastery-library",
+      "name": "Scarlet Monastery: Library",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 3,
+      "prerequisite_edges": 2,
+      "quests": {
+        "ids": 3,
+        "named": 0,
+        "rows": 3
+      },
+      "shared_wing_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 3,
+      "faction_tagged": 3,
+      "id": "scarlet-monastery-armory",
+      "name": "Scarlet Monastery: Armory",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 3,
+      "prerequisite_edges": 2,
+      "quests": {
+        "ids": 3,
+        "named": 0,
+        "rows": 3
+      },
+      "shared_wing_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 3,
+      "faction_tagged": 3,
+      "id": "scarlet-monastery-cathedral",
+      "name": "Scarlet Monastery: Cathedral",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 3,
+      "prerequisite_edges": 2,
+      "quests": {
+        "ids": 3,
+        "named": 0,
+        "rows": 3
+      },
+      "shared_wing_scope": [
+        "scarlet-monastery-graveyard",
+        "scarlet-monastery-library",
+        "scarlet-monastery-armory",
+        "scarlet-monastery-cathedral"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 8,
+        "rows": 8
+      },
+      "chains": 3,
+      "drops": 0,
+      "exact_links": 18,
+      "faction_tagged": 10,
+      "id": "razorfen-kraul",
+      "name": "Razorfen Kraul",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 5,
+      "prerequisite_edges": 2,
+      "quests": {
+        "ids": 15,
+        "named": 5,
+        "rows": 10
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 1,
+        "rows": 1
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 9,
+      "faction_tagged": 8,
+      "id": "razorfen-downs",
+      "name": "Razorfen Downs",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 6,
+      "prerequisite_edges": 1,
+      "quests": {
+        "ids": 8,
+        "named": 0,
+        "rows": 8
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 7,
+        "rows": 7
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 39,
+      "faction_tagged": 32,
+      "id": "uldaman",
+      "name": "Uldaman",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 24,
+      "prerequisite_edges": 27,
+      "quests": {
+        "ids": 32,
+        "named": 0,
+        "rows": 32
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 6,
+        "rows": 6
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 17,
+      "faction_tagged": 11,
+      "id": "zul-farrak",
+      "name": "Zul'Farrak",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 10,
+      "prerequisite_edges": 7,
+      "quests": {
+        "ids": 11,
+        "named": 0,
+        "rows": 11
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 8,
+        "rows": 8
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 19,
+      "faction_tagged": 11,
+      "id": "maraudon",
+      "name": "Maraudon",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 11,
+      "prerequisite_edges": 1,
+      "quests": {
+        "ids": 11,
+        "named": 0,
+        "rows": 11
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 1,
+        "rows": 1
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 21,
+      "faction_tagged": 20,
+      "id": "temple-of-atalhakkar",
+      "name": "The Temple of Atal'Hakkar",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 19,
+      "prerequisite_edges": 18,
+      "quests": {
+        "ids": 20,
+        "named": 0,
+        "rows": 20
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 19,
+        "rows": 19
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 82,
+      "faction_tagged": 63,
+      "id": "blackrock-depths",
+      "name": "Blackrock Depths",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 58,
+      "prerequisite_edges": 42,
+      "quests": {
+        "ids": 63,
+        "named": 0,
+        "rows": 63
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 9,
+        "rows": 9
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 68,
+      "faction_tagged": 59,
+      "id": "lower-blackrock-spire",
+      "name": "Lower Blackrock Spire",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 55,
+      "prerequisite_edges": 43,
+      "quests": {
+        "ids": 59,
+        "named": 0,
+        "rows": 59
+      },
+      "shared_wing_scope": [
+        "lower-blackrock-spire",
+        "upper-blackrock-spire"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 9,
+        "rows": 9
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 68,
+      "faction_tagged": 59,
+      "id": "upper-blackrock-spire",
+      "name": "Upper Blackrock Spire",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 55,
+      "prerequisite_edges": 43,
+      "quests": {
+        "ids": 59,
+        "named": 0,
+        "rows": 59
+      },
+      "shared_wing_scope": [
+        "lower-blackrock-spire",
+        "upper-blackrock-spire"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 0,
+        "rows": 0
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 37,
+      "faction_tagged": 37,
+      "id": "scholomance",
+      "name": "Scholomance",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 35,
+      "prerequisite_edges": 32,
+      "quests": {
+        "ids": 37,
+        "named": 0,
+        "rows": 37
+      },
+      "shared_wing_scope": [],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 11,
+        "rows": 11
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 33,
+      "faction_tagged": 22,
+      "id": "stratholme-live",
+      "name": "Stratholme: Live",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 21,
+      "prerequisite_edges": 18,
+      "quests": {
+        "ids": 22,
+        "named": 0,
+        "rows": 22
+      },
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 11,
+        "rows": 11
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 33,
+      "faction_tagged": 22,
+      "id": "stratholme-dead",
+      "name": "Stratholme: Dead",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 21,
+      "prerequisite_edges": 18,
+      "quests": {
+        "ids": 22,
+        "named": 0,
+        "rows": 22
+      },
+      "shared_wing_scope": [
+        "stratholme-live",
+        "stratholme-dead"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 16,
+        "rows": 16
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 51,
+      "faction_tagged": 35,
+      "id": "dire-maul-east",
+      "name": "Dire Maul: East",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 22,
+      "prerequisite_edges": 13,
+      "quests": {
+        "ids": 35,
+        "named": 0,
+        "rows": 35
+      },
+      "shared_wing_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 16,
+        "rows": 16
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 51,
+      "faction_tagged": 35,
+      "id": "dire-maul-north",
+      "name": "Dire Maul: North",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 22,
+      "prerequisite_edges": 13,
+      "quests": {
+        "ids": 35,
+        "named": 0,
+        "rows": 35
+      },
+      "shared_wing_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ],
+      "turnin_references": 0
+    },
+    {
+      "bosses": {
+        "named": 16,
+        "rows": 16
+      },
+      "chains": 0,
+      "drops": 0,
+      "exact_links": 51,
+      "faction_tagged": 35,
+      "id": "dire-maul-west",
+      "name": "Dire Maul: West",
+      "new_source_crossmatch": "pending approved acquisition; no coverage inferred from schema claims",
+      "pickup_references": 22,
+      "prerequisite_edges": 13,
+      "quests": {
+        "ids": 35,
+        "named": 0,
+        "rows": 35
+      },
+      "shared_wing_scope": [
+        "dire-maul-east",
+        "dire-maul-west",
+        "dire-maul-north"
+      ],
+      "turnin_references": 0
+    }
+  ],
+  "enchantment_sample": {
+    "build": "1.60.1.71309",
+    "candidate_blizzard_recipe_id": 4293,
+    "candidate_status": "not reconciled at checkpoint1",
+    "creates": 0,
+    "effect_description_matches_cached_blizzard": true,
+    "fee_evidence": "train_cost100/classic_db6 trainers is not a verified Forever learning edge; players detail is null",
+    "name": "Enchant Bracer - Minor Deflect",
+    "native_spell_id": 7428,
+    "reagents": "10938:1",
+    "semantics": "creates0/yield0 means non-item output; never zero crafts or fake output item",
+    "source": "https://everlookdb.com/spell/7428.json",
+    "yield": 0
+  },
+  "proof": {
+    "eg-datasets": {
+      "bytes": 52530,
+      "content_type": "text/plain; charset=utf-8",
+      "etag": "\"a97c721b291e78f965bedfc25fbddb82b5d630975316af12fc417eed1b35ac7c\"",
+      "last_modified": null,
+      "name": "eg-datasets",
+      "sha256": "a8858c65b7058ae061ee08708f254765ca768da21ce4514e8452fd34a2295a10",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/2a8e1ca08a230b202298e07fc6be4247e8e27ec8/DATASETS.md"
+    },
+    "eg-license": {
+      "bytes": 18659,
+      "name": "eg-license",
+      "sha256": "5eebefd3682e32d661f307a28539b304e5e52fb1eb33ba214e61d7a57663e4f0",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/JIVESCORP/eg-link-output-wowf/2a8e1ca08a230b202298e07fc6be4247e8e27ec8/LICENSE"
+    },
+    "everlook-enchant-example": {
+      "bytes": 5427,
+      "content_type": "application/json",
+      "etag": "W/\"1796618845-en-spell-7428-json\"",
+      "last_modified": null,
+      "name": "everlook-enchant-example",
+      "root_keys": [
+        "build",
+        "classic_db",
+        "game_client",
+        "id",
+        "kind",
+        "lang",
+        "markdown",
+        "name",
+        "players",
+        "sources",
+        "url"
+      ],
+      "sha256": "a81669a49fd23264b8598696cc8ff7bbb24d3da624d12ba5bc8d8b952c0d3c78",
+      "status": 200,
+      "structure": {
+        "build": "str",
+        "classic_db": [
+          "id",
+          "source",
+          "taught_by"
+        ],
+        "game_client": [
+          "cast_ms",
+          "class",
+          "cooldown_ms",
+          "cost",
+          "cost_pct",
+          "creates",
+          "description",
+          "duration_ms",
+          "gray",
+          "green",
+          "icon",
+          "id",
+          "internal",
+          "level",
+          "name",
+          "power",
+          "range",
+          "rank",
+          "reagent_ids",
+          "reagents",
+          "recipe",
+          "school",
+          "season",
+          "skill",
+          "skillrank",
+          "skilltype",
+          "source",
+          "tool_ids",
+          "tools",
+          "train_cost",
+          "yellow",
+          "yield"
+        ],
+        "id": "int",
+        "kind": "str",
+        "lang": "str",
+        "markdown": "str",
+        "name": "str",
+        "players": "NoneType",
+        "sources": [
+          "classic_db",
+          "eg_link",
+          "game_client",
+          "needroll",
+          "players",
+          "zones"
+        ],
+        "url": "str"
+      },
+      "url": "https://everlookdb.com/spell/7428.json"
+    },
+    "everlook-openapi": {
+      "bytes": 16367,
+      "content_type": "application/json",
+      "etag": null,
+      "last_modified": null,
+      "name": "everlook-openapi",
+      "root_keys": [
+        "info",
+        "openapi",
+        "paths",
+        "servers"
+      ],
+      "sha256": "fc64bb8c7c7d5125653628e71370f9bcfb810a95ad5dec68a1bebca3968f396a",
+      "status": 200,
+      "url": "https://everlookdb.com/openapi.json"
+    },
+    "everlook-schema": {
+      "bytes": 102198,
+      "content_type": "application/json",
+      "etag": null,
+      "last_modified": null,
+      "name": "everlook-schema",
+      "root_keys": [
+        "build",
+        "tables"
+      ],
+      "sha256": "74b89e7d0dfc22d8a6e6e6677dec1d666c41d516069fa62ea890aca059228b70",
+      "status": 200,
+      "url": "https://everlookdb.com/api/v1/schema"
+    },
+    "norg-build": {
+      "bytes": 716,
+      "name": "norg-build",
+      "sha256": "ba3090444871f56afae0fea5d62f5b473ec282e19033eea45967f535a2d55249",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/zmarotrix/NorgannonDB/d3d144a8b2d32ae7fb6a0390141f35b3aa55d216/data/info.lua"
+    },
+    "norg-info": {
+      "bytes": 696,
+      "content_type": "text/plain; charset=utf-8",
+      "etag": "\"faa4e7d0c1e39a4912469211b1d96e4abb07b4c27df631617baa8f2e98b99dcf\"",
+      "last_modified": null,
+      "name": "norg-info",
+      "sha256": "d1a3889b9463127ff61e6739ee4def74e9e53cf6298d06f51aa044ea4e279931",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/zmarotrix/NorgannonDB/d3d144a8b2d32ae7fb6a0390141f35b3aa55d216/NorgannonDB.toc"
+    },
+    "norg-license": {
+      "bytes": 35149,
+      "name": "norg-license",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/zmarotrix/NorgannonDB/d3d144a8b2d32ae7fb6a0390141f35b3aa55d216/LICENSE"
+    },
+    "questing-llms": {
+      "name": "questing-llms",
+      "status": 404,
+      "url": "https://questing.wiki/llms.txt"
+    },
+    "questing-robots": {
+      "bytes": 2749,
+      "content_type": "text/plain; charset=utf-8",
+      "etag": null,
+      "last_modified": null,
+      "name": "questing-robots",
+      "sha256": "6031f9736a59e89920f7a3fd818576209dca3d25b47598aea283faae001d887e",
+      "status": 200,
+      "url": "https://questing.wiki/robots.txt"
+    },
+    "questing-sitemaps": {
+      "bytes": 353,
+      "name": "questing-sitemaps",
+      "sha256": "3114817b0f0044bd21b196be6e8748e3e01fc9da006b5ab37f39b72f78b92626",
+      "status": 200,
+      "url": "https://questing.wiki/sitemap-index.xml"
+    }
+  },
+  "proposed_budget": {
+    "additional_zip_archives": 0,
+    "blizzard_live": "none by default; only owner-authorized named missing endpoint if required",
+    "elapsed_minutes_max": 20,
+    "individual_entity_gets_max": 31,
+    "raw_bytes_max": 250000000,
+    "raw_gets_max": 150,
+    "requests_per_second": 1,
+    "retry": "no automatic retry on429/auth or sustained outage; resume completed files, do not redispatch",
+    "scope": "pinned raw files only, exact acquisition allowlist after EG index and Norg file manifests; excludes artwork/prose/runtime libraries",
+    "single_file_bytes_max": 80000000
+  },
+  "sources": [
+    {
+      "archive_limit": "reuse existing three ZIPs; no new archive download proposed",
+      "id": "existing-cache",
+      "redistribution": "Existing MIT notices, Blizzard game-content distinctions and exclusions unchanged",
+      "selection": "reuse",
+      "version": "existing manifest pins and cached Blizzard static-1.60.1_70399-forever-eu"
+    },
+    {
+      "coverage": "observed only; per-build index counts not acquired at checkpoint1",
+      "fields": [
+        "trainer services, required skills, prices by standing",
+        "vendors, stock and costs",
+        "NPC positions, faction, quest windows",
+        "quest prerequisites, objective and turn-in observations",
+        "creature/encounter/loot observations"
+      ],
+      "id": "eg-link",
+      "license": "CC-BY-4.0",
+      "license_sha256": "5eebefd3682e32d661f307a28539b304e5e52fb1eb33ba214e61d7a57663e4f0",
+      "pin": "2a8e1ca08a230b202298e07fc6be4247e8e27ec8",
+      "requirements": "Credit Efficient Games, link licence, identify modifications; Blizzard content rights separate; strip no source evidence",
+      "selection": "recommended primary for actual Forever observations",
+      "url": "https://github.com/JIVESCORP/eg-link-output-wowf"
+    },
+    {
+      "advertised_counts": {
+        "instances": 43,
+        "items": 26575,
+        "npcs": 15830,
+        "quests": 6163,
+        "recipes": 2338
+      },
+      "count_status": "data/info summary only; no full payload parsed or records imported",
+      "fields": [
+        "per-wing instance keys, bosses, loot, quests",
+        "recipe native spell IDs, learning, reagents and acquisition",
+        "all/any prerequisites, first actionable preparation chains",
+        "NPC/area/map links, spawn coordinates"
+      ],
+      "id": "norgannondb",
+      "license": "GPL-3.0; retain source-specific notices and Exehn DungeonJournal credit",
+      "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "pin": "d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+      "requirements": "GPL notices and corresponding source/provenance; DungeonJournal1.7.4 permission condition requires credit, original grant not independently reviewed; exclude any field lacking a usable provenance/grant",
+      "schema": "data/info generated1.9,2026-11-22; TOC X-Schema1.1 is stale; validate data not only TOC",
+      "selection": "recommended linked baseline with source-labelled Classic/Forever values",
+      "url": "https://github.com/zmarotrix/NorgannonDB"
+    },
+    {
+      "access": "free/no key; use conservative1request/second despite conflicting5vs10/s docs",
+      "build": "1.60.1.71309",
+      "documented_exports": [
+        "items.json",
+        "spells.json",
+        "quests.json",
+        "npcs.json",
+        "enchants.json",
+        "zones.json"
+      ],
+      "fields": [
+        "typed enchantment effects and explicit spell IDs",
+        "client item/spell/quest/NPC/zone facts",
+        "source-separated detail rows"
+      ],
+      "id": "everlookdb",
+      "reuse_limit": "download availability is not a blanket redistribution grant; underlying licences differ and OpenAPI has no licence declaration",
+      "selection": "schema and candidate cross-check; do not bulk-import until export reuse scope is established",
+      "url": "https://everlookdb.com/data.html"
+    },
+    {
+      "id": "questing-wiki",
+      "machine_readable": "robots and advertised sitemap-index verified200; llms.txt404; no documented bulk/API grant located",
+      "reuse_limit": "terms protect site content; do not scrape/republish guides or artwork; use licensed upstream inputs instead",
+      "robots": "search=yes,ai-train=no,use=reference; public crawling allowed subject to terms; no wholesale redistribution inferred",
+      "selection": "preferred exact player-facing links and limited verification only",
+      "sitemap": "https://questing.wiki/wow-forever/sitemap-0.xml (advertised, not downloaded)",
+      "url": "https://questing.wiki/terms/"
+    },
+    {
+      "id": "foreverdb",
+      "reason": "new accounts require subscription starting$5.99/month; no key, login or purchase requested",
+      "selection": "excluded paid API",
+      "url": "https://foreverdb.net/developers"
+    },
+    {
+      "alternative": "source-labelled CMaNGOS GPL rows only via explicitly licensed archive and with Classic status",
+      "id": "libprofessiondb-emulator-sources",
+      "selection": "keep excluded as formerly licensed MIT software is not an independent downstream-data grant"
+    }
+  ],
+  "status": "awaiting_owner_acquisition_approval"
+}

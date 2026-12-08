@@ -63,7 +63,7 @@ test('wrong-market responses never replace a valid price; newer verified observa
 test('a late shared-cache refresh cannot overwrite a newer observation', {timeout:5000}, async()=>{const s=await setup();try{
  await s.call('/auction/search?q=Light');const original=s.env.TEST_AUCTION_FETCH;let order=0,release,started;const waiting=new Promise(r=>started=r),hold=new Promise(r=>release=r);
  s.env.TEST_AUCTION_FETCH=async(url,request)=>{if(!url.includes('/market?'))return original(url,request);await s.env.DB.prepare('DELETE FROM auction_gate').run();const first=++order===1,ts=new Date(s.now.getTime()+(first?30000:60000)).toISOString();if(first){started();await hold;}return Response.json({house:{house_key:18,house_id:110,region:'eu',house_type:'real',name:'Alliance Auction House'},as_of:ts,rows:[{item:{item_id:17056,name:'Light Feather'},current:{ts,min_unit:first?999:123,quantity:10}}]});};
- const later=new Date(s.now.getTime()+901000),early=s.call('/auction/search?q=Light',s.users[0],null,later);await waiting;const newer=await(await s.call('/auction/search?q=Light',s.users[1],null,later)).json();release();const late=await(await early).json();assert.equal(newer.items[0].copper,123);assert.equal(late.items[0].copper,123);assert.equal(late.items[0].observed_at,newer.items[0].observed_at);
+ const later=new Date(s.now.getTime()+901000),early=s.call('/auction/search?q=Light',s.users[0],null,later);await waiting;const newer=await(await s.call('/auction/search?q=Light',s.users[1],null,new Date(later.getTime()+36000))).json();release();const late=await(await early).json();assert.equal(newer.items[0].copper,123);assert.equal(late.items[0].copper,123);assert.equal(late.items[0].observed_at,newer.items[0].observed_at);
  }finally{s.close()}});
 test('a provider response beyond the former eight-second limit still returns a valid quote', {timeout:12000},async()=>{const s=await setup();try{
  const original=s.env.TEST_AUCTION_FETCH;s.env.TEST_AUCTION_FETCH=async(url,request)=>{if(url.includes('/market?'))await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,8200);request.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(request.signal.reason)},{once:true});});return original(url,request);};
@@ -88,3 +88,27 @@ test('optional icon 503s do not disable price lookup, while explicit provider re
  const result=await(await s.call('/auction/search?q=Light')).json();assert.equal(result.items[0].copper,282);assert.equal(result.items[0].lookup_failed,false);
  retry=true;assert.equal((await s.call('/auction/icon/7067')).status,204);assert.ok((await s.env.DB.prepare('SELECT next_at FROM auction_gate').first()).next_at>Date.now()+100000);
  }finally{s.close()}});
+
+test('measured cold/warm history and stale stored series do not wait on unrelated refresh; watch read has no upstream',async()=>{
+const s=await setup();try{
+await s.call('/auction/search?q=Light%20Fea');const fetcher=s.env.TEST_AUCTION_FETCH;
+s.env.TEST_AUCTION_FETCH=async(url,request)=>{
+ if(url.includes('/history?')){s.state.calls.push(url);await new Promise(r=>setTimeout(r,400));return Response.json({house:{house_key:18,house_id:110,region:'eu',house_type:'real',name:'Alliance Auction House'},item:{item_id:17056},resolution:'hour',points:[{ts:s.state.ts,min_unit:282,quantity:34}]});}
+ return fetcher(url,request);
+};
+let start=performance.now();const cold=await (await s.call('/auction/history/17056')).json();const coldMs=performance.now()-start;assert.equal(cold.points.length,1);const calls=s.state.calls.length;
+start=performance.now();const warm=await (await s.call('/auction/history/17056')).json();const warmMs=performance.now()-start;assert.deepEqual(warm.points,cold.points);assert.equal(s.state.calls.length,calls);
+await s.env.DB.prepare("UPDATE auction_cache SET checked_at=datetime('now','-1 hour') WHERE key LIKE 'history:%'").run();start=performance.now();const stale=await (await s.call('/auction/history/17056')).json();const staleMs=performance.now()-start;assert.equal(stale.stale,true);assert.deepEqual(stale.points,cold.points);assert.equal(s.state.calls.length,calls);assert.ok(staleMs<200,'stored series must not await delayed provider');
+await s.call('/auction/watches');assert.equal(s.state.calls.length,calls);
+const background=[];start=performance.now();const response=await handle(new Request(HOST+'/auction/history/17056',{headers:{Cookie:s.users[0].cookie}}),s.env,s.now,{waitUntil:p=>background.push(p)});const backgroundMs=performance.now()-start;assert.equal((await response.json()).refresh_pending,true);assert.ok(backgroundMs<200);await Promise.all(background);
+console.log(JSON.stringify({fixture:'400ms delayed upstream',cold_history_ms:Math.round(coldMs),warm_history_ms:Math.round(warmMs),stale_series_ms:Math.round(staleMs),background_response_ms:Math.round(backgroundMs)}));
+}finally{s.close()}});
+
+test('retired watch endpoints reject reads and writes without evaluating alerts or touching favorites',async()=>{
+const s=await setup();try{
+await s.call('/auction/search?q=Light%20Fea');const calls=s.state.calls.length;
+for(const user of s.users) for(const body of [null,{item_id:17056,target_copper:200,operator:'gte',enabled:true}]) assert.equal((await s.call('/auction/watches',user,body)).status,410);
+assert.equal(s.state.calls.length,calls);
+assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM auction_watches').first()).n,0);
+assert.equal((await s.call('/auction/favorites')).status,200);
+}finally{s.close()}});

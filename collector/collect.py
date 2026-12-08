@@ -617,6 +617,31 @@ def refresh_craftable_details(state, client, now, max_requests, requests, config
             client.timeout = previous_timeout
 
 
+def equipped_details(payload):
+    """Whitelist instance combat facts; no extra request or item-level inference."""
+    fields = item_combat_stats(payload)
+    fields.pop("item_level", None)
+    damage = payload.get("weapon", {}).get("damage") if isinstance(payload.get("weapon"), dict) else payload.get("damage")
+    if isinstance(damage, dict) and isinstance(damage.get("display_string"), str):
+        fields["damage"] = damage["display_string"][:500]
+    effects = []
+    for value in payload.get("spells", []) if isinstance(payload.get("spells"), list) else []:
+        if isinstance(value, dict) and isinstance(value.get("description"), str):
+            effects.append(value["description"][:500])
+    if effects:
+        fields["effects"] = effects[:10]
+    return fields
+
+
+def public_equipped_details(item, state):
+    # Static facts only fill absent instance fields. Static item level must never
+    # masquerade as an observed equipped-instance item level.
+    cached = state.get("craftable_item_details", {}).get(str(item["item_id"]), {})
+    fields = {key: copy.deepcopy(cached[key]) for key in ("required_level", "armor", "inventory_type", "stats", "combat_stats_status") if key in cached}
+    fields.update({key: copy.deepcopy(item[key]) for key in ("item_level", "required_level", "armor", "inventory_type", "stats", "damage", "effects") if key in item})
+    return fields
+
+
 def equipment_list(payload: dict[str, Any]) -> list[dict[str, Any]] | None:
     if not isinstance(payload.get("equipped_items"), list):
         return None
@@ -631,6 +656,7 @@ def equipment_list(payload: dict[str, Any]) -> list[dict[str, Any]] | None:
                     "item_id": item["id"],
                     "name": equipped.get("name") or str(item["id"]),
                     "name_locale": "en_US",
+                    **equipped_details(equipped),
                     **({'item_level': equipped['level']['value']} if isinstance(equipped.get('level'), dict)
                        and isinstance(equipped['level'].get('value'), int) and equipped['level']['value'] > 0 else {}),
                 }
@@ -932,7 +958,7 @@ def public_projection(
                 "secondary_professions": [english_profession(p) for p in stored.get("secondary_professions", [])],
                 "equipment": [{"slot": item["slot"], "item_id": item["item_id"],
                                "name": item["name"] if item.get("name_locale") == "en_US" else f"Item #{item['item_id']}",
-                               **({'item_level': item['item_level']} if isinstance(item.get('item_level'), int) else {})}
+                               **public_equipped_details(item, state)}
                               for item in stored.get("equipment", [])],
                 "progress_7d": [
                     event for event in member_events if not event["kind"].startswith("equipment:")

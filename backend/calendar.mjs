@@ -48,3 +48,14 @@ export function agendaSlots(now = new Date()) {
   }
   return slots;
 }
+
+// Date-based proposals expire at the following Rome midnight, including DST days.
+export function agendaDays(now = new Date()) {
+  const p = romeParts(now),
+    start = Date.UTC(+p.year, +p.month - 1, +p.day);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(start + i * 86400000).toISOString().slice(0, 10);
+    const next = new Date(start + (i + 1) * 86400000).toISOString().slice(0, 10);
+    return { date, starts_at: romeStart(date, 0), expires_at: romeStart(next, 0) };
+  });
+}

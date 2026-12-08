@@ -149,6 +149,14 @@ async function metadata(env, id, now, budget) {
 async function search(env, q, now, budget) {
   const cacheKey = "search:" + q.toLowerCase(),
     old = await cached(env, cacheKey);
+  if (budget.cacheOnly) {
+    const known = !old && /^\d+$/.test(q) ? await cached(env, "item:" + Number(q)) : null;
+    return {
+      items: old?.data || (known ? [known.data] : []),
+      unavailable: old?.failed === 1,
+      needs_refresh: known ? false : !fresh(old, now),
+    };
+  }
   if (fresh(old, now)) return { items: old.data, unavailable: old.failed === 1 };
   try {
     await verified(env, now, budget);
@@ -202,7 +210,32 @@ async function prices(env, items, now, budget) {
       ).bind(key(id), JSON.stringify(value), now.toISOString(), status),
     );
   }
-  const needed = items.filter((m) => !fresh(old.get(m.id), now));
+  const expired = items.filter((m) => !fresh(old.get(m.id), now)),
+    claims = [];
+  // Reuse the cache table for short per-item refresh claims. No personal data,
+  // quotas or additional queue; competing readers retain the stored quote.
+  if (!budget.cacheOnly && expired.length) {
+    const lease = crypto.randomUUID();
+    const results = await env.DB.batch(
+      expired.map((m) =>
+        env.DB.prepare(
+          "INSERT INTO auction_cache SELECT ?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM auction_cache WHERE key=? AND checked_at>CASE WHEN failed=1 THEN ? ELSE ? END) ON CONFLICT(key) DO UPDATE SET value=excluded.value,checked_at=excluded.checked_at WHERE auction_cache.checked_at<=? RETURNING key",
+        ).bind(
+          "refresh:quote:" + MARKET.house_key + ":" + m.id,
+          JSON.stringify({ lease }),
+          now.toISOString(),
+          key(m.id),
+          new Date(now - 60000).toISOString(),
+          new Date(now - MARKET.fresh_ms).toISOString(),
+          new Date(now - 35000).toISOString(),
+        ),
+      ),
+    );
+    results.forEach((r, i) => {
+      if (r.meta?.changes > 0) claims.push({ item: expired[i], lease });
+    });
+  }
+  const needed = claims.map((c) => c.item);
   if (needed.length) {
     try {
       await verified(env, now, budget);
@@ -273,8 +306,8 @@ async function prices(env, items, now, budget) {
       }
     }
   }
-  if (writes.length) {
-    await env.DB.batch(writes);
+  if (writes.length) await env.DB.batch(writes);
+  if (expired.length && !budget.cacheOnly) {
     const rows = (
       await env.DB.prepare("SELECT * FROM auction_cache WHERE key IN (" + items.map(() => "?").join(",") + ")")
         .bind(...items.map((m) => key(m.id)))
@@ -282,6 +315,15 @@ async function prices(env, items, now, budget) {
     ).results;
     for (const row of rows) old.set(Number(row.key.split(":").at(-1)), { ...row, data: JSON.parse(row.value) });
   }
+  if (claims.length)
+    await env.DB.batch(
+      claims.map((c) =>
+        env.DB.prepare("DELETE FROM auction_cache WHERE key=? AND json_extract(value,'$.lease')=?").bind(
+          "refresh:quote:" + MARKET.house_key + ":" + c.item.id,
+          c.lease,
+        ),
+      ),
+    );
   const result = [];
   for (const m of items) {
     const row = old.get(m.id),
@@ -290,6 +332,12 @@ async function prices(env, items, now, budget) {
       ...value,
       has_icon: value.has_icon ?? m.has_icon ?? null,
       from_cache: !needed.some((n) => n.id === m.id),
+      needs_refresh: !fresh(row, now),
+      refresh_pending:
+        !budget.cacheOnly &&
+        !fresh(row, now) &&
+        expired.some((n) => n.id === m.id) &&
+        !needed.some((n) => n.id === m.id),
       stale:
         !!row?.failed ||
         !!value.source_older ||
@@ -302,96 +350,6 @@ async function prices(env, items, now, budget) {
   return result;
 }
 
-function watchMatch(operator, previous, current, target) {
-  if (current === null || current === undefined) return false;
-  const qualifies = operator === "gte" ? current >= target : current <= target;
-  if (!qualifies) return false;
-  if (previous === null || previous === undefined) return true;
-  return operator === "gte" ? previous < target : previous > target;
-}
-
-async function watchItems(env, accountId) {
-  const rows = (
-    await env.DB.prepare(
-      "SELECT w.*,COALESCE(json_extract(c.value,'$.name'),'Item #'||w.item_id) AS item_name,COALESCE(json_extract(q.value,'$.copper'),w.last_price_copper) AS copper FROM auction_watches w LEFT JOIN auction_cache c ON c.key='item:'||w.item_id LEFT JOIN auction_cache q ON q.key='quote:'||?||':'||w.item_id WHERE w.account_id=? ORDER BY w.created_at,w.item_id",
-    )
-      .bind(MARKET.house_key, accountId)
-      .all()
-  ).results;
-  return rows.map((row) => ({
-    id: row.id,
-    item_id: row.item_id,
-    name: row.item_name,
-    target_copper: row.target_copper,
-    operator: row.operator,
-    enabled: !!row.enabled,
-    last_price_copper: row.last_price_copper,
-    last_observed_at: row.last_observed_at,
-    triggered_at: row.triggered_at,
-    copper: row.copper === null ? null : Number(row.copper),
-  }));
-}
-
-async function checkWatches(env, now = new Date()) {
-  const watches = (await env.DB.prepare("SELECT * FROM auction_watches WHERE enabled=1 ORDER BY item_id").all())
-    .results;
-  if (!watches.length) return { checked: 0, triggered: 0 };
-  const ids = [...new Set(watches.map((row) => Number(row.item_id)))],
-    budget = { deadline: Date.now() + 30000 };
-  let market;
-  try {
-    await verified(env, now, budget);
-    market = await upstream(env, `/v1/houses/${MARKET.house_key}/market?ids=` + ids.join(","), budget);
-    if (!house(market.house) || !stamp(market.as_of) || !Array.isArray(market.rows)) throw Error("market_mismatch");
-  } catch (_) {
-    return { checked: 0, triggered: 0 };
-  }
-  const quotes = new Map(
-    market.rows.map((row) => {
-      const value = quote(row);
-      return [value?.id, value];
-    }),
-  );
-  let triggered = 0;
-  for (const watch of watches) {
-    const value = quotes.get(Number(watch.item_id));
-    if (!value || value.copper === null || !stamp(value.observed_at)) continue;
-    if (watch.last_observed_at && Date.parse(value.observed_at) <= Date.parse(watch.last_observed_at)) continue;
-    const crossed = watchMatch(watch.operator, watch.last_price_copper, value.copper, watch.target_copper);
-    await env.DB.prepare(
-      "UPDATE auction_watches SET last_price_copper=?,last_observed_at=?,triggered_at=?,updated_at=? WHERE id=? AND enabled=1",
-    )
-      .bind(
-        value.copper,
-        value.observed_at,
-        crossed ? now.toISOString() : watch.triggered_at,
-        now.toISOString(),
-        watch.id,
-      )
-      .run();
-    if (!crossed) continue;
-    await env.DB.prepare(
-      "INSERT INTO auction_alert_outbox(id,watch_id,account_id,item_id,item_name,operator,target_copper,observed_copper,observed_at,state,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-    )
-      .bind(
-        crypto.randomUUID(),
-        watch.id,
-        watch.account_id,
-        value.id,
-        value.name,
-        watch.operator,
-        watch.target_copper,
-        value.copper,
-        value.observed_at,
-        "pending",
-        now.toISOString(),
-        now.toISOString(),
-      )
-      .run();
-    triggered++;
-  }
-  return { checked: watches.length, triggered };
-}
 async function icon(env, id, now, budget) {
   const cacheKey = "icon:" + id;
   let row = await cached(env, cacheKey);
@@ -417,7 +375,82 @@ async function icon(env, id, now, budget) {
     },
   );
 }
-async function route(request, env, now = new Date()) {
+// A timestamp identifies an observation, not a price change. Keep unchanged prices.
+function historyPoints(points) {
+  const unique = new Map();
+  for (const p of Array.isArray(points) ? points.slice(0, 2000) : []) {
+    if (!stamp(p?.ts)) continue;
+    const quantity = whole(p.quantity) ? p.quantity : null;
+    const copper = quantity === 0 ? null : whole(p.min_unit) && p.min_unit > 0 ? p.min_unit : null;
+    const ts = new Date(p.ts).toISOString();
+    unique.set(ts, { observed_at: ts, copper, quantity });
+  }
+  return [...unique.values()].sort((a, b) => a.observed_at.localeCompare(b.observed_at)).slice(-30);
+}
+async function history(env, id, now, budget) {
+  const cacheKey = "history:" + MARKET.house_key + ":" + id + ":min_unit";
+  const old = await cached(env, cacheKey);
+  let failed = !!old?.failed,
+    source = old?.data.source || "local",
+    resolution = old?.data.resolution || "observation";
+  if (!fresh(old, now)) {
+    let points = [];
+    try {
+      await verified(env, now, budget);
+      const data = await upstream(env, `/v1/houses/${MARKET.house_key}/items/${id}/history?resolution=hour`, budget);
+      if (!house(data.house) || data.item?.item_id !== id || data.resolution !== "hour" || !Array.isArray(data.points))
+        throw Error("history_mismatch");
+      points = historyPoints(data.points);
+      source = "Forever AH";
+      resolution = "hour";
+      failed = false;
+    } catch (_) {
+      failed = true;
+    }
+    // Genuine current quotes can seed history during an outage, never read time.
+    const current = await cached(env, key(id));
+    if (stamp(current?.data.observed_at) && ["listed", "empty"].includes(current.data.kind)) {
+      const p = current.data;
+      points.push({ observed_at: p.observed_at, copper: p.copper, quantity: p.quantity });
+    }
+    const writes = points.map((p) =>
+      env.DB.prepare(
+        "INSERT INTO auction_history_points VALUES (?,?,?,?) ON CONFLICT(item_id,observed_at) DO NOTHING",
+      ).bind(id, p.observed_at, p.copper, p.quantity),
+    );
+    writes.push(
+      env.DB.prepare(
+        "DELETE FROM auction_history_points WHERE item_id=? AND observed_at NOT IN (SELECT observed_at FROM auction_history_points WHERE item_id=? ORDER BY observed_at DESC LIMIT 30)",
+      ).bind(id, id),
+    );
+    writes.push(
+      env.DB.prepare(
+        "INSERT INTO auction_cache VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET value=CASE WHEN excluded.checked_at>=auction_cache.checked_at THEN excluded.value ELSE auction_cache.value END,checked_at=MAX(auction_cache.checked_at,excluded.checked_at),failed=CASE WHEN excluded.checked_at>=auction_cache.checked_at THEN excluded.failed ELSE auction_cache.failed END",
+      ).bind(cacheKey, JSON.stringify({ source, resolution }), now.toISOString(), failed ? 1 : 0),
+    );
+    await env.DB.batch(writes);
+  }
+  const points = (
+    await env.DB.prepare(
+      "SELECT observed_at,copper,quantity FROM auction_history_points WHERE item_id=? ORDER BY observed_at",
+    )
+      .bind(id)
+      .all()
+  ).results;
+  return {
+    item_id: id,
+    market: MARKET.house_key,
+    house_id: MARKET.house_id,
+    metric: "min_unit",
+    unit: "copper",
+    resolution,
+    source,
+    points,
+    stale: failed,
+    from_cache: !!fresh(old, now),
+  };
+}
+async function route(request, env, now = new Date(), ctx = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/auction/")) return null;
   const origin = request.headers.get("Origin");
@@ -426,7 +459,62 @@ async function route(request, env, now = new Date()) {
   await Accounts.refreshOwnership(env, actor, now);
   if (!(await Accounts.owned(env, actor, now)).length)
     fail(403, "Asta richiede un personaggio verificato del roster della gilda.");
-  const budget = { deadline: Date.now() + 30000 };
+  const budget = { deadline: Date.now() + 30000, cacheOnly: url.searchParams.get("cached") === "1" };
+  const historyMatch = url.pathname.match(/^\/auction\/history\/(\d+)$/);
+  if (historyMatch && request.method === "GET") {
+    const id = Number(historyMatch[1]);
+    if (!validId(id)) fail(400, "ID oggetto non valido.");
+    const stored = (
+      await env.DB.prepare(
+        "SELECT observed_at,copper,quantity FROM auction_history_points WHERE item_id=? ORDER BY observed_at",
+      )
+        .bind(id)
+        .all()
+    ).results;
+    const old = await cached(env, "history:" + MARKET.house_key + ":" + id + ":min_unit");
+    if (stored.length && url.searchParams.get("refresh") !== "1") {
+      const stale = !fresh(old, now) || !!old?.failed;
+      let refreshPending = false;
+      if (stale && ctx?.waitUntil) {
+        const leaseKey = "refresh:history:" + id;
+        const claim = await env.DB.prepare(
+          "INSERT INTO auction_cache VALUES (?,?,?,0) ON CONFLICT(key) DO UPDATE SET checked_at=excluded.checked_at WHERE auction_cache.checked_at<=? RETURNING key",
+        )
+          .bind(leaseKey, "{}", now.toISOString(), new Date(now - 35000).toISOString())
+          .first();
+        if (claim) {
+          ctx.waitUntil(history(env, id, now, { deadline: Date.now() + 30000 }).catch(() => {}));
+          refreshPending = true;
+        }
+      }
+      return reply({
+        item_id: id,
+        market: MARKET.house_key,
+        house_id: MARKET.house_id,
+        metric: "min_unit",
+        unit: "copper",
+        source: old?.data.source || "local",
+        resolution: old?.data.resolution || "observation",
+        points: stored,
+        stale,
+        from_cache: true,
+        refresh_pending: refreshPending,
+      });
+    }
+    return reply(await history(env, id, now, budget));
+  }
+  if (url.pathname === "/auction/quotes" && request.method === "GET") {
+    const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(Number))];
+    if (!ids.length || ids.length > 20 || !ids.every(validId)) fail(400, "Elenco materiali non valido.");
+    const items = await prices(
+      env,
+      ids.map((id) => ({ id, name: "Item #" + id })),
+      now,
+      budget,
+    );
+    return reply({ items, refresh_needed: items.some((i) => i.needs_refresh) });
+  }
+
   const iconMatch = url.pathname.match(/^\/auction\/icon\/(\d+)$/);
   if (iconMatch && request.method === "GET") {
     const id = Number(iconMatch[1]);
@@ -444,47 +532,7 @@ async function route(request, env, now = new Date()) {
         .bind(actor.account_id)
         .all()
     ).results.map((r) => r.item_id);
-  if (url.pathname === "/auction/watches" && request.method === "GET") {
-    await checkWatches(env, now);
-    return reply({ watches: await watchItems(env, actor.account_id) });
-  }
-  if (url.pathname === "/auction/watches" && request.method === "POST") {
-    let body;
-    try {
-      const raw = await request.text();
-      if (raw.length > 2048) throw Error();
-      body = JSON.parse(raw);
-    } catch (_) {
-      fail(400, "Richiesta non valida.");
-    }
-    if (
-      !validId(body?.item_id) ||
-      !whole(body?.target_copper) ||
-      !["gte", "lte"].includes(body?.operator) ||
-      typeof body.enabled !== "boolean"
-    )
-      fail(400, "Soglia o operatore non validi.");
-    const itemData = await metadata(env, body.item_id, now, budget);
-    if (body.enabled)
-      await env.DB.prepare(
-        "INSERT INTO auction_watches(id,account_id,item_id,target_copper,operator,created_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(account_id,item_id) DO UPDATE SET target_copper=excluded.target_copper,operator=excluded.operator,enabled=1,triggered_at=NULL,updated_at=excluded.updated_at",
-      )
-        .bind(
-          crypto.randomUUID(),
-          actor.account_id,
-          body.item_id,
-          body.target_copper,
-          body.operator,
-          now.toISOString(),
-          now.toISOString(),
-        )
-        .run();
-    else
-      await env.DB.prepare("UPDATE auction_watches SET enabled=0,updated_at=? WHERE account_id=? AND item_id=?")
-        .bind(now.toISOString(), actor.account_id, body.item_id)
-        .run();
-    return reply({ watches: await watchItems(env, actor.account_id), item: itemData });
-  }
+  if (url.pathname === "/auction/watches") fail(410, "Gli avvisi prezzo sono stati ritirati.");
   if (url.pathname === "/auction/favorites" && request.method === "POST") {
     let body;
     try {
@@ -512,7 +560,8 @@ async function route(request, env, now = new Date()) {
   if (request.method !== "GET") fail(405, "Metodo non supportato.");
   const ids = await favorites();
   let items = [],
-    unavailable = false;
+    unavailable = false,
+    searchNeedsRefresh = false;
   if (url.pathname === "/auction/search") {
     const q = (url.searchParams.get("q") || "").trim();
     if ((q.length < 2 && !/^\d+$/.test(q)) || q.length > 60)
@@ -520,6 +569,7 @@ async function route(request, env, now = new Date()) {
     const found = await search(env, q, now, budget);
     items = found.items;
     unavailable = found.unavailable;
+    searchNeedsRefresh = !!found.needs_refresh;
   } else if (url.pathname === "/auction/favorites") {
     const rows = ids.length
       ? (
@@ -536,18 +586,25 @@ async function route(request, env, now = new Date()) {
     );
     items = ids.map((id) => names.get(id) || { id, name: "Item #" + id });
   } else fail(404, "Operazione asta non trovata.");
+  const quotes = await prices(env, items, now, budget);
   return reply({
+    refresh_needed: searchNeedsRefresh || quotes.some((i) => i.needs_refresh),
     market: { provider: MARKET.provider, label: MARKET.label, house_id: MARKET.house_id, house_key: MARKET.house_key },
     favorite_ids: ids,
-    items: await prices(env, items, now, budget),
+    items: quotes,
     search_unavailable: unavailable,
   });
 }
 async function cleanup(env, now) {
+  await env.DB.prepare(
+    "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)",
+  )
+    .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
+    .run();
   await env.DB.prepare(
     "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)",
   )
     .bind(new Date(now.getTime() - 30 * 86400000).toISOString())
     .run();
 }
-export default { route, cleanup, quote, house, checkWatches };
+export default { route, cleanup, quote, house, historyPoints, history, prices };

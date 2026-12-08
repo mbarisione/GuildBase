@@ -1,0 +1,44 @@
+name: Acquisizione riferimenti (solo sviluppo)
+on:
+  workflow_call:
+    secrets:
+      BLIZZARD_CLIENT_ID:
+        required: true
+      BLIZZARD_CLIENT_SECRET:
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: magaz-development-reference-acquisition
+  cancel-in-progress: false
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: artifacts/reference-acquisition
+          key: magaz-reference-acquisition-v1-${{ github.run_id }}
+          restore-keys: magaz-reference-acquisition-v1-
+      - name: Acquisisci dati statici senza raccolta o pubblicazione
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python scripts/acquire_reference.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: artifacts/reference-acquisition
+          key: magaz-reference-acquisition-v1-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: magaz-reference-acquisition
+          path: artifacts/reference-acquisition/responses.json
+          retention-days: 7
+          if-no-files-found: error

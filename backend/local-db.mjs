@@ -32,8 +32,18 @@ export function localDB(filename = ":memory:", { clock } = {}) {
       );
     }
   }
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='day_proposals'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0007_day_proposals.sql", import.meta.url), "utf8"));
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='auction_history_points'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0008_auction_history.sql", import.meta.url), "utf8"));
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='auction_watches'").get())
     db.exec(fs.readFileSync(new URL("./migrations/0008_auction_watches.sql", import.meta.url), "utf8"));
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='collector_metadata'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0007_game_data.sql", import.meta.url), "utf8"));
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='telegram_vacancies'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0009_telegram_vacancies.sql", import.meta.url), "utf8"));
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='collection_job'").get())
+    db.exec(fs.readFileSync(new URL("./migrations/0010_collection.sql", import.meta.url), "utf8"));
   function prepare(sql, values = []) {
     return {
       sql,

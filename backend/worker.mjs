@@ -1,4 +1,5 @@
-import { agendaSlots, bookingCutoff } from "./calendar.mjs";
+import Collection from "./collection.mjs";
+import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
 import { organizerPage } from "./organizer.mjs";
 import Accounts from "./account.mjs";
 import Auction from "./auction.mjs";
@@ -43,14 +44,36 @@ export async function cleanup(env, now = new Date()) {
     ].map((sql) => env.DB.prepare(sql).bind(cutoff)),
   );
   await Accounts.cleanup(env, now);
+  await Collection.cleanup(env, now);
   await Auction.cleanup(env, now);
   await Telegram.cleanup(env, now);
 }
 // Isolated acceptance can serve a real collector snapshot from its own assets.
 // This flag is ignored outside the explicit test environment.
 async function gameResponse(env, name, url, ttl = 60, headers = {}) {
+  const collected = await Collection.snapshotResponse(env, name, new Headers(headers));
+  if (collected) return collected;
+  if (/^(site|dashboard)\.json$/.test(name)) {
+    const version = await Collection.publishedVersion(env);
+    if (version) {
+      const source = new URL(url);
+      source.searchParams.set("collection", version);
+      url = source.href;
+    }
+  }
   if (env.GUILDBASE_ENV === "test" && env.ISOLATED_GAME_DATA === "true") {
     if (!env.ASSETS) return new Response("Isolated game data unavailable", { status: 503 });
+    // Explicit read-only live guild snapshot source for phone acceptance. Static
+    // catalog/players and every booking/account binding remain isolated.
+    if (env.ROSTER_URL && (/^(site|dashboard)\.json$/.test(name) || /^craftables\.[a-f0-9]{12}\.json$/.test(name))) {
+      try {
+        const source = new URL(name, env.ROSTER_URL);
+        const response = await (env.TEST_GAME_FETCH || fetch)(source.href, { headers, cf: { cacheTtl: ttl } });
+        if (response.ok || response.status === 304) return response;
+      } catch (_) {
+        /* Bundled last-valid observation retains its source timestamp. */
+      }
+    }
     return env.ASSETS.fetch(new Request("https://isolated-data.invalid/data/" + name, { headers }));
   }
   return (env.TEST_GAME_FETCH || fetch)(url, { headers, cf: { cacheTtl: ttl } });
@@ -93,7 +116,7 @@ async function validateCharacter(env, id) {
 async function snapshot(env, now) {
   const groups = (
     await env.DB.prepare(
-      "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id FROM groups g LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at",
+      "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at",
     ).all()
   ).results;
   const reservations = (
@@ -120,6 +143,7 @@ async function snapshot(env, now) {
     timezone: "Europe/Rome",
     retention_days: 30,
     slots: agendaSlots(now),
+    days: agendaDays(now),
     groups: groups.map((g) => ({ ...g, participants: reservations.filter((r) => r.slot === g.slot) })),
     manual_completions: completions,
     completion_overrides: overrides,
@@ -202,11 +226,10 @@ async function applyCommand(env, actor, body, path, now, makeStatements) {
 function reservation({ guard, mutate }, actor, body, now) {
   if (!text(body.character_id) || !["tank", "healer", "dps"].includes(body.role) || !Number.isInteger(body.revision))
     fail(400, "Scegli personaggio, ruolo e revisione del gruppo.");
-  guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0 AND starts_at>? AND revision=?)", [
-    body.slot,
-    bookingCutoff(now),
-    body.revision,
-  ]);
+  guard(
+    "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)",
+    [body.slot, now.toISOString(), bookingCutoff(now), body.revision],
+  );
   guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
     actor.id,
     body.character_id,
@@ -218,7 +241,7 @@ function reservation({ guard, mutate }, actor, body, now) {
     [body.slot, actor.id, body.character_id, body.role, body.slot, actor.id, body.revision, now.toISOString()],
   );
 }
-export async function handle(request, env, now = new Date()) {
+export async function handle(request, env, now = new Date(), ctx = null) {
   const origin = request.headers.get("Origin"),
     allowed = (env.ALLOWED_ORIGINS || "https://mbarisione.github.io").split(",").map((v) => v.trim());
   const sameOrigin = origin === new URL(request.url).origin;
@@ -251,7 +274,10 @@ export async function handle(request, env, now = new Date()) {
       const conditional = new Headers();
       for (const name of ["If-None-Match", "If-Modified-Since"])
         if (request.headers.has(name)) conditional.set(name, request.headers.get(name));
-      if (["/data/site.json", "/data/players.json", "/data/dungeons.json"].includes(path)) {
+      if (
+        ["/data/site.json", "/data/dashboard.json", "/data/players.json", "/data/dungeons.json"].includes(path) ||
+        /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+      ) {
         const source = new URL("https://mbarisione.github.io/GuildBase" + path);
         const response = await gameResponse(env, path.split("/").pop(), source.href, 60, conditional);
         if (!response.ok && response.status !== 304)
@@ -261,18 +287,29 @@ export async function handle(request, env, now = new Date()) {
           });
         const headers = new Headers({
           "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, no-cache",
+          "Cache-Control": /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+            ? "public, max-age=31536000, immutable"
+            : "public, no-cache",
           "X-Content-Type-Options": "nosniff",
         });
         for (const name of ["ETag", "Last-Modified"])
           if (response.headers.has(name)) headers.set(name, response.headers.get(name));
         return new Response(response.body, { status: response.status, headers });
       }
+      const referenceAsset =
+        /^\/data\/reference\/(?:profession-\d+|dungeon-[a-z0-9-]+)\.[a-f0-9]{12}\.json$/.test(path) ||
+        /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink|wowsimsforever|classicitems)\.[a-f0-9]{12}\.txt$/.test(
+          path,
+        );
       if (
+        !referenceAsset &&
         ![
           "/",
           "/index.html",
           "/app.js",
+          "/growth.js",
+          "/guides.js",
+          "/data/catalog.json",
           "/styles.css",
           "/favicon.svg",
           "/service.json",
@@ -283,7 +320,9 @@ export async function handle(request, env, now = new Date()) {
           "/icon-512.png",
           "/manifest.webmanifest",
         ].includes(path) &&
-        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female))\.jpg$/.test(path)
+        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486|11287|4470|2841|10938|2880|3466))\.jpg$/.test(
+          path,
+        )
       )
         return new Response("Not found", { status: 404 });
       if (!env.ASSETS) return new Response("Account app not configured", { status: 503 });
@@ -294,14 +333,23 @@ export async function handle(request, env, now = new Date()) {
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Frame-Options", "DENY");
       headers.set("X-Content-Type-Options", "nosniff");
-      headers.set("Cache-Control", path === "/" || path === "/index.html" ? "no-store" : "public, no-cache");
+      headers.set(
+        "Cache-Control",
+        path === "/" || path === "/index.html"
+          ? "no-store"
+          : referenceAsset || /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
+            ? "public, max-age=31536000, immutable"
+            : "public, no-cache",
+      );
       return new Response(asset.body, { status: asset.status, headers });
     }
     if (!env.DB) fail(503, "Servizio condiviso non configurato.");
+    const collectionRoute = await Collection.route(request, env, ctx);
+    if (collectionRoute) return collectionRoute;
     await cleanup(env, now);
     const accountRoute = await Accounts.route(request, env, now);
     if (accountRoute) return accountRoute;
-    const auctionRoute = await Auction.route(request, env, now);
+    const auctionRoute = await Auction.route(request, env, now, ctx);
     if (auctionRoute) return auctionRoute;
     const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
     if (request.method === "GET" && path === "/organizer") {
@@ -376,7 +424,7 @@ export async function handle(request, env, now = new Date()) {
       ["/admin/participants", "/admin/rotate", "/admin/characters", "/admin/revoke"].includes(path)
     )
       fail(403, "I profili vengono collegati con identità e proprietà verificate Battle.net.");
-    if (actor.account_id && ["/propose", "/change-dungeon"].includes(path)) {
+    if (actor.account_id && ["/propose", "/change-dungeon", "/edit-proposal"].includes(path)) {
       await Accounts.refreshOwnership(env, actor, now);
       if (!actor.organizer && !(await Accounts.owned(env, actor, now)).length)
         fail(403, "È richiesto almeno un personaggio verificato del roster.");
@@ -452,24 +500,84 @@ export async function handle(request, env, now = new Date()) {
       return json({ ok: true }, 200, cors);
     }
     if (
-      !["/propose", "/reserve", "/leave", "/cancel", "/change-dungeon", "/completion", "/admin/correct"].includes(path)
+      ![
+        "/propose",
+        "/reserve",
+        "/leave",
+        "/cancel",
+        "/change-dungeon",
+        "/edit-proposal",
+        "/enrollment",
+        "/suggested-time",
+        "/completion",
+        "/admin/correct",
+      ].includes(path)
     )
       fail(404, "Operazione non trovata.");
-    if (["/propose", "/change-dungeon", "/completion"].includes(path))
+    if (["/propose", "/change-dungeon", "/edit-proposal", "/completion"].includes(path))
       await validateDungeon(env, body.dungeon_id, path !== "/completion");
+    if (path === "/edit-proposal" && (!Number.isInteger(body.revision) || body.revision < 1))
+      fail(400, "Revisione della proposta non valida.");
+    if (
+      path === "/edit-proposal" &&
+      body.expected_time != null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.expected_time)
+    )
+      fail(400, "Orario salvato non valido: riapri l'editor.");
+    if (path === "/reserve" && (Object.hasOwn(body, "dungeon_id") || Object.hasOwn(body, "suggested_time")))
+      fail(400, "Per cambiare dungeon o orario usa Modifica proposta. La prenotazione non modifica la proposta.");
+    if (
+      path === "/edit-proposal" &&
+      body.suggested_time != null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time)
+    )
+      fail(400, "Orario indicativo non valido.");
     if (body.character_id) await validateCharacter(env, body.character_id);
+    // Resolve stable links before authorization guards; never accept an arbitrary alias.
+    if (body.proposal_id && path !== "/propose") {
+      const p = await Telegram.readProposal(env, body.proposal_id);
+      if (!p || !p.is_current) fail(409, "Proposta non disponibile.");
+      body.slot = p.slot;
+    }
+    if (path === "/propose" && body.date) {
+      if (!agendaDays(now).some((d) => d.date === body.date)) fail(400, "Scegli una delle sette date disponibili.");
+      if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+        fail(400, "Orario indicativo non valido.");
+      // Deterministic identity for retried commands, without disclosing account IDs.
+      const digest = await hash(actor.id + ":" + body.request_id);
+      body.slot = [
+        digest.slice(0, 8),
+        digest.slice(8, 12),
+        digest.slice(12, 16),
+        digest.slice(16, 20),
+        digest.slice(20, 32),
+      ].join("-");
+    }
     if (path !== "/completion" && !text(body.slot)) fail(400, "Orario non valido.");
     await applyCommand(env, actor, body, path, now, async (statements) => {
       const { guard, mutate } = statements;
       if (path === "/propose") {
-        const slot = agendaSlots(now).find((s) => s.slot === body.slot);
-        if (!slot || slot.starts_at <= now.toISOString())
+        const day = body.date ? agendaDays(now).find((d) => d.date === body.date) : null;
+        const slot = day || agendaSlots(now).find((s) => s.slot === body.slot);
+        if (!slot || (!day && slot.starts_at <= now.toISOString()))
           fail(400, "Scegli una partenza futura tra i 14 orari disponibili.");
         guard("NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)", [body.slot]);
+        const departureDay = day?.date || body.slot.slice(0, 10);
+        guard(
+          `(SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3`,
+          [departureDay, now.toISOString(), bookingCutoff(now)],
+        );
         mutate(
           `INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE $ONCE ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at`,
           [body.slot, slot.starts_at, body.dungeon_id, actor.id, now.toISOString()],
         );
+        if (day)
+          mutate("INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE $ONCE", [
+            body.slot,
+            day.date,
+            body.suggested_time || null,
+            day.expires_at,
+          ]);
         if (body.character_id) {
           guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
             actor.id,
@@ -510,12 +618,59 @@ export async function handle(request, env, now = new Date()) {
             [actor.id, body.character_id, body.dungeon_id],
           );
       } else {
-        guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND starts_at>? AND cancelled=0)", [
-          body.slot,
-          bookingCutoff(now),
-        ]);
-        if (path === "/leave")
+        guard(
+          "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))",
+          [body.slot, now.toISOString(), bookingCutoff(now)],
+        );
+        if (path === "/edit-proposal") {
+          guard("EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
+            body.slot,
+            actor.id,
+            body.revision,
+          ]);
+          const day = await env.DB.prepare("SELECT suggested_time FROM day_proposals WHERE slot=?")
+            .bind(body.slot)
+            .first();
+          if (day) {
+            if (!Object.hasOwn(body, "expected_time")) fail(400, "Riapri l'editor dalla proposta salvata.");
+            guard("EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)", [
+              body.slot,
+              body.expected_time,
+            ]);
+            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+              body.suggested_time || null,
+              body.slot,
+            ]);
+          } else if (body.suggested_time != null) fail(400, "L'orario della proposta storica resta invariato.");
+          mutate(
+            "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND $ONCE",
+            [body.dungeon_id, body.dungeon_id, now.toISOString(), body.slot],
+          );
+        }
+        if (["/enrollment", "/suggested-time"].includes(path)) {
+          guard(
+            "EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)",
+            [body.slot, actor.id, body.revision],
+          );
+          if (path === "/enrollment") {
+            if (typeof body.closed !== "boolean") fail(400, "Stato iscrizioni non valido.");
+            mutate("UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND $ONCE", [
+              body.closed ? 1 : 0,
+              body.slot,
+            ]);
+          } else {
+            if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+              fail(400, "Orario indicativo non valido.");
+            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+              body.suggested_time || null,
+              body.slot,
+            ]);
+          }
+        }
+        if (path === "/leave") {
+          Telegram.enqueueWithdrawal({ mutate }, env, actor, body, now);
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
+        }
         if (path === "/admin/correct")
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [
             body.slot,
@@ -559,7 +714,7 @@ export async function handle(request, env, now = new Date()) {
 }
 export default {
   async fetch(request, env, ctx) {
-    const response = await handle(request, env);
+    const response = await handle(request, env, new Date(), ctx);
     if (ctx && response.ok && request.method === "POST" && Telegram.configured(env))
       ctx.waitUntil(Telegram.drain(env).catch(() => {}));
     return response;
@@ -568,11 +723,6 @@ export default {
     ctx.waitUntil(
       (async () => {
         if (event.cron === "* * * * *") {
-          await Auction.checkWatches(env);
-          for (let i = 0; i < 20; i++) {
-            const result = await Telegram.drainAuctionAlerts(env);
-            if (result.state !== "sent") break;
-          }
           await Telegram.drain(env);
         } else await cleanup(env);
       })().catch(() => {}),
