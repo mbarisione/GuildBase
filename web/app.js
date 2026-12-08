@@ -1469,10 +1469,11 @@ function routeCost(steps, learning = false, gaps = []) {
     !learning ||
     recipes.every(
       (r) =>
-        r.learning?.verified === true &&
-        r.learning.fee_verified === true &&
-        Number.isSafeInteger(r.learning.fee_copper) &&
-        r.learning.fee_copper >= 0,
+        r.learning?.fee_applicability === "not_applicable" ||
+        (r.learning?.verified === true &&
+          r.learning.fee_verified === true &&
+          Number.isSafeInteger(r.learning.fee_copper) &&
+          r.learning.fee_copper >= 0),
     );
   const fees = learning
     ? recipes.reduce(
@@ -1615,13 +1616,16 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
         ),
       );
       const line = node("p", "learning-line");
-      if (facts?.verified && facts.method === "trainer") {
+      if (facts?.verified && ["trainer", "npc_instruction"].includes(facts.method)) {
         line.append(document.createTextNode("Da apprendere da "));
         const trainerURL = learningTrainerDestination(facts),
           trainer = node(
             trainerURL ? "a" : "span",
             null,
-            facts.trainer_name || MagazGuides.npcs[facts.trainer_id]?.name || "Trainer non identificato",
+            facts.trainer_name ||
+              facts.npc_name ||
+              MagazGuides.npcs[facts.trainer_id || facts.npc_id]?.name ||
+              "NPC non identificato",
           );
         if (trainerURL) trainer.href = trainerURL;
         trainer.target = "_blank";
@@ -1660,7 +1664,14 @@ function growthRouteView(steps, { learning = false, gaps = [], from, to, icons =
       if (facts?.status === "classic_inherited") line.append(node("small", "muted", "Riferimento Classic ereditato"));
       card.append(line);
       const fee = node("p", "learning-fee");
-      if (facts?.verified && facts.fee_verified && Number.isSafeInteger(facts.fee_copper) && facts.fee_copper >= 0) {
+      if (facts?.fee_applicability === "not_applicable") {
+        fee.textContent = "Nessuna tariffa separata per la ricetta; costo della professione escluso";
+      } else if (
+        facts?.verified &&
+        facts.fee_verified &&
+        Number.isSafeInteger(facts.fee_copper) &&
+        facts.fee_copper >= 0
+      ) {
         fee.append(
           document.createTextNode("Apprendimento: "),
           facts.fee_copper === 0 ? document.createTextNode("Gratuito") : coinPrice(facts.fee_copper),

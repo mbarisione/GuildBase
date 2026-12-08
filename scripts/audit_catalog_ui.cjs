@@ -39,6 +39,12 @@ async function inventory() {
   const icons = { ...snapshot.item_icons, ...context.MagazGuides.item_icons };
   for (const p of partitions)
     for (const [id, m] of Object.entries(p.items || {})) if (m.icon) icons[id] = { url: m.icon.url };
+  const dashboard = read("dist/data/dashboard.json");
+  if (dashboard.craftable_catalog) {
+    const feature = read("dist/" + dashboard.craftable_catalog);
+    for (const [id, item] of Object.entries(feature.items || {}))
+      if (item.icon?.url) icons[id] = { url: item.icon.url };
+  }
   const recipes = partitions.flatMap((p) => p.recipes).filter((r) => r.planner_eligible);
   const useful = (v) => typeof v === "string" && v.trim() && !/^(Item|Recipe|Quest|NPC|Catena di quest) #?\d+/.test(v);
   const records = [],
@@ -104,18 +110,21 @@ async function inventory() {
         method: !!facts.method,
         trainer_vendor: ["recipe_item", "quest", "automatic"].includes(facts.method)
           ? null
-          : !!(facts.trainer_id || facts.vendors?.length),
+          : !!(facts.trainer_id || facts.npc_id || facts.vendors?.length),
         provider_name: ["recipe_item", "quest", "automatic"].includes(facts.method)
           ? null
           : !!(
-              useful(facts.trainer_name || context.MagazGuides.npcs[facts.trainer_id]?.name) ||
-              facts.vendors?.some((v) => useful(v.name))
+              useful(
+                facts.trainer_name ||
+                  facts.npc_name ||
+                  context.MagazGuides.npcs[facts.trainer_id || facts.npc_id]?.name,
+              ) || facts.vendors?.some((v) => useful(v.name))
             ),
         location: ["recipe_item", "quest", "automatic"].includes(facts.method)
           ? null
           : !!(facts.zone || facts.vendors?.some((v) => v.zone)),
         required_skill: Number.isInteger(r.learn_skill),
-        base_fee: !!facts.fee_verified,
+        base_fee: facts.fee_applicability === "not_applicable" ? null : !!facts.fee_verified,
       },
       Object.fromEntries(
         ["method", "trainer_vendor", "location", "required_skill", "base_fee"].map((k) => [
@@ -200,9 +209,15 @@ async function inventory() {
     ? read("reference/archive/metadata-conflicts.json")
     : [];
   for (const gap of gaps) {
+    gap.applies = "yes";
+    if (gap.type === "recipe") {
+      const recipe = recipes.find((r) => r.id === gap.id);
+      if (!recipe.learning?.method && ["base_fee", "trainer_vendor", "provider_name", "location"].includes(gap.field))
+        gap.applies = "undetermined_until_learning_method_is_known";
+    }
     if (gap.type === "item" && gap.field === "icon") {
       const conflict = metadataConflicts.find((c) => c.id === gap.id);
-      gap.cause = conflict ? "id_mapping" : "source_evidence";
+      gap.cause = archive.items[gap.id]?.icon ? "generated_asset" : conflict ? "id_mapping" : "source_evidence";
       gap.detail = conflict
         ? `${conflict.reason}: ${conflict.retained} / ${conflict.candidate}`
         : "No usable item icon identifier in the cached Forever metadata or compatible inherited metadata; no per-card lookup is made";
