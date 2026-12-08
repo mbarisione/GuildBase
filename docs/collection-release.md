@@ -29,3 +29,11 @@ Enable COLLECTION_ENABLED=true and pin COLLECTION_REF to catalog/followup-enchan
 Isolated real acceptance must click from a recent snapshot, prove a second request shares its ID, measure click-to-publication, confirm actual Blizzard requests and inspect the same published result from a second authenticated session. No synthetic bookings or real guild Telegram messages. Live delivery remains for genuine events; proposal, join and vacancy regression tests remain required.
 
 Production rollback: restore recorded prior Worker version and prior main release code/workflow, disable COLLECTION_ENABLED and restore the old cron if required. Leave additive tables/migrations in place; never restore a database dump over newer bookings. Comparison state and last valid publication remain recoverable from their existing artifacts. A configured cron is reported separately from an actual observed scheduled execution.
+
+
+## Isolated real acceptance
+Candidate bf2551c, test Worker 469c1b4a-aefd-4467-a778-2d3987acd7fb, Telegram disabled. Two independently authenticated browser contexts shared request bf72ada3-f0a8-4afc-8b84-283e8a1228aa and workflow run 48162979964. Click-to-publication: 62.9 seconds. An immediate explicit click after completion created a distinct request and workflow run 48163181633: 62.5 seconds, proving there is no 15-minute freshness throttle on explicit collection.
+
+Second session reload read 2026-12-08T21:16:09Z (22:16:09 Europe/Rome), 19 members, Wazza Gana level 38 / Tailoring 120/150 / Enchanting 65/150 with the same new profession observation. Home route and saved character 1840385 remained unchanged. Both runs performed real Blizzard collection, recovered comparison state, saved diagnostics, built and published only isolated D1 snapshots. Production Pages steps were skipped. No test bookings, preference writes, favorites or Telegram posts.
+
+201 JavaScript and 123 generated-Worker tests passed. Python application tests passed except the old migration count; updating the assertion from 11 to 12 for additive migration 0010 and rerunning that affected upgrade test passed. Reference tests, both builds, formatting, public paths and whitespace checks passed. No repeated broad suite after unchanged code.
