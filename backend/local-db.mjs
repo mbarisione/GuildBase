@@ -68,9 +68,17 @@ export function localDB(filename = ":memory:", { clock } = {}) {
     async batch(statements) {
       db.exec("BEGIN IMMEDIATE");
       try {
-        const results = statements.map((s) => ({
-          meta: { changes: Number(db.prepare(s.sql).run(...s.values).changes) },
-        }));
+        // Mirror D1: read-like and RETURNING statements surface rows in batch results.
+        const results = statements.map((s) => {
+          const stmt = db.prepare(s.sql);
+          if (/^\s*(SELECT|WITH|VALUES)\b/i.test(s.sql))
+            return { results: stmt.all(...s.values), meta: { changes: 0 } };
+          if (/\bRETURNING\b/i.test(s.sql)) {
+            const rows = stmt.all(...s.values);
+            return { results: rows, meta: { changes: rows.length } };
+          }
+          return { results: [], meta: { changes: Number(stmt.run(...s.values).changes) } };
+        });
         db.exec("COMMIT");
         return results;
       } catch (error) {

@@ -8,6 +8,10 @@ function fail(status, message) {
   throw Object.assign(Error(message), { status });
 }
 const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const sha256Hex = async (body) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body))))
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
 let keyCache = { at: 0, keys: [] };
 async function pipelineIdentity(request, env) {
   let phase = "token";
@@ -87,10 +91,13 @@ function publicJob(job) {
       }
     : null;
 }
-async function expire(env) {
-  await env.DB.prepare(
+function expireStmt(env) {
+  return env.DB.prepare(
     `UPDATE collection_job SET state='failed',error='Tempo massimo della raccolta superato. Ultimi dati conservati.' WHERE id=1 AND ${ACTIVE} AND lease_until<=${CLOCK}`,
-  ).run();
+  );
+}
+async function expire(env) {
+  await expireStmt(env).run();
 }
 async function create(env, runId = null) {
   const id = crypto.randomUUID();
@@ -106,7 +113,8 @@ async function create(env, runId = null) {
     ).bind(id, runId, runId ? "running" : "queued"),
   );
   const result = await env.DB.batch(statements);
-  return result[1].meta.changes === 1 ? current(env) : null;
+  if (result[1].meta.changes !== 1) return null;
+  return result[1].results?.[0] || (await current(env));
 }
 async function dispatch(env, job) {
   try {
@@ -163,8 +171,8 @@ async function requestRefresh(env, ctx) {
   return { job: publicJob(won || job), shared: !won };
 }
 async function claim(env, runId, requested, createdAt = null) {
-  await expire(env);
-  let job = await current(env);
+  const [, jobRow] = await env.DB.batch([expireStmt(env), env.DB.prepare("SELECT * FROM collection_job WHERE id=1")]);
+  let job = jobRow.results?.[0] || null;
   if (
     !requested &&
     job?.finished_at &&
@@ -237,6 +245,11 @@ async function finish(env, runId, body) {
             `INSERT INTO collector_metadata(key,value_json) SELECT ?,? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
           ).bind("collection-snapshot:" + snapshot.name, snapshot.body, ...values),
         );
+        statements.push(
+          env.DB.prepare(
+            `INSERT INTO collector_metadata(key,value_json) SELECT ?,? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
+          ).bind("collection-snapshot:etag:" + snapshot.name, '"' + (await sha256Hex(snapshot.body)) + '"', ...values),
+        );
       }
     } else {
       const response = await (env.TEST_COLLECTION_FETCH || fetch)(
@@ -247,12 +260,12 @@ async function finish(env, runId, body) {
         fail(503, "Pubblicazione non ancora verificata.");
     }
   }
-  statements.push(
-    env.DB.prepare(`INSERT INTO _checks(ok) SELECT CASE WHEN ${guard} THEN 1 ELSE 0 END`).bind(...values),
-  );
+  // The guarded UPDATE is the batch's commit test. When the job was superseded or its
+  // lease expired, every guarded statement is a no-op, changes stays 0, and the 409 is
+  // actually reachable -- the old _checks constraint-abort turned this into a 503.
   statements.push(
     env.DB.prepare(
-      `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK}`,
+      `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK} RETURNING *`,
     ).bind(
       body.success ? "succeeded" : "failed",
       body.success ? body.observed_at : null,
@@ -260,20 +273,15 @@ async function finish(env, runId, body) {
       ...values,
     ),
   );
-  statements.push(
-    env.DB.prepare(
-      `INSERT INTO _checks(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND lease_until>${CLOCK}) THEN 1 ELSE 0 END`,
-    ).bind(...values),
-  );
-  statements.push(env.DB.prepare("DELETE FROM _checks"));
   const results = await env.DB.batch(statements);
-  const ack = results[results.length - 3];
-  if (ack.meta.changes !== 1) fail(409, "Raccolta non più attiva.");
-  return { job: publicJob(await current(env)) };
+  const updated = results[results.length - 1];
+  if (updated.meta.changes !== 1) fail(409, "Raccolta non più attiva.");
+  return { job: publicJob(updated.results?.[0] || (await current(env))) };
 }
 async function status(env, requestId = null) {
-  await expire(env);
-  let job = await current(env);
+  const [, jobRow] = await env.DB.batch([expireStmt(env), env.DB.prepare("SELECT * FROM collection_job WHERE id=1")]);
+  let job = jobRow.results?.[0] || null,
+    updated = false;
   if (
     job?.state === "running" &&
     job.run_id &&
@@ -308,13 +316,16 @@ async function status(env, requestId = null) {
             )
               .bind(job.request_id, job.run_id)
               .run();
+            updated = true;
           }
         }
       } catch (_) {
         /* Bounded client recovery remains available while offline. */
       }
   }
-  job = await current(env);
+  // Re-read only when the probe actually changed the row; polling clients otherwise
+  // keep the single batched read they started with.
+  if (updated) job = await current(env);
   if (!requestId || job?.request_id === requestId) return { job: publicJob(job) };
   if (!/^[a-f0-9-]{36}$/.test(requestId)) fail(400, "Identificativo raccolta non valido.");
   const receipt = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
@@ -330,25 +341,40 @@ async function snapshotResponse(env, name, headers) {
     !/^(site|dashboard)\.json$|^craftables\.[a-f0-9]{12}\.json$/.test(name)
   )
     return null;
+  // ETags are computed once at publish time, so revalidating clients skip both the
+  // multi-MB blob read and the per-request hash. Rows published before this change
+  // fall back to hashing on read.
+  const match = headers?.get("If-None-Match");
+  let etag = (
+    await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
+      .bind("collection-snapshot:etag:" + name)
+      .first()
+  )?.value_json;
+  if (etag && match === etag)
+    return new Response(null, {
+      status: 304,
+      headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
+    });
   const row = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
     .bind("collection-snapshot:" + name)
     .first();
   if (!row) return null;
-  const bytes = new TextEncoder().encode(row.value_json),
-    digest = await crypto.subtle.digest("SHA-256", bytes),
-    etag =
-      '"' +
-      Array.from(new Uint8Array(digest))
-        .map((x) => x.toString(16).padStart(2, "0"))
-        .join("") +
-      '"';
-  return new Response(headers?.get("If-None-Match") === etag ? null : row.value_json, {
-    status: headers?.get("If-None-Match") === etag ? 304 : 200,
+  if (!etag) etag = '"' + (await sha256Hex(row.value_json)) + '"';
+  return new Response(match === etag ? null : row.value_json, {
+    status: match === etag ? 304 : 200,
     headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
   });
 }
 async function cleanup(env, now = new Date()) {
   if (env.COLLECTION_ENABLED !== "true") return;
+  // worker.mjs invokes this on every request; the json_extract scans below are
+  // unindexed, so a shared gate bounds them to one run per hour across all isolates.
+  const gate = await env.DB.prepare(
+    `INSERT INTO collector_metadata(key,value_json) VALUES('collection-cleanup',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json WHERE CAST(value_json AS INTEGER)<${CLOCK}-3600000 RETURNING key`,
+  )
+    .bind(String(now.getTime()))
+    .first();
+  if (!gate) return;
   const cutoff = new Date(now - 30 * 86400000).toISOString();
   await env.DB.prepare(
     "DELETE FROM collector_metadata WHERE key LIKE 'collection-result:%' AND json_extract(value_json,'$.requested_at')<?",
