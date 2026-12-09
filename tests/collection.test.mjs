@@ -13,3 +13,32 @@ test('signed callbacks require the exact repository IDs, workflow, audience, bra
 test('signed-out callers cannot trigger or inspect collections',async()=>{const e=env();try{for(const method of ['GET','POST']){const r=await Collection.route(new Request('https://fixture/collection/'+(method==='POST'?'refresh':'status'),{method}),e);assert.equal(r.status,401);assert.equal(r.headers.get('Cache-Control'),'no-store');}}finally{e.DB.close()}});
 
 test('last published cache version survives a new running or failed collection',async()=>{const {e,job}=await prepared();try{const at=new Date().toISOString();await Collection.finish(e,'1',{...snapshot(at),request_id:job.request_id});e.GUILDBASE_ENV='production';assert.equal(await Collection.publishedVersion(e),at);await Collection.requestRefresh(e);assert.equal(await Collection.publishedVersion(e),at);const next=await Collection.claim(e,'2',null);assert.ok(next.collect);assert.equal(await Collection.publishedVersion(e),at);await Collection.finish(e,'2',{request_id:next.job.request_id,success:false});assert.equal(await Collection.publishedVersion(e),at);}finally{e.DB.close()}});
+
+
+test('specific joined-run result survives a subsequent scheduled/manual collection, including unchanged values',async()=>{
+ const {e,job}=await prepared();try{
+ const at=new Date().toISOString();await Collection.finish(e,'1',{...snapshot(at),request_id:job.request_id});
+ const newer=await Collection.requestRefresh(e);assert.notEqual(newer.job.request_id,job.request_id);
+ const receipt=(await Collection.status(e,job.request_id)).job;
+ assert.equal(receipt.state,'succeeded');assert.equal(receipt.observed_at,at);assert.equal(receipt.run_id,'1');
+ assert.equal((await Collection.status(e,newer.job.request_id)).job.state,'queued');
+ await assert.rejects(Collection.status(e,crypto.randomUUID()));
+ }finally{e.DB.close()}
+});
+test('completed workflow with lost acknowledgement releases the waiting UI and fences old failures',async()=>{
+ const {e,job}=await prepared();try{
+ await e.DB.prepare("UPDATE collection_job SET requested_at='2026-01-01T00:00:00Z'").run();
+ let probes=0;e.TEST_COLLECTION_FETCH=async()=>{probes++;return Response.json({id:1,status:'completed',conclusion:'failure'})};
+ const result=await Collection.status(e,job.request_id);assert.equal(result.job.state,'failed');assert.match(result.job.error,/Conferma/);
+ const next=await Collection.requestRefresh(e);assert.notEqual(next.job.request_id,job.request_id);
+ assert.equal((await Collection.status(e,job.request_id)).job.state,'failed');assert.equal(probes,2); // probe + next dispatch
+ }finally{e.DB.close()}
+});
+test('running-workflow probes are shared and a transient probe outage retains the active lease',async()=>{
+ const {e,job}=await prepared();try{
+ await e.DB.prepare("UPDATE collection_job SET requested_at='2026-01-01T00:00:00Z'").run();
+ let calls=0;e.TEST_COLLECTION_FETCH=async()=>{calls++;throw Error('offline')};
+ await Collection.status(e,job.request_id);await Collection.status(e,job.request_id);
+ assert.equal(calls,1);assert.equal((await e.DB.prepare('SELECT state FROM collection_job').first()).state,'running');
+ }finally{e.DB.close()}
+});
