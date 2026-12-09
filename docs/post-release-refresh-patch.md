@@ -60,3 +60,19 @@ stopped on an overstrong assertion expecting a Willix pickup zone; the
 catalog supplies Willix's name, but zone/coordinates are unknown and omitted.
 No further local browser reruns. The remaining live refresh and phone checks
 are explicitly separate from these deterministic results.
+
+## Owner acceptance and final typography corrections
+
+The owner approved production release after the isolated authenticated run
+48196200934 succeeded on 731bbea: 57.8 seconds, concurrent request joined,
+header timestamp updated to 9/12 01:27 Europe/Rome without reload, selection
+preserved. Deadmines and Razorfen Kraul published checks passed.
+Two final CSS-only corrections: smaller single-line profession names in the
+I ragazzi details summary (including the measured narrow-column allocation),
+and Chain below the quest name in the pickup-reference secondary style.
+Built Edge checks passed Blacksmithing/Leatherworking at 320/390 in both
+ themes and confirmed Chain below its link. Catalog remains bf29b40e7ab0.
+Prior full regression evidence is reused; affected UI checks/build passed.
+Production rollout preserves true/channel; isolated Telegram stays false.
+Rollback Worker: 5e3f2faa-047d-4ac6-873c-1df7bc536d90, source bee5b31.
+No database migrations or resets are part of this patch.
