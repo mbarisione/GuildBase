@@ -121,11 +121,14 @@ test("normal lazy loader and dungeon/preparation renderer retain factual chain a
     assert.deepEqual(headings, preparation ? ["Quest"] : ["Boss", "Quest"]);
     const rows = all(rendered, (n) => n.tagName === "LI");
     assert.ok(rows.length >= (preparation ? 4 : 6));
-    assert.ok(all(rendered, (n) => n.textContent === "Sergeant Yohwa").length);
-    assert.ok(all(rendered, (n) => n.textContent === "Loremaster Dibbs").length);
-    assert.ok(
-      all(rendered, (n) => n.tagName === "A" && n.href === "https://questing.wiki/wow-forever/quests/203/").length,
-    );
+    if (preparation) {
+      assert.ok(all(rendered, (n) => n.textContent === "Sergeant Yohwa").length);
+      assert.ok(all(rendered, (n) => n.textContent === "Loremaster Dibbs").length);
+      assert.ok(all(rendered, (n) => n.tagName === "A" && n.href === "https://questing.wiki/wow-forever/quests/203/").length);
+    } else {
+      assert.ok(all(rendered, (n) => n.tagName === "A" && n.href?.includes("97130")).length);
+      assert.equal(all(rendered, (n) => n.tagName === "A" && n.href?.endsWith("/203/")).length,0);
+    }
     assert.equal(requests, 1);
   }
   await c.loadDungeonReference("the-drowned-city");

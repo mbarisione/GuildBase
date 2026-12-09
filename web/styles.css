@@ -2628,3 +2628,7 @@ time.auction-observation{display:block;font-size:.75rem;color:var(--muted);margi
 .auction-item-body>time.auction-observation{font-size:.75rem;margin:.4rem 0 0}
 
 .header-refresh-status{font-size:.85rem;margin:.5rem 0}.header-refresh-status:empty{display:none}#view-refresh[aria-busy=true]{opacity:.7}
+
+/* Only the compact summary opened from I ragazzi. */
+.guild-detail-summary .compact-profession-name{font-size:.78rem;line-height:1.25}
+.optional-bosses>summary{cursor:pointer;min-height:44px;padding:.65rem 0;font-weight:600}

@@ -95,3 +95,26 @@ test("boss rows keep only names, with optional metadata, links and quest faction
     0,
   );
 });
+
+
+test('optional bosses are collapsed while required bosses stay visible; empty optional groups omitted',()=>{
+ const c=app();const guide=c.questGuide({id:'the-deadmines'},{skipReference:true});
+ const optional=all(guide,n=>n.tagName==='DETAILS' && n.className==='optional-bosses');
+ assert.equal(optional.length,1);assert.equal(optional[0].open,undefined);
+ assert.equal(optional[0].children[0].textContent,'Rari');
+ assert.match(optional[0].textContent,/Miner Johnson/);
+ assert.ok(!optional[0].textContent.includes('Edwin VanCleef'));
+ c.MagazGuides.links.fixture={bosses:[{name:'Required',optional:false}],detail_quests:[]};
+ assert.equal(all(c.questGuide({id:'fixture'},{skipReference:true}),n=>n.className==='optional-bosses').length,0);
+});
+test('details use the final in-dungeon objective and preserve separate preparation chains',()=>{
+ const c=app();const partition=require('../reference/dungeons/the-deadmines.json');
+ c.MagazGuides.links['the-deadmines'].detail_quests=partition.detail_quest_ids.map(id=>({...partition.quests.find(q=>q.id===id),is_chain:partition.detail_chain_ids.includes(id)}));
+ const rendered=c.questGuide({id:'the-deadmines'},{skipReference:true});
+ const links=all(rendered,n=>n.tagName==='A');
+ assert.ok(links.some(n=>n.href==='https://questing.wiki/wow-forever/quests/166/'));
+ assert.ok(!links.some(n=>n.href==='https://questing.wiki/wow-forever/quests/65/'));
+ assert.equal(partition.detail_quest_ids.filter(id=>id===166).length,1);
+ assert.ok(partition.detail_chain_ids.includes(166));
+ assert.ok(partition.quests.some(q=>q.id===65));
+});

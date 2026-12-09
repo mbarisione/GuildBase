@@ -681,7 +681,9 @@ function openCharacter(member) {
   content.replaceChildren();
   const title = node("h2", null, `Dettagli di ${member.name}`);
   title.id = "dialog-title";
-  content.append(title, personalSummary(member, false, false), characterDetails(member));
+  const summary = personalSummary(member, false, false);
+  summary.classList.add("guild-detail-summary");
+  content.append(title, summary, characterDetails(member));
   $("#character-dialog").showModal();
 }
 function renderDayDisclosures(target, events, expansion = new Map()) {
@@ -1900,11 +1902,7 @@ function renderGrowth() {
         .then(() => {
           if (!currentReference()) return;
           button.disabled = false;
-          if (sequence === serial)
-            status.textContent =
-              "Intervalli coperti: " +
-              descriptor.intervals.map(([a, b]) => a + "\u2013" + b).join(", ") +
-              ". Copertura personale subordinata alle ricette conosciute e al rango.";
+          if (sequence === serial) status.textContent = "";
         })
         .catch(() => {
           if (currentReference()) status.textContent = "Riferimenti non disponibili. Riapri Crescita per riprovare.";
@@ -2129,28 +2127,45 @@ function renderViewFreshness() {
     : "Rilevazione non disponibile";
 }
 let viewRefreshPromise = null;
+let refreshStatusTimer = null;
+function refreshDeadline(promise, milliseconds = 20000) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(
+        () => reject(Error("Connessione interrotta. Premi Aggiorna per verificare la raccolta attiva.")),
+        milliseconds,
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
 function refreshActiveView() {
   if (viewRefreshPromise) return viewRefreshPromise;
   const button = $("#view-refresh"),
     feedback = $("#view-refresh-status"),
     generation = accountGeneration;
+  clearTimeout(refreshStatusTimer);
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
   feedback.textContent = "Aggiornamento in corso…";
   viewRefreshPromise = (async () => {
     if (!shared.me) throw Error("Accedi con Battle.net per aggiornare i dati Blizzard.");
-    let { job } = await api("/collection/refresh", {});
-    const deadline = Date.now() + 35 * 60 * 1000;
+    let { job } = await refreshDeadline(api("/collection/refresh", {}));
+    const requestId = job?.request_id;
+    const deadline = Date.now() + 3 * 60 * 1000;
     while (job && ["queued", "running"].includes(job.state)) {
       if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
       if (Date.now() > deadline) throw Error("Raccolta ancora in corso. Ultimi dati conservati; riprova più tardi.");
       await new Promise((resolve) => setTimeout(resolve, 5000));
-      ({ job } = await api("/collection/status"));
+      ({ job } = await refreshDeadline(api("/collection/status?request_id=" + encodeURIComponent(requestId))));
+      if (job?.request_id !== requestId)
+        throw Error("Esito della raccolta non disponibile. Premi Aggiorna per riprovare.");
     }
     if (!job || job.state !== "succeeded")
       throw Error(job?.error || "Aggiornamento non riuscito. Ultimi dati conservati.");
     if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
-    const data = await publicJSON(DATA_ROOT + SNAPSHOT_PATH);
+    const data = await refreshDeadline(publicJSON(DATA_ROOT + SNAPSHOT_PATH));
     if (generation !== accountGeneration || !shared.me) throw sessionChangedError();
     if (
       !Array.isArray(data.members) ||
@@ -2169,9 +2184,12 @@ function refreshActiveView() {
     if (route === "news") renderNews();
     if (route === "guild") renderGuild();
     if (route === "professions" && state.professionPage !== "growth") renderProfessions();
-    if (route === "calendar" || route === "dungeons") await refreshAgenda();
+    if (route === "calendar" || route === "dungeons") await refreshDeadline(refreshAgenda());
     renderViewFreshness();
-    feedback.textContent = "Aggiornamento completato.";
+    feedback.textContent = "Aggiornamento completato";
+    refreshStatusTimer = setTimeout(() => {
+      feedback.textContent = "";
+    }, 6000);
   })()
     .catch((error) => {
       feedback.textContent = error.message;
@@ -3609,12 +3627,26 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         ["bosses", "Boss"],
         ["quests", "Quest"],
       ]) {
-    const entries = preparation ? preparationQuests(guide) : guide?.[key] || [];
-    if (!entries.length && !preparation) continue;
+    const entries = preparation
+      ? preparationQuests(guide)
+      : key === "quests"
+        ? guide?.detail_quests || []
+        : guide?.[key] || [];
+    if (!entries.length && !preparation && key === "bosses") continue;
     const column = node("section", "dungeon-link-section");
     column.append(node("h3", null, title));
-    const list = node("ul", "dungeon-links");
-    if (!entries.length) column.append(node("p", "muted", "Nessuna quest verificata per l\u2019Alleanza"));
+    const list = node("ul", "dungeon-links"),
+      optionalList = node("ul", "dungeon-links");
+    if (!entries.length)
+      column.append(
+        node(
+          "p",
+          "muted",
+          preparation
+            ? "Nessuna quest verificata per l\u2019Alleanza"
+            : "Nessun obiettivo verificato all'interno dell'istanza. Consulta Quest da preparare in Quando?.",
+        ),
+      );
     for (const entry of entries) {
       const row = node("li"),
         url = wikiDestination(entry) || referenceDestination(entry.url),
@@ -3652,7 +3684,26 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
         row.append(line);
       };
       if (key === "quests") {
-        if (!preparation) locationLine("Ritiro", entry.pickup || entry.pickup_options?.[0]);
+        if (!preparation) {
+          if (entry.is_chain) row.append(node("small", "chain-label", "Chain"));
+          else {
+            const pickup = entry.pickup || entry.pickup_options?.[0];
+            if (pickup) {
+              const pin = pickup.coordinates;
+              const parts = [pickup.name, pickup.zone].filter(Boolean);
+              const xy =
+                Number.isFinite(pin?.x) &&
+                Number.isFinite(pin?.y) &&
+                pin.x >= 0 &&
+                pin.x <= 100 &&
+                pin.y >= 0 &&
+                pin.y <= 100
+                  ? ` (${pin.x.toFixed(1)}, ${pin.y.toFixed(1)})`
+                  : "";
+              if (parts.length || xy) row.append(node("small", "quest-location", parts.join(" \u00b7 ") + xy));
+            }
+          }
+        }
         if (preparation) {
           locationLine(entry.dungeon_pickup ? "Inizio catena" : "Ritiro", entry.pickup);
           locationLine("Quest dell'istanza", entry.dungeon_pickup);
@@ -3735,9 +3786,14 @@ function questGuide(d, { preparation = false, skipReference = false } = {}) {
           }
         }
       }
-      list.append(row);
+      (key === "bosses" && entry.optional === true ? optionalList : list).append(row);
     }
     column.append(list);
+    if (optionalList.children.length) {
+      const disclosure = node("details", "optional-bosses");
+      disclosure.append(node("summary", null, "Rari"), optionalList);
+      column.append(disclosure);
+    }
     section.append(column);
   }
   return section;
@@ -4677,6 +4733,10 @@ function loadDungeonReference(id) {
     MagazGuides.links[id] = {
       ...old,
       bosses,
+      detail_quests: (data.detail_quest_ids || [])
+        .map((id) => data.quests.find((q) => q.id === id))
+        .filter(Boolean)
+        .map((q) => ({ ...q, is_chain: (data.detail_chain_ids || []).includes(q.id) })),
       quests: [...(old.quests || []), ...curated, ...imported],
       drops: data.drops || old.drops || [],
       coverage_note_it: data.coverage_note_it || old.coverage_note_it,
@@ -4697,7 +4757,11 @@ function loadDungeonReference(id) {
 const publicRequests = new Map();
 function publicJSON(url, { reference = false } = {}) {
   if (!publicRequests.has(url)) {
-    const request = fetch(url, { cache: reference ? "default" : "no-cache", credentials: "omit" })
+    const request = fetch(url, {
+      cache: reference ? "default" : "no-cache",
+      credentials: "omit",
+      signal: AbortSignal.timeout(20000),
+    })
       .then((response) => {
         if (!response.ok) throw Error("Dati pubblici non disponibili");
         return response.json();

@@ -2,10 +2,21 @@ const fs=require('node:fs');
 module.exports=async({github,context,core,stage,success=false,requestId=null})=>{
  const target=context.payload.inputs?.target||'production';
  const base=target==='test'?'https://guildbase-telegram-test.personal-migration.workers.dev':'https://guildbase-api.personal-migration.workers.dev';
- const token=await core.getIDToken(base+'/collection');core.setSecret(token);
  async function post(path,body){
-  const response=await fetch(base+'/collection/pipeline/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
-  if(!response.ok)throw Error('Collection '+path+' failed (HTTP '+response.status+').');return response.json();
+  // Finish is idempotent and fenced by request/run identity. A transient OIDC
+  // verification failure must not strand an otherwise published collection.
+  for(let attempt=0;attempt<2;attempt++){
+   const token=await core.getIDToken(base+'/collection');core.setSecret(token);
+   const response=await fetch(base+'/collection/pipeline/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+   if(response.ok)return response.json();
+   if(path==='finish' && attempt===0 && (response.status===401 || response.status>=500)){
+    await new Promise(resolve=>setTimeout(resolve,2000));continue;
+   }
+   const diagnostic=await response.json().catch(()=>({}));
+   // Only the Worker's fixed verification phase is safe to include, never tokens.
+   const phase=/\((token|claims|keys|signature)\)/.exec(diagnostic.error||'')?.[1];
+   throw Error('Collection '+path+' failed (HTTP '+response.status+(phase?'; '+phase:'')+').');
+  }
  }
  if(stage==='claim'){
   const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:context.runId});
