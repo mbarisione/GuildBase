@@ -120,7 +120,7 @@ backend/
 ### 3.1 Conventions (so parallel agents converge)
 
 - **Errors:** throw `AppError(status, message)` for every expected failure. Each module's HTTP layer renders its own envelope (§2.1 step 9 or the collection variant). There is no Result type, except `AtomicCommand.commit()`.
-- **Messages:** every user-facing string lives in `modules/<m>/http/messages.ts` (or `domain/messages.ts` if a rule throws it), copied verbatim. A unit test asserts that each old string still appears in the new source.
+- **Messages:** every user-facing string lives in `modules/<m>/http/messages.ts` (or `domain/messages.ts` if a rule throws it), copied verbatim; a string used by more than one module lives in `shared/domain/messages.ts`. A unit test asserts that each old string still appears in the new source.
 - **Use cases:** `async function proposeGroup(deps: BookingDeps, input: ProposeInput, now: Date): Promise<…>`. Plain functions, dependencies first, no classes unless they hold state (the JWKS cache).
 - **Repositories:** `createXRepository(db: SqlDatabase)` returns an object of named query functions with explicit row types. SQL strings stay byte-equivalent to the old code where possible.
 - **Public API file:** `modules/<m>/application/public.ts`. Nothing else may be imported across modules.
@@ -300,7 +300,25 @@ Rules every Phase 2 agent follows (from the Phase 1 review):
 Because the other modules stay bridged, every worktree runs the full suite. Merge order is A, E, D, C, B: providers
 before consumers, and booking last because maintenance calls every module's cleanup.
 
-**Phase 3 — cutover** (one agent): first move what the facades still need (`LegacyEnv`, `coreFromLegacyEnv`) into
+Phase 2 decisions (from the per-module Opus reviews):
+- **Slot wiring:** modules with a registry slot define it in `module.ts`
+  (`export const xLegacySlot = createXLegacySlot((core) => createXModule(core).api)`); `legacy-slot.ts` only exports
+  the factory. Letting `legacy-slot.ts` import `module.ts` would create an import cycle.
+- **Request validation is hand-written, not Zod** (exception to D10). In every module the old checks interleave with
+  I/O (ownership before 404, roster before lookup, guards queued before `closed` checks), so an up-front schema would
+  change which error a request gets. Validation stays in one place per module. Zod remains for `shared/config.ts`.
+- **Messages used by more than one module** live in `shared/domain/messages.ts`; the coordinator moves them at merge.
+- **Intentional deviation:** a malformed GitHub JWKS response is no longer cached. The old code kept `keys: undefined`
+  and failed every pipeline call in the `keys` phase until the one-hour expiry (`collection.mjs:44-50`). Success paths
+  are unchanged.
+- **Known harness gap:** `testing/recording-database.ts` defers `bind()` to `batch()`, so a request that binds
+  `undefined` records 409 in the golden while D1 throws at bind time (503). Booking pins the real behaviour with
+  Node-adapter unit tests; make the recorder bind eagerly once the old handle is gone.
+- **Out of scope, follow-up after cutover:** the old login has no PKCE and compares CSRF tokens with `!==`. Parity
+  keeps both; add PKCE ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)) as a separate hardening change.
+
+**Phase 3 — cutover** (one agent): first freeze every oracle test that imports or reads `backend/*.mjs` into
+fixtures recorded from the old code (the per-module `legacy-oracle.test.ts` files, `token-sealer` vectors), then move what the facades still need (`LegacyEnv`, `coreFromLegacyEnv`) into
 `testing/legacy`. Then remove `installLegacySlots` from `composition.ts`, the slot tests in `composition.test.ts`, every
 `legacy-slot.ts`, `src/bridges/`, the bridges and the old `.mjs` files, `build.mjs` and its CI step. Point `main` in
 `wrangler.example.toml` and `wrangler.telegram-test.example.json` at `src/platform/workers/index.ts`. Update the
