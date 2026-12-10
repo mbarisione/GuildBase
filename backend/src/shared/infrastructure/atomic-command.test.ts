@@ -84,7 +84,7 @@ test("golden data records both Telegram outbox and vacancy states", () => {
   assert.equal(new Set(golden.commands.map((command) => command.name)).size, golden.commands.length);
 });
 
-test("body hash equals the old worker.mjs hash for every recorded command", async () => {
+test("body hash equals the hash recorded from the old worker for every recorded command", async () => {
   for (const command of golden.commands)
     assert.equal(await sha256Hex(canonicalJson([command.path, command.resolvedBody])), command.bodyHash, command.name);
 });

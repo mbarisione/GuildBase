@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import Legacy from "../../../../auction.mjs";
-import Facade from "../../../testing/legacy/auction.ts";
+import { decodeValue, loadOracle, type AuctionOracle } from "../../../testing/golden/oracles.ts";
 import { isMarketHouse, parseItem, stamp, validId, whole } from "./item.ts";
 
+const oracle = loadOracle<AuctionOracle>("auction");
 const HOUSE = { house_key: 18, house_id: 110, region: "eu", house_type: "real", name: "Alliance Auction House" };
 
 test("item ids are positive 31-bit safe integers", () => {
@@ -59,27 +59,8 @@ test("only the pinned Alliance house passes verification", () => {
   for (const value of [null, undefined, "house", 18, []]) assert.equal(isMarketHouse(value), false);
 });
 
-test("parsing items and houses agrees with the legacy implementation", () => {
-  const inputs: unknown[] = [
-    { item_id: 7, name: "x" },
-    { item_id: 7, name: "x", has_icon: true },
-    { item_id: -7, name: "x" },
-    { item_id: 7.5, name: "x" },
-    { item_id: 7 },
-    { name: "x" },
-    "text",
-    42,
-    [],
-    {},
-    HOUSE,
-    { ...HOUSE, house_key: 1 },
-  ];
-  for (const input of inputs) {
-    assert.equal(isMarketHouse(input), !!Legacy.house(input), JSON.stringify(input));
-  }
-});
-
-test("the test facade returns the same falsy values as the legacy house check", () => {
-  for (const value of [null, undefined, 0, "", false, NaN, HOUSE, { ...HOUSE, house_key: 1 }, "text", 18, []])
-    assert.equal(Facade.house(value), Legacy.house(value), String(JSON.stringify(value)));
+test("house verification agrees with the legacy implementation", () => {
+  assert.ok(oracle.houses.length >= 20);
+  for (const { input, result } of oracle.houses)
+    assert.equal(isMarketHouse(decodeValue(input)), !!decodeValue(result), JSON.stringify(input));
 });

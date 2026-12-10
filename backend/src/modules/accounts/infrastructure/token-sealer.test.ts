@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
+import type { MalformedKey, SealerRejection } from "../../../testing/golden/oracles.ts";
 import { createTokenSealer } from "./token-sealer.ts";
 
 interface Vector {
@@ -11,9 +12,9 @@ interface Vector {
   sealed: string;
 }
 
-const { vectors } = JSON.parse(fs.readFileSync(new URL("./token-sealer.vectors.json", import.meta.url), "utf8")) as {
-  vectors: Vector[];
-};
+const { vectors, rejections, malformedKeys } = JSON.parse(
+  fs.readFileSync(new URL("./token-sealer.vectors.json", import.meta.url), "utf8"),
+) as { vectors: Vector[]; rejections: SealerRejection[]; malformedKeys: MalformedKey[] };
 
 const BNET_TOKEN_KEY = "ab".repeat(32);
 const sealer = createTokenSealer({ BNET_TOKEN_KEY });
@@ -70,4 +71,32 @@ test("without a usable key sealing fails with a plain TypeError, never an HTTP s
   }
   for (const key of ["abc"])
     await assert.rejects(() => createTokenSealer({ BNET_TOKEN_KEY: key }).seal("acct", "access", "x"), key);
+});
+
+test("ciphertexts the original implementation rejects are rejected with the same error", async () => {
+  assert.ok(rejections.length >= 30);
+  assert.deepEqual(new Set(rejections.map((entry) => entry.why)).size, 10);
+  for (const { key, accountId, kind, value, why, errorName } of rejections)
+    await assert.rejects(
+      () => createTokenSealer({ BNET_TOKEN_KEY: key }).open(accountId, kind, value),
+      (error: Error) => error.name === errorName,
+      `${accountId}: ${why}`,
+    );
+});
+
+test("a malformed key fails sealing and opening exactly as the original implementation did", async () => {
+  const first = vectors[0] as Vector;
+  assert.ok(malformedKeys.length >= 12);
+  for (const { key, operation, outcome } of malformedKeys) {
+    const sealer = createTokenSealer({ BNET_TOKEN_KEY: key ?? undefined });
+    const run =
+      operation === "seal"
+        ? () => sealer.seal("acct", "access", "x")
+        : () => sealer.open(first.accountId, first.kind, first.sealed);
+    const actual = await run().then(
+      () => "ok",
+      (error: Error) => error.name,
+    );
+    assert.equal(actual, outcome, `${String(key)} ${operation}`);
+  }
 });

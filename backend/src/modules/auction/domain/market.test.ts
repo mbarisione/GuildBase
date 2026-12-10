@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MARKET as legacy } from "../../../../auction-config.mjs";
+import { loadOracle, type AuctionOracle } from "../../../testing/golden/oracles.ts";
 import { historyKey, iconKey, MARKET, quoteKey, quoteRefreshKey, searchKey } from "./market.ts";
 
 test("the pinned market equals the legacy configuration byte for byte", () => {
-  assert.deepEqual({ ...MARKET }, { ...legacy });
+  assert.deepEqual({ ...MARKET }, loadOracle<AuctionOracle>("auction").market);
   assert.equal(Object.isFrozen(MARKET), true);
 });
 

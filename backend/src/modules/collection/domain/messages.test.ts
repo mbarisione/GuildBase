@@ -3,10 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { loadOracle, type CollectionOracle } from "../../../testing/golden/oracles.ts";
+import * as domainMessages from "./messages.ts";
 import { CONFIRMATION_FAILED, dispatchFailed, identityUnverified, LEASE_EXPIRED } from "./messages.ts";
 
 const MODULE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OLD = fs.readFileSync(path.resolve(MODULE, "../../../collection.mjs"), "utf8").replaceAll("\\u00e0", "à");
+const old = loadOracle<CollectionOracle>("collection");
 
 const sources = (directory: string): string[] =>
   fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -17,61 +19,34 @@ const sources = (directory: string): string[] =>
 const SHARED_MESSAGES = fs.readFileSync(path.resolve(MODULE, "../../shared/domain/messages.ts"), "utf8");
 const NEW = [...sources(MODULE), SHARED_MESSAGES].join("\n");
 
-const MESSAGES = [
-  "Aggiornamento non disponibile. Ultimi dati conservati.",
-  "Aggiornamento Blizzard non ancora configurato.",
-  "Avvio raccolta non configurato.",
-  "Metodo non supportato.",
-  "Operazione non disponibile.",
-  "È richiesto un personaggio verificato del roster.",
-  "Snapshot fuori limite.",
-  "Snapshot mancanti.",
-  "Snapshot inutilizzabile.",
-  "Rilevazione non valida.",
-  "Esito raccolta non valido.",
-  "Raccolta superata da una nuova richiesta.",
-  "Raccolta non più attiva.",
-  "Pubblicazione non ancora verificata.",
-  "Identificativo raccolta non valido.",
-  "Esito della raccolta non disponibile. Riprova per verificare la raccolta attiva.",
-  "Tempo massimo della raccolta superato. Ultimi dati conservati.",
-  "GitHub temporaneamente al limite. Riprova più tardi.",
-  "Raccolta o pubblicazione non riuscita. Ultimi dati conservati.",
-  "Conferma della raccolta non riuscita. Ultimi dati conservati; riprova.",
-];
-
-test("every user-facing message of the old collection.mjs still exists, verbatim, in the module", () => {
-  for (const message of MESSAGES) {
-    assert.ok(OLD.includes(message), `old source lacks: ${message}`);
-    assert.ok(NEW.includes(message), `new source lacks: ${message}`);
-  }
+test("every user-facing message of the old collection module still exists, verbatim, in the module", () => {
+  assert.ok(old.messages.length >= 20);
+  for (const message of old.messages) assert.ok(NEW.includes(message), `new source lacks: ${message}`);
 });
 
 test("the old source contains no Italian message that this inventory misses", () => {
-  const literals = [...OLD.matchAll(/(?:fail\(\d+,\s*|"|')([A-ZÈ][^"'`\n]*[.)]) ?["']?/g)].map(
-    (match) => match[1] as string,
-  );
-  const italian = literals.filter(
-    (text) => /\s/.test(text) && /\.$|\)\.$/.test(text) && !/^(?:SELECT|INSERT|UPDATE|DELETE)/.test(text),
-  );
-  assert.ok(italian.length >= 20);
-  const known = new Set([
-    ...MESSAGES,
-    "Avvio raccolta non riuscito (GitHub HTTP ",
-    "Identità della raccolta non verificata (",
-  ]);
-  for (const text of italian)
+  assert.ok(old.italianLiterals.length >= 20);
+  const known = [...old.messages, ...old.knownPrefixes];
+  for (const text of old.italianLiterals)
     assert.ok(
-      [...known].some((message) => message.startsWith(text) || text.startsWith(message)),
+      known.some((message) => message.startsWith(text) || text.startsWith(message)),
       `unlisted: ${text}`,
     );
+});
+
+test("every message constant of the module comes from the old collection module", () => {
+  const constants = (Object.values(domainMessages) as unknown[]).filter(
+    (value): value is string => typeof value === "string",
+  );
+  assert.ok(constants.length >= 5);
+  for (const text of constants) assert.ok(old.messages.includes(text), `not in the old module: ${text}`);
 });
 
 test("parameterised messages are built exactly like the old string concatenation", () => {
   assert.equal(dispatchFailed(404), "Avvio raccolta non riuscito (GitHub HTTP 404).");
   assert.equal(identityUnverified("keys"), "Identità della raccolta non verificata (keys).");
-  assert.ok(OLD.includes('"Avvio raccolta non riuscito (GitHub HTTP " + response.status + ")."'));
-  assert.ok(OLD.includes('"Identità della raccolta non verificata (" + phase + ")."'));
+  assert.equal(dispatchFailed(404), old.dispatchFailed.prefix + 404 + old.dispatchFailed.suffix);
+  assert.equal(identityUnverified("keys"), old.identityUnverified.prefix + "keys" + old.identityUnverified.suffix);
 });
 
 test("messages interpolated inside SQL string literals contain no quote character", () => {

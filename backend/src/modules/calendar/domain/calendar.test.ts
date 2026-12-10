@@ -1,31 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as legacy from "../../../../calendar.mjs";
+import { dayDates, loadOracle, slotLabels, type CalendarOracle } from "../../../testing/golden/oracles.ts";
 import { agendaDays, agendaSlots, bookingCutoff, departureExpiry, romeParts, romeStart } from "./calendar.ts";
 
-const DST_TRANSITIONS = [
-  "2025-03-30T01:00:00Z",
-  "2025-10-26T01:00:00Z",
-  "2026-03-29T01:00:00Z",
-  "2026-10-25T01:00:00Z",
-  "2027-03-28T01:00:00Z",
-  "2027-10-31T01:00:00Z",
-];
-
-function samples(): Date[] {
-  const stamps: number[] = [];
-  const start = Date.parse("2025-01-01T00:00:00Z");
-  const end = Date.parse("2027-12-31T23:59:59Z");
-  for (let at = start; at < end; at += 29 * 3_600_000 + 11 * 60_000 + 7_000) stamps.push(at);
-  for (const transition of DST_TRANSITIONS) {
-    const center = Date.parse(transition);
-    for (let offset = -2 * 3_600_000; offset <= 2 * 3_600_000; offset += 120_000) stamps.push(center + offset);
-  }
-  for (let day = Date.parse("2026-03-26T00:00:00Z"); day < Date.parse("2026-04-02T00:00:00Z"); day += 86_400_000)
-    for (const hour of [19, 20, 21, 22, 23])
-      for (const jitter of [-1, 0, 1]) stamps.push(day + hour * 3_600_000 + jitter);
-  return stamps.map((stamp) => new Date(stamp));
-}
+const oracle = loadOracle<CalendarOracle>("calendar");
 
 test("fourteen daily slots replace each expired departure at the exact boundary", () => {
   for (const boundary of [
@@ -66,17 +44,54 @@ test("booking cutoff and departure expiry are exactly one hour", () => {
   assert.equal(departureExpiry("2026-12-05T20:00:00.000Z"), "2026-12-05T21:00:00.000Z");
 });
 
-test("TypeScript calendar equals calendar.mjs over years of timestamps including DST boundaries", () => {
-  const stamps = samples();
-  assert.ok(stamps.length > 1_500);
-  for (const now of stamps) {
-    assert.deepEqual(romeParts(now), legacy.romeParts(now), now.toISOString());
-    assert.deepEqual(agendaSlots(now), legacy.agendaSlots(now), now.toISOString());
-    assert.deepEqual(agendaDays(now), legacy.agendaDays(now), now.toISOString());
-    assert.equal(bookingCutoff(now), legacy.bookingCutoff(now));
-    assert.equal(departureExpiry(now.toISOString()), legacy.departureExpiry(now.toISOString()));
+test("the frozen old outputs cover every Rome DST transition from 2026 to 2036", () => {
+  assert.equal(oracle.transitions.length, 22);
+  const sampled = new Set(oracle.samples.map((sample) => Date.parse(sample.at)));
+  for (const transition of oracle.transitions) {
+    const at = Date.parse(transition);
+    for (const offset of [-60_000, 0, 60_000]) assert.ok(sampled.has(at + offset), `${transition} ${offset}`);
   }
-  for (const date of ["2025-03-30", "2025-10-26", "2026-03-29", "2026-10-25", "2027-03-28", "2027-10-31", "2026-12-05"])
-    for (let hour = 0; hour < 24; hour++)
-      assert.equal(romeStart(date, hour), legacy.romeStart(date, hour), `${date} ${hour}`);
+  assert.ok(oracle.samples.length > 2_000);
+});
+
+test("TypeScript calendar equals the frozen outputs of the old calendar around every DST transition", () => {
+  for (const sample of oracle.samples) {
+    const now = new Date(sample.at);
+    const rome = romeParts(now);
+    assert.equal(
+      `${rome.year}-${rome.month}-${rome.day}T${rome.hour}:${rome.minute}:${rome.second}`,
+      sample.rome,
+      sample.at,
+    );
+    assert.deepEqual(Object.keys(rome).sort(), ["day", "hour", "minute", "month", "second", "year"]);
+    assert.deepEqual(
+      agendaSlots(now),
+      slotLabels(sample.slot).map((slot) => {
+        const starts_at = oracle.slotStarts[slot] as string;
+        return { slot, starts_at, expires_at: new Date(Date.parse(starts_at) + 3_600_000).toISOString() };
+      }),
+      sample.at,
+    );
+    assert.deepEqual(
+      agendaDays(now),
+      dayDates(sample.day).map((date) => {
+        const [starts_at, expires_at] = oracle.dayBounds[date] as [string, string];
+        return { date, starts_at, expires_at };
+      }),
+      sample.at,
+    );
+    if (sample.cutoff !== undefined) assert.equal(bookingCutoff(now), sample.cutoff, sample.at);
+    if (sample.expiry !== undefined) assert.equal(departureExpiry(sample.at), sample.expiry, sample.at);
+  }
+  assert.ok(oracle.samples.filter((sample) => sample.cutoff !== undefined).length > 1_000);
+});
+
+test("Rome start equals the frozen old values for every hour around every DST transition", () => {
+  const dates = Object.keys(oracle.romeStart);
+  assert.ok(dates.length > 60);
+  for (const date of dates) {
+    const expected = oracle.romeStart[date] as string[];
+    assert.equal(expected.length, 24);
+    for (let hour = 0; hour < 24; hour++) assert.equal(romeStart(date, hour), expected[hour], `${date} ${hour}`);
+  }
 });

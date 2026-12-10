@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { test } from "node:test";
 import * as shared from "../../../shared/domain/messages.ts";
+import { appearsInOld, loadOracle, type BookingOracle } from "../../../testing/golden/oracles.ts";
 import * as messages from "./messages.ts";
-
-const OLD_WORKER = new URL("../../../../worker.mjs", import.meta.url);
-const OLD_MESSAGES = /\bfail\(\s*\d+,\s*"((?:[^"\\]|\\.)*)"/g;
 
 const ELSEWHERE = new Set([
   "Roster temporaneamente non disponibile.",
@@ -15,17 +12,15 @@ const ELSEWHERE = new Set([
 ]);
 
 test("every message the old booking route can send is still defined verbatim", () => {
-  const code = fs.readFileSync(OLD_WORKER, "utf8");
-  const old = [...code.matchAll(OLD_MESSAGES)].map((match) => JSON.parse(`"${match[1]}"`) as string);
+  const old = loadOracle<BookingOracle>("booking").failMessages;
   assert.ok(old.length >= 30);
   const defined = new Set<string>([...Object.values(messages), ...Object.values(shared)]);
   assert.deepEqual(
-    [...new Set(old)].filter((message) => !defined.has(message) && !ELSEWHERE.has(message)),
+    old.filter((message) => !defined.has(message) && !ELSEWHERE.has(message)),
     [],
   );
 });
 
 test("booking defines no message the old route did not send", () => {
-  const code = fs.readFileSync(OLD_WORKER, "utf8");
-  for (const message of Object.values(messages)) assert.ok(code.includes(message), message);
+  for (const message of Object.values(messages)) assert.ok(appearsInOld("worker", message), message);
 });

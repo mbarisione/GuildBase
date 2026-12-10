@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import Legacy from "../../../../auction.mjs";
+import { decodeValue, loadOracle, type AuctionOracle } from "../../../testing/golden/oracles.ts";
 import { isFresh, isIconExpired } from "./freshness.ts";
 import {
   confirmsEmpty,
@@ -15,6 +15,7 @@ import {
   type StoredQuote,
 } from "./quote.ts";
 
+const oracle = loadOracle<AuctionOracle>("auction");
 const NOW = new Date("2026-12-05T20:00:00Z");
 const NOW_MS = NOW.getTime();
 const ts = (offsetMs: number) => new Date(NOW_MS + offsetMs).toISOString();
@@ -70,21 +71,9 @@ test("quotes with a bad item, no current data or an invalid or future stamp are 
 });
 
 test("quote parsing agrees with the legacy implementation", () => {
-  const nowIso = new Date().toISOString();
-  const inputs: unknown[] = [
-    row({ ts: nowIso, min_unit: 100, quantity: null }),
-    row({ ts: nowIso, min_unit: 100, quantity: 0 }),
-    row({ ts: nowIso, min_unit: 1.5, quantity: 3 }),
-    row({ ts: nowIso, quantity: 3 }),
-    row({ ts: "2000-01-01T00:00:00+02:00", min_unit: 9, quantity: 1 }),
-    row({ ts: "never" }),
-    row({ ts: nowIso, min_unit: 9, quantity: 1 }, { item_id: 5, name: "" }),
-    row({ ts: nowIso, min_unit: 9, quantity: 1 }, { item_id: 5, name: "x", has_icon: true }),
-    null,
-    {},
-  ];
-  for (const input of inputs)
-    assert.deepEqual(parseQuote(input, Date.now()), Legacy.quote(input), JSON.stringify(input));
+  assert.ok(oracle.quotes.length >= 10);
+  for (const { input, output } of oracle.quotes)
+    assert.deepEqual(parseQuote(decodeValue(input), oracle.nowMs), output, JSON.stringify(input));
 });
 
 test("freshness is fifteen minutes for good rows and one minute for failed ones", () => {

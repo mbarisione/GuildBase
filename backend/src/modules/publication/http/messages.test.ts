@@ -1,18 +1,12 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { oldStrings } from "../../../testing/golden/oracles.ts";
 import { ASSETS_UNAVAILABLE, GAME_DATA_UNAVAILABLE, NOT_FOUND } from "./messages.ts";
 
-const OLD = fs.readFileSync(
-  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../worker.mjs"),
-  "utf8",
-);
-
-test("the plain-text publication responses are the ones worker.mjs sends", () => {
+test("the plain-text publication responses are the ones the old worker sent", () => {
+  const literals = new Set(oldStrings("worker"));
   for (const message of [NOT_FOUND, ASSETS_UNAVAILABLE, GAME_DATA_UNAVAILABLE])
-    assert.ok(OLD.includes(`"${message}"`), message);
+    assert.ok(literals.has(message), message);
   assert.deepEqual(
     [NOT_FOUND, ASSETS_UNAVAILABLE, GAME_DATA_UNAVAILABLE],
     ["Not found", "Account app not configured", "Published game data unavailable"],

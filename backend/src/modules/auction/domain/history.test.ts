@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import Legacy from "../../../../auction.mjs";
+import { decodeValue, loadOracle, type AuctionOracle } from "../../../testing/golden/oracles.ts";
 import { historyPoints } from "./history.ts";
 
+const oracle = loadOracle<AuctionOracle>("auction");
 const NOW = Date.parse("2026-12-05T20:00:00Z");
 const hour = (n: number) => new Date(Date.parse("2026-12-01T00:00:00Z") + n * 3_600_000).toISOString();
 
@@ -57,16 +58,7 @@ test("only the first two thousand source points are read and bad input is ignore
 });
 
 test("normalisation agrees with the legacy implementation", () => {
-  const inputs: unknown[] = [
-    [
-      { ts: hour(3), min_unit: 10, quantity: 2 },
-      { ts: hour(1), min_unit: 0, quantity: 2 },
-      { ts: hour(3), min_unit: 11, quantity: 0 },
-    ],
-    [{ ts: "2026-01-01T00:00:00Z", min_unit: 100, quantity: 0 }],
-    [{ ts: "2026-01-01T00:00:00Z", quantity: 1 }],
-    [{ ts: "garbage" }, null, { ts: hour(2), min_unit: 2 ** 53, quantity: 4 }],
-    Array.from({ length: 70 }, (_, n) => ({ ts: hour(n), min_unit: n, quantity: n % 3 })),
-  ];
-  for (const input of inputs) assert.deepEqual(historyPoints(input, Date.now()), Legacy.historyPoints(input));
+  assert.ok(oracle.history.length >= 10);
+  for (const { input, output } of oracle.history)
+    assert.deepEqual(historyPoints(decodeValue(input), oracle.nowMs), output, JSON.stringify(input));
 });

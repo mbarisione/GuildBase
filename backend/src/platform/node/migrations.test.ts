@@ -4,9 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { localDB } from "../../../local-db.mjs";
+import { loadOracle, type MigrationsOracle } from "../../testing/golden/oracles.ts";
 import { BINDING_MIGRATION_ERROR, DEFAULT_MIGRATIONS_DIR, applyMigrations, listMigrations } from "./migrations.ts";
 import { createNodeSqliteDatabase } from "./sqlite-database.ts";
+
+const oracle = loadOracle<MigrationsOracle>("migrations");
 
 const schemaOf = (db: DatabaseSync): string[] =>
   (
@@ -26,37 +28,28 @@ function copyMigrations(target: string, upTo?: string): void {
   }
 }
 
-test("migration order keeps the order local-db.mjs applied them in", () => {
+test("migration order keeps the order the old local database applied them in", () => {
   assert.deepEqual(
     listMigrations().map((file) => file.name),
-    [
-      "0001_shared",
-      "0002_accounts",
-      "0003_auction",
-      "0004_completion_overrides",
-      "0005_telegram",
-      "0006_telegram_message_bindings",
-      "0007_day_proposals",
-      "0008_auction_history",
-      "0008_auction_watches",
-      "0007_game_data",
-      "0009_telegram_vacancies",
-      "0010_collection",
-    ],
+    oracle.order,
   );
+  assert.equal(oracle.order.length, 12);
 });
 
-test("a fresh database gets the exact schema local-db.mjs produced", async () => {
+test("a fresh database gets the exact schema the old local database produced", () => {
   const fresh = createNodeSqliteDatabase(":memory:");
-  const old = localDB();
-  const rows = (await old
-    .prepare("SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'")
-    .all()) as unknown as { results: { type: string; name: string; sql: string | null }[] };
-  const legacy = rows.results.map((row) => `${row.type}:${row.name}:${row.sql}`).sort();
+  const legacy = oracle.schema.map((row) => `${row.type}:${row.name}:${row.sql}`).sort();
   assert.deepEqual(schemaOf(fresh.raw), legacy);
   assert.ok(legacy.length > 30);
   fresh.close();
-  old.close();
+});
+
+test("foreign keys are enforced exactly as the old local database enforced them", () => {
+  assert.equal(oracle.foreignKeysPragma, "PRAGMA foreign_keys=ON");
+  const fresh = createNodeSqliteDatabase(":memory:");
+  const row = fresh.raw.prepare("PRAGMA foreign_keys").get() as { foreign_keys: number };
+  assert.equal(row.foreign_keys, oracle.foreignKeysEnabled);
+  fresh.close();
 });
 
 test("applying in filename order gives the same schema as production D1 migrations", () => {
@@ -77,10 +70,12 @@ test("running twice applies nothing the second time", () => {
   db.close();
 });
 
-test("a database created by local-db.mjs is adopted without re-running any migration", () => {
+test("a database with the old local schema is adopted without re-running any migration", () => {
   const dir = tempDir();
   const file = path.join(dir, "shared.sqlite");
-  const old = localDB(file);
+  const old = new DatabaseSync(file);
+  old.exec(oracle.foreignKeysPragma);
+  for (const row of oracle.schema) old.exec(row.sql);
   old.close();
   const db = new DatabaseSync(file);
   assert.deepEqual(applyMigrations(db), []);
