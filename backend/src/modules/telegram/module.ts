@@ -1,5 +1,6 @@
 import type { CoreDeps } from "../../shared/application/core-deps.ts";
 import type { ModuleInstance } from "../../shared/application/module-instance.ts";
+import { missingDatabase } from "../../shared/infrastructure/missing-database.ts";
 import { cleanup } from "./application/cleanup.ts";
 import type { TelegramDeps } from "./application/deps.ts";
 import { drain } from "./application/drain.ts";
@@ -11,12 +12,11 @@ import { createBotApi } from "./infrastructure/bot-api.ts";
 import { createGameData } from "./infrastructure/game-data.ts";
 import { createTelegramLegacySlot } from "./infrastructure/legacy-slot.ts";
 import { createTelegramRepository } from "./infrastructure/repository.ts";
-import { unavailableDatabase } from "./infrastructure/unavailable-database.ts";
 
 export function createTelegramModule(core: CoreDeps): ModuleInstance<TelegramApi> {
   const deps: TelegramDeps = {
     config: core.config,
-    repository: createTelegramRepository(core.db ?? unavailableDatabase),
+    repository: createTelegramRepository(core.db ?? missingDatabase),
     bot: createBotApi(core.http.telegram),
     game: createGameData(core.http.game, core.config),
   };

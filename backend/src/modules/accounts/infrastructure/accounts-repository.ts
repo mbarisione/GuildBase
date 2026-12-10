@@ -11,12 +11,6 @@ import type {
 } from "../application/ports.ts";
 import { ISSUER, PROFILE_ENDPOINT } from "../domain/constants.ts";
 
-const missing = (): never => {
-  throw new TypeError("The DB binding is not configured");
-};
-
-export const missingDatabase: SqlDatabase = { prepare: missing, batch: missing };
-
 const idOf = (row: { character_id: string }): string => row.character_id;
 
 export function createAccountsRepository(db: SqlDatabase): AccountsRepository {

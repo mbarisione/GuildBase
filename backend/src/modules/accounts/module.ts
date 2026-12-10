@@ -1,11 +1,12 @@
 import type { CoreDeps } from "../../shared/application/core-deps.ts";
 import type { ModuleInstance } from "../../shared/application/module-instance.ts";
+import { missingDatabase } from "../../shared/infrastructure/missing-database.ts";
 import { createAccountsOperations } from "./application/accounts-api.ts";
 import type { AccountsDeps } from "./application/ports.ts";
 import type { AccountsApi } from "./application/public.ts";
 import { createAccountsRouter } from "./http/router.ts";
 import { createAccountsCrypto } from "./infrastructure/accounts-crypto.ts";
-import { createAccountsRepository, missingDatabase } from "./infrastructure/accounts-repository.ts";
+import { createAccountsRepository } from "./infrastructure/accounts-repository.ts";
 import { createBattleNetClient } from "./infrastructure/battlenet-client.ts";
 import { createAccountsLegacySlot } from "./infrastructure/legacy-slot.ts";
 import { createRosterSource } from "./infrastructure/roster-source.ts";

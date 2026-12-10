@@ -1,6 +1,7 @@
 import type { CoreDeps } from "../../shared/application/core-deps.ts";
 import type { ModuleInstance } from "../../shared/application/module-instance.ts";
 import { createAtomicCommand } from "../../shared/infrastructure/atomic-command.ts";
+import { rejectMissingDatabase } from "../../shared/infrastructure/missing-database.ts";
 import { sha256Hex } from "../../shared/infrastructure/web-crypto.ts";
 import type { AccountsApi } from "../accounts/application/public.ts";
 import type { PublicationApi } from "../publication/application/public.ts";
@@ -18,14 +19,7 @@ export interface BookingModuleApis {
 
 export function createBookingModule(core: CoreDeps, apis: BookingModuleApis): ModuleInstance<BookingApi> {
   const { db } = core;
-  if (!db)
-    return {
-      api: {
-        route: async () => {
-          throw new Error("DB binding is not configured");
-        },
-      },
-    };
+  if (!db) return { api: { route: rejectMissingDatabase } };
   const route = createBookingRouter({
     ...apis,
     repository: createBookingRepository(db),

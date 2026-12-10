@@ -1,5 +1,6 @@
 import type { CoreDeps } from "../../shared/application/core-deps.ts";
 import type { ModuleInstance } from "../../shared/application/module-instance.ts";
+import { rejectMissingDatabase } from "../../shared/infrastructure/missing-database.ts";
 import type { AccountsApi } from "../accounts/application/public.ts";
 import type { AuctionApi } from "../auction/application/public.ts";
 import type { CollectionApi } from "../collection/application/public.ts";
@@ -17,14 +18,7 @@ export interface MaintenanceModuleApis {
 
 export function createMaintenanceModule(core: CoreDeps, apis: MaintenanceModuleApis): ModuleInstance<MaintenanceApi> {
   const { db } = core;
-  if (!db)
-    return {
-      api: {
-        cleanup: async () => {
-          throw new Error("DB binding is not configured");
-        },
-      },
-    };
+  if (!db) return { api: { cleanup: rejectMissingDatabase } };
   const deps = { ...apis, repository: createMaintenanceRepository(db) };
   return { api: { cleanup: (now) => cleanup(deps, now) } };
 }

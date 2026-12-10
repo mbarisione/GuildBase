@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seedAccount } from "../../../../../tests/support/session.mjs";
 import { createTestDatabase } from "../../../testing/test-database.ts";
-import { createAccountsRepository, missingDatabase } from "./accounts-repository.ts";
+import { missingDatabase } from "../../../shared/infrastructure/missing-database.ts";
+import { createAccountsRepository } from "./accounts-repository.ts";
 
 const NOW = new Date("2026-12-05T20:00:00.000Z");
 const iso = (offset: number) => new Date(NOW.getTime() + offset).toISOString();
