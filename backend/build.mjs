@@ -1,4 +1,5 @@
-// Standalone Worker bundle using only this repository's reviewed static modules.
+import { build } from "esbuild";
+// Standalone Worker bundle: reviewed repository modules plus pinned JOSE ESM.
 // Recognize formatted static imports; fail closed on an unexpected dependency.
 import fs from "node:fs";
 import path from "node:path";
@@ -26,14 +27,15 @@ function wrapped(symbol, name, dependencies = []) {
   if (!/^export\s+default\s*\{/m.test(source)) throw Error("Unexpected default export: " + name);
   return "const " + symbol + "=(()=>{\n" + source.replace(/^export\s+default\s*\{/m, "return {") + "\n})();";
 }
-const source = [
+const assembled = [
+  'import { createLocalJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify } from "jose";',
   definitions("config.mjs"),
   definitions("auction-config.mjs"),
   wrapped("Auction", "auction.mjs", ["./config.mjs", "./account.mjs", "./auction-config.mjs"]),
   definitions("calendar.mjs"),
   definitions("organizer.mjs"),
   wrapped("Accounts", "account.mjs", ["./config.mjs"]),
-  wrapped("Collection", "collection.mjs", ["./config.mjs", "./account.mjs"]),
+  wrapped("Collection", "collection.mjs", ["jose", "./config.mjs", "./account.mjs"]),
   wrapped("Telegram", "telegram.mjs", ["./config.mjs", "./calendar.mjs"]),
   read("worker.mjs", [
     "./config.mjs",
@@ -45,6 +47,23 @@ const source = [
     "./telegram.mjs",
   ]),
 ].join("\n");
+// Browser platform forbids implicit Node built-ins; JOSE uses Web Crypto. Keep
+// existing assembly/dependency guards and exports, bundle only for distribution.
+const result = await build({
+  stdin: { contents: assembled, resolveDir: root, sourcefile: "assembled-worker.mjs", loader: "js" },
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  write: false,
+  legalComments: "eof",
+  metafile: true,
+});
+if (Object.values(result.metafile.outputs).some((output) => output.imports.length))
+  throw Error("Worker bundle has external imports");
+const joseLicense = fs.readFileSync(path.join(root, "../node_modules/jose/LICENSE.md"), "utf8");
+const joseVersion = JSON.parse(fs.readFileSync(path.join(root, "../node_modules/jose/package.json"), "utf8")).version;
+const source = result.outputFiles[0].text + "\n/*! jose " + joseVersion + "\n" + joseLicense + "\n*/\n";
 const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 if (
   typeof module.default?.fetch !== "function" ||

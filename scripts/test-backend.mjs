@@ -12,7 +12,8 @@ files.push("tests/collection-ui.test.cjs");
 const env = { ...process.env };
 if (process.argv.includes("--bundle")) env.GUILDBASE_WORKER_MODULE = "../backend/dist/server/index.js";
 else delete env.GUILDBASE_WORKER_MODULE;
-const result = spawnSync(process.execPath, ["--test", ...files], { cwd: root, env, stdio: "inherit" });
+const flags = process.argv.includes("--bundle") ? ["--experimental-vm-modules"] : [];
+const result = spawnSync(process.execPath, [...flags, "--test", ...files], { cwd: root, env, stdio: "inherit" });
 if (result.error) {
   console.error("Backend test runner could not start.");
   process.exitCode = 1;

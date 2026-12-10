@@ -1,3 +1,4 @@
+import { createLocalJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify } from "jose";
 import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
 const REPO = "mbarisione/GuildBase",
@@ -8,7 +9,6 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { "C
 function fail(status, message) {
   throw Object.assign(Error(message), { status });
 }
-const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 let keyCache = { at: 0, keys: [] };
 async function pipelineIdentity(request, env) {
   env = backendConfig(env, "collection");
@@ -16,16 +16,17 @@ async function pipelineIdentity(request, env) {
   const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
   try {
     if (!token || token.length > 12000) throw Error();
-    const parts = token.split(".");
-    if (parts.length !== 3) throw Error();
-    const header = JSON.parse(new TextDecoder().decode(decode(parts[0]))),
-      claims = JSON.parse(new TextDecoder().decode(decode(parts[1])));
+    // Decoding is only an early rejection filter. No identity is accepted until
+    // jwtVerify authenticates these exact bytes with the pinned issuer's keys.
+    const header = decodeProtectedHeader(token),
+      claims = decodeJwt(token);
     phase = "claims";
     const ref = "refs/heads/" + env.COLLECTION_REF,
       aud = new URL(env.APP_URL).origin + "/collection",
       now = Date.now() / 1000;
     if (
       header.alg !== "RS256" ||
+      typeof header.kid !== "string" ||
       !header.kid ||
       claims.iss !== ISSUER ||
       claims.aud !== aud ||
@@ -36,8 +37,10 @@ async function pipelineIdentity(request, env) {
       claims.workflow_ref !== REPO + "/.github/workflows/update.yml@" + ref ||
       !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
       !/^\d+$/.test(String(claims.run_id)) ||
-      !(claims.exp > now && claims.iat <= now + 30 && claims.exp - claims.iat <= 600) ||
-      claims.nbf > now + 30
+      !Number.isFinite(claims.exp) ||
+      !Number.isFinite(claims.iat) ||
+      !(claims.exp > now && claims.exp > claims.iat && claims.iat <= now + 30 && claims.exp - claims.iat <= 600) ||
+      (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now + 30))
     )
       throw Error();
     phase = "keys";
@@ -53,21 +56,30 @@ async function pipelineIdentity(request, env) {
       }
       keys = keyCache.keys;
     }
-    const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
-    if (!jwk) throw Error();
+    if (!Array.isArray(keys) || !keys.some((k) => k.kid === header.kid && k.kty === "RSA")) throw Error();
     phase = "signature";
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, [
-      "verify",
-    ]);
-    if (
-      !(await crypto.subtle.verify(
-        "RSASSA-PKCS1-v1_5",
-        key,
-        decode(parts[2]),
-        new TextEncoder().encode(parts[0] + "." + parts[1]),
-      ))
-    )
-      throw Error();
+    await jwtVerify(token, createLocalJWKSet({ keys }), {
+      issuer: ISSUER,
+      audience: aud,
+      algorithms: ["RS256"],
+      requiredClaims: [
+        "iss",
+        "aud",
+        "exp",
+        "iat",
+        "repository",
+        "repository_id",
+        "repository_owner_id",
+        "ref",
+        "workflow_ref",
+        "event_name",
+        "run_id",
+      ],
+      currentDate: new Date(now * 1000),
+      // Preserve 30 seconds for nbf/future iat. The explicit checks above keep
+      // expiration strict (no grace) and lifetime at most 600 seconds.
+      clockTolerance: 30,
+    });
     return String(claims.run_id);
   } catch (_) {
     fail(401, "Identit\u00e0 della raccolta non verificata (" + phase + ").");
