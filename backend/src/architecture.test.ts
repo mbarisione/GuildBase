@@ -203,13 +203,13 @@ const HOLES: readonly (readonly [string, string, string | null])[] = [
     "../auction/infrastructure/repo.ts",
   ],
   ["module.ts importing another module.ts", "modules/booking/module.ts", "../auction/module.ts"],
-  ["a revived bridges directory importing a module.ts", "bridges/legacy-slots.ts", "../modules/accounts/module.ts"],
+  ["a revived bridges directory importing a module.ts", "bridges/registry.ts", "../modules/accounts/module.ts"],
   [
     "application importing a revived bridges directory",
     "modules/booking/application/use-case.ts",
     "../../../bridges/x.ts",
   ],
-  ["composition importing a revived bridges directory", "composition.ts", "./bridges/legacy-slots.ts"],
+  ["composition importing a revived bridges directory", "composition.ts", "./bridges/registry.ts"],
   ["module.ts importing the old registry", "modules/accounts/module.ts", "../../../legacy-registry.mjs"],
   ["domain importing its own application", "modules/booking/domain/rules.ts", "../application/use-case.ts"],
   ["http importing its own infrastructure", "modules/booking/http/routes.ts", "../infrastructure/repo.ts"],
@@ -285,7 +285,7 @@ test("eslint fails each hole at the source line", async () => {
     ],
     [
       "shared/application/ports.ts",
-      'import { installLegacySlots } from "../../bridges/legacy-slots.ts";\nexport const x = installLegacySlots;\n',
+      'import { slots } from "../../bridges/registry.ts";\nexport const x = slots;\n',
       "bridges from shared",
     ],
     [
