@@ -1,4 +1,3 @@
-import { installLegacySlots } from "./bridges/legacy-slots.ts";
 import type { AppDeps } from "./deps.ts";
 import { createAccountsModule } from "./modules/accounts/module.ts";
 import { createAuctionModule } from "./modules/auction/module.ts";
@@ -8,8 +7,6 @@ import { createMaintenanceModule } from "./modules/maintenance/module.ts";
 import { createPublicationModule } from "./modules/publication/module.ts";
 import { createTelegramModule } from "./modules/telegram/module.ts";
 import type { CoreDeps } from "./shared/application/core-deps.ts";
-
-installLegacySlots();
 
 export function composeApp(core: CoreDeps): AppDeps {
   const accounts = createAccountsModule(core);

@@ -8,7 +8,6 @@ import { createAccountsRouter } from "./http/router.ts";
 import { createAccountsCrypto } from "./infrastructure/accounts-crypto.ts";
 import { createAccountsRepository } from "./infrastructure/accounts-repository.ts";
 import { createBattleNetClient } from "./infrastructure/battlenet-client.ts";
-import { createAccountsLegacySlot } from "./infrastructure/legacy-slot.ts";
 import { createRosterSource } from "./infrastructure/roster-source.ts";
 import { createTokenSealer } from "./infrastructure/token-sealer.ts";
 
@@ -27,7 +26,3 @@ export function createAccountsModule(core: CoreDeps): ModuleInstance<AccountsApi
   const deps = createAccountsDeps(core);
   return { api: { ...createAccountsOperations(deps), route: createAccountsRouter(deps) } };
 }
-
-export const accountsLegacySlot = createAccountsLegacySlot((core) => createAccountsModule(core).api);
-
-export { createAccountsLegacySlot };

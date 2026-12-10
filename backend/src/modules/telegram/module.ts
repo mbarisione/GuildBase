@@ -10,7 +10,6 @@ import type { TelegramApi } from "./application/public.ts";
 import { configuredTelegram } from "./domain/configuration.ts";
 import { createBotApi } from "./infrastructure/bot-api.ts";
 import { createGameData } from "./infrastructure/game-data.ts";
-import { createTelegramLegacySlot } from "./infrastructure/legacy-slot.ts";
 import { createTelegramRepository } from "./infrastructure/repository.ts";
 
 export function createTelegramModule(core: CoreDeps): ModuleInstance<TelegramApi> {
@@ -32,7 +31,3 @@ export function createTelegramModule(core: CoreDeps): ModuleInstance<TelegramApi
     },
   };
 }
-
-export const telegramLegacySlot = createTelegramLegacySlot((core) => createTelegramModule(core).api);
-
-export { createTelegramLegacySlot };

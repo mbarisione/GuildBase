@@ -141,18 +141,13 @@ const HOLES: readonly (readonly [string, string, string | null])[] = [
   ["shared application importing deps.ts", "shared/application/ports.ts", "../../deps.ts"],
   ["shared http importing app.ts", "shared/http/json.ts", "../../app.ts"],
   ["module.ts importing composition.ts", "modules/booking/module.ts", "../../composition.ts"],
-  ["application importing bridges", "modules/booking/application/use-case.ts", "../../../bridges/legacy-env.ts"],
-  ["infrastructure importing bridges", "modules/booking/infrastructure/repo.ts", "../../../bridges/legacy-env.ts"],
-  ["shared infrastructure importing bridges", "shared/infrastructure/x.ts", "../../bridges/legacy-slots.ts"],
-  ["module.ts importing bridges", "modules/booking/module.ts", "../../bridges/legacy-env.ts"],
-  ["platform importing bridges", "platform/node/server.ts", "../../bridges/legacy-slots.ts"],
   ["application importing a legacy .mjs", "modules/booking/application/use-case.ts", "../../../../worker.mjs"],
-  ["infrastructure (non-bridge) importing .mjs", "modules/booking/infrastructure/repo.ts", "../../../../worker.mjs"],
+  ["infrastructure importing a legacy .mjs", "modules/booking/infrastructure/repo.ts", "../../../../worker.mjs"],
   ["root file importing .mjs", "composition.ts", "../legacy-registry.mjs"],
   [
     "application importing another module's infrastructure",
     "modules/booking/application/use-case.ts",
-    "../../auction/infrastructure/legacy-bridge.ts",
+    "../../auction/infrastructure/repo.ts",
   ],
   [
     "application importing another module's domain",
@@ -162,25 +157,23 @@ const HOLES: readonly (readonly [string, string, string | null])[] = [
   [
     "module.ts importing another module's infrastructure",
     "modules/booking/module.ts",
-    "../auction/infrastructure/legacy-bridge.ts",
+    "../auction/infrastructure/repo.ts",
   ],
   ["module.ts importing another module.ts", "modules/booking/module.ts", "../auction/module.ts"],
+  ["a revived bridges directory importing a module.ts", "bridges/legacy-slots.ts", "../modules/accounts/module.ts"],
+  [
+    "application importing a revived bridges directory",
+    "modules/booking/application/use-case.ts",
+    "../../../bridges/x.ts",
+  ],
+  ["composition importing a revived bridges directory", "composition.ts", "./bridges/legacy-slots.ts"],
+  ["module.ts importing the old registry", "modules/accounts/module.ts", "../../../legacy-registry.mjs"],
   ["domain importing its own application", "modules/booking/domain/rules.ts", "../application/use-case.ts"],
   ["http importing its own infrastructure", "modules/booking/http/routes.ts", "../infrastructure/repo.ts"],
   ["shared importing a module", "shared/application/ports.ts", "../../modules/booking/application/public.ts"],
   ["non-literal dynamic import", "modules/booking/application/use-case.ts", null],
   ["platform importing a module", "platform/node/server.ts", "../../modules/booking/module.ts"],
   ["platform importing testing", "platform/node/server.ts", "../../testing/fakes.ts"],
-  [
-    "slot file importing the slot registry",
-    "modules/collection/infrastructure/legacy-slot.ts",
-    "../../../bridges/legacy-slots.ts",
-  ],
-  [
-    "non-bridge infrastructure importing the registry accounts helper",
-    "modules/collection/infrastructure/repo.ts",
-    "../../../bridges/legacy-accounts.ts",
-  ],
 ];
 
 const ALLOWED: readonly (readonly [string, string, string | null])[] = [
@@ -197,32 +190,9 @@ const ALLOWED: readonly (readonly [string, string, string | null])[] = [
     "modules/booking/infrastructure/repo.ts",
     "../application/use-case.ts",
   ],
-  ["module.ts importing its own infrastructure", "modules/booking/module.ts", "./infrastructure/legacy-bridge.ts"],
+  ["module.ts importing its own infrastructure", "modules/booking/module.ts", "./infrastructure/repo.ts"],
   ["module.ts importing another module's public.ts", "modules/booking/module.ts", "../accounts/application/public.ts"],
-  [
-    "bridge file importing a legacy module",
-    "modules/booking/infrastructure/legacy-bridge.ts",
-    "../../../../worker.mjs",
-  ],
-  [
-    "bridge file importing the legacy env",
-    "modules/booking/infrastructure/legacy-bridge.ts",
-    "../../../bridges/legacy-env.ts",
-  ],
-  [
-    "slot file importing the registry",
-    "modules/collection/infrastructure/legacy-slot.ts",
-    "../../../../legacy-registry.mjs",
-  ],
-  [
-    "slot file importing the registry accounts helper",
-    "modules/collection/infrastructure/legacy-slot.ts",
-    "../../../bridges/legacy-accounts.ts",
-  ],
-  ["module.ts re-exporting its slot", "modules/accounts/module.ts", "./infrastructure/legacy-slot.ts"],
-  ["slot registry importing a module.ts", "bridges/legacy-slots.ts", "../modules/accounts/module.ts"],
   ["composition importing a module.ts", "composition.ts", "./modules/booking/module.ts"],
-  ["composition importing the slot registry", "composition.ts", "./bridges/legacy-slots.ts"],
   ["platform importing composition", "platform/node/server.ts", "../../composition.ts"],
   ["platform importing node:fs", "platform/node/assets.ts", "node:fs"],
   ["platform importing hono", "platform/node/server.ts", "hono"],
@@ -277,7 +247,7 @@ test("eslint fails each hole at the source line", async () => {
     ],
     [
       "modules/booking/application/use-case.ts",
-      'export const load = () => import("../../auction/infrastructure/legacy-bridge.ts");\n',
+      'export const load = () => import("../../auction/infrastructure/repo.ts");\n',
       "dynamic import of foreign infrastructure",
     ],
     [
@@ -287,7 +257,7 @@ test("eslint fails each hole at the source line", async () => {
     ],
     [
       "modules/booking/application/use-case.ts",
-      'export type Bridge = typeof import("../../auction/infrastructure/legacy-bridge.ts");\n',
+      'export type Bridge = typeof import("../../auction/infrastructure/repo.ts");\n',
       "import() type of foreign infrastructure",
     ],
     ["shared/config.ts", 'import path from "node:path";\nexport const x = path;\n', "node:path in shared config"],
@@ -297,7 +267,7 @@ test("eslint fails each hole at the source line", async () => {
   assert.deepEqual(
     await lint(
       "modules/booking/module.ts",
-      'import { createBookingBridge } from "./infrastructure/legacy-bridge.ts";\nexport const x = createBookingBridge;\n',
+      'import { createBookingRepository } from "./infrastructure/repo.ts";\nexport const x = createBookingRepository;\n',
     ),
     [],
   );
