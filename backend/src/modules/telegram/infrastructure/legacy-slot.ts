@@ -15,5 +15,3 @@ export function createTelegramLegacySlot(build: (core: CoreDeps) => TelegramApi)
     cleanup: (env, now) => api(env).cleanup(now),
   };
 }
-
-export const telegramLegacySlot: TelegramSlot | null = null;
