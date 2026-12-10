@@ -1,7 +1,8 @@
 import { AppError } from "../../../shared/domain/app-error.ts";
 import { SESSION_COOKIE } from "../domain/constants.ts";
 import { isHexToken, parseCookies } from "../domain/cookies.ts";
-import { CSRF_REJECTED, ORGANIZER_REQUIRED, SIGN_IN_REQUIRED } from "../domain/messages.ts";
+import { SIGN_IN_REQUIRED } from "../../../shared/domain/messages.ts";
+import { CSRF_REJECTED, ORGANIZER_REQUIRED } from "../domain/messages.ts";
 import type { AccountsDeps, SessionRow } from "./ports.ts";
 import type { AccountActor } from "./public.ts";
 

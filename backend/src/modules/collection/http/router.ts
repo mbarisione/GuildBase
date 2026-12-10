@@ -6,13 +6,8 @@ import type { AccountsApi } from "../../accounts/application/public.ts";
 import { claim, finish, requestRefresh, status, type FinishBody } from "../application/jobs.ts";
 import { pipelineIdentity } from "../application/pipeline-identity.ts";
 import type { CollectionDeps } from "../application/ports.ts";
-import {
-  COLLECTION_NOT_CONFIGURED,
-  METHOD_NOT_SUPPORTED,
-  OPERATION_NOT_AVAILABLE,
-  SNAPSHOT_OUT_OF_BOUNDS,
-  VERIFIED_CHARACTER_REQUIRED,
-} from "../domain/messages.ts";
+import { METHOD_NOT_SUPPORTED, VERIFIED_CHARACTER_REQUIRED } from "../../../shared/domain/messages.ts";
+import { COLLECTION_NOT_CONFIGURED, OPERATION_NOT_AVAILABLE, SNAPSHOT_OUT_OF_BOUNDS } from "../domain/messages.ts";
 import { MAX_PIPELINE_BODY_CHARS } from "../domain/snapshot.ts";
 import { collectionErrorResponse, collectionJson } from "./envelope.ts";
 

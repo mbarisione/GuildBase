@@ -1,4 +1,3 @@
-export const SIGN_IN_REQUIRED = "Accedi con Battle.net per continuare.";
 export const ORGANIZER_REQUIRED = "Questa operazione richiede il ruolo organizzatore.";
 export const CSRF_REJECTED = "Richiesta non verificata. Ricarica la pagina dell’account.";
 export const CHARACTER_NOT_VERIFIED =
@@ -41,7 +40,6 @@ export const PREFERENCES_CONFLICT = "Preferenze modificate su un altro dispositi
 export const ORGANIZER_CONFIRMATION_INVALID = "Conferma organizzatore non valida.";
 export const ORGANIZER_RELOGIN_REQUIRED = "Accedi nuovamente prima di confermare il ruolo.";
 export const ORGANIZER_ALREADY_CONFIGURED = "Organizzatore già configurato. Rivolgiti a un organizzatore verificato.";
-export const ROLE_INVALID = "Ruolo non valido.";
 export const LAST_ORGANIZER = "Deve rimanere almeno un organizzatore.";
 export const ACCOUNT_INVALID = "Account non valido.";
 

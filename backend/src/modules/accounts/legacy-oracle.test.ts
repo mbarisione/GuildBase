@@ -18,7 +18,10 @@ function walk(directory: string): string[] {
 
 const production = walk(HERE).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
 const readAll = (files: string[]) => files.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-const messages = readAll(production.filter((file) => file.endsWith("/messages.ts")));
+const messages = readAll([
+  ...production.filter((file) => file.endsWith("/messages.ts")),
+  path.resolve(HERE, "../../shared/domain/messages.ts"),
+]);
 const repository = fs.readFileSync(path.join(HERE, "infrastructure/accounts-repository.ts"), "utf8");
 
 const normalize = (sql: string) => sql.replace(/\s+/g, " ").trim();

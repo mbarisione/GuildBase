@@ -1,9 +1,7 @@
 export const COLLECTION_UNAVAILABLE = "Aggiornamento non disponibile. Ultimi dati conservati.";
 export const COLLECTION_NOT_CONFIGURED = "Aggiornamento Blizzard non ancora configurato.";
 export const START_NOT_CONFIGURED = "Avvio raccolta non configurato.";
-export const METHOD_NOT_SUPPORTED = "Metodo non supportato.";
 export const OPERATION_NOT_AVAILABLE = "Operazione non disponibile.";
-export const VERIFIED_CHARACTER_REQUIRED = "È richiesto un personaggio verificato del roster.";
 export const SNAPSHOT_OUT_OF_BOUNDS = "Snapshot fuori limite.";
 export const SNAPSHOTS_MISSING = "Snapshot mancanti.";
 export const SNAPSHOT_UNUSABLE = "Snapshot inutilizzabile.";

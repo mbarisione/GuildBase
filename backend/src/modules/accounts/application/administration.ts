@@ -11,8 +11,8 @@ import {
   ORGANIZER_ALREADY_CONFIGURED,
   ORGANIZER_CONFIRMATION_INVALID,
   ORGANIZER_RELOGIN_REQUIRED,
-  ROLE_INVALID,
 } from "../domain/messages.ts";
+import { ROLE_INVALID } from "../../../shared/domain/messages.ts";
 import type { AccountListing, AccountsDeps } from "./ports.ts";
 import type { AccountActor } from "./public.ts";
 

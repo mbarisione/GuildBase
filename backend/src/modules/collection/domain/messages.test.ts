@@ -14,7 +14,8 @@ const sources = (directory: string): string[] =>
     if (entry.isDirectory()) return sources(full);
     return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [fs.readFileSync(full, "utf8")] : [];
   });
-const NEW = sources(MODULE).join("\n");
+const SHARED_MESSAGES = fs.readFileSync(path.resolve(MODULE, "../../shared/domain/messages.ts"), "utf8");
+const NEW = [...sources(MODULE), SHARED_MESSAGES].join("\n");
 
 const MESSAGES = [
   "Aggiornamento non disponibile. Ultimi dati conservati.",

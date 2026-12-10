@@ -1,7 +1,7 @@
 import { AppError } from "../../../shared/domain/app-error.ts";
 import { readJsonObject } from "../../../shared/http/body.ts";
 import { MAX_REQUEST_CHARS } from "../domain/constants.ts";
-import { REQUEST_INVALID, REQUEST_TOO_LARGE } from "./messages.ts";
+import { REQUEST_INVALID, REQUEST_TOO_LARGE } from "../../../shared/domain/messages.ts";
 
 export async function readAccountBody(request: Request): Promise<Record<string, unknown>> {
   const invalid = new AppError(400, REQUEST_INVALID);
