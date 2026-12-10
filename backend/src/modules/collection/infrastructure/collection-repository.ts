@@ -4,6 +4,7 @@ import type { CollectionJobRow } from "../domain/job.ts";
 import { CONFIRMATION_FAILED, LEASE_EXPIRED, RUN_FAILED } from "../domain/messages.ts";
 import { OBSERVED_KEY, PROBE_KEY_PREFIX, RESULT_KEY_PREFIX, SNAPSHOT_KEY_PREFIX } from "../domain/snapshot.ts";
 
+// LEASE_EXPIRED and CONFIRMATION_FAILED are inlined between SQL quotes and must never contain a quote.
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)";
 const ACTIVE = "state IN ('queued','running')";
 const LEASE_MS = 2_100_000;

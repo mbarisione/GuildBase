@@ -4,6 +4,7 @@ import { createNodeSqliteDatabase } from "../../../platform/node/sqlite-database
 import { AppError } from "../../../shared/domain/app-error.ts";
 import { createTestDeps, fixedJwks } from "../../../testing/fakes.ts";
 import type { AccountActor, AccountsApi } from "../../accounts/application/public.ts";
+import { handle } from "../../../testing/legacy/worker.ts";
 import { createCollectionDeps } from "../infrastructure/collection-deps.ts";
 import { createCollectionRouter } from "./router.ts";
 
@@ -146,10 +147,20 @@ test("pipeline calls check the method, then the signed identity, before reading 
 
 test("pipeline bodies above 5,500,000 characters are a 413 and invalid JSON is the generic 503", async () => {
   const { route } = setup();
-  const large = await error(await call(route, "/collection/pipeline/claim", signed("x".repeat(5_500_001))));
+  const padded = (length: number) => `{"pad":"${"x".repeat(length - 10)}"}`;
+  const atLimit = padded(5_500_000);
+  assert.equal(atLimit.length, 5_500_000);
+  const accepted = await call(route, "/collection/pipeline/claim", signed(atLimit));
+  assert.equal(accepted?.status, 200);
+  const unparsable = await error(await call(route, "/collection/pipeline/claim", signed("x".repeat(5_500_000))));
+  assert.deepEqual(
+    [unparsable.status, unparsable.body.error],
+    [503, "Aggiornamento non disponibile. Ultimi dati conservati."],
+  );
+  const over = padded(5_500_001);
+  assert.equal(over.length, 5_500_001);
+  const large = await error(await call(route, "/collection/pipeline/claim", signed(over)));
   assert.deepEqual([large.status, large.body.error], [413, "Snapshot fuori limite."]);
-  const exact = await call(route, "/collection/pipeline/claim", signed(`{"pad":"${"x".repeat(5_499_980)}"}`));
-  assert.equal(exact?.status, 200);
   const invalid = await error(await call(route, "/collection/pipeline/claim", signed("{")));
   assert.deepEqual(
     [invalid.status, invalid.body.error],
@@ -171,4 +182,56 @@ test("signed claims create a running job and unknown pipeline operations are a 4
   }
   const outcome = await error(await call(route, "/collection/pipeline/finish", signed("{}")));
   assert.deepEqual([outcome.status, outcome.body.error], [400, "Esito raccolta non valido."]);
+});
+
+test("collection responses never carry CORS headers, even when the request context has them", async () => {
+  const cors = { "Access-Control-Allow-Origin": "https://fixture", Vary: "Origin" };
+  const { route } = setup();
+  const withCors = (path: string, init: RequestInit) =>
+    route(new Request("https://fixture" + path, init), { ...ctx, cors });
+  const responses = [
+    await withCors("/collection/refresh", { method: "POST", headers: member }),
+    await withCors("/collection/status", { headers: member }),
+    await withCors("/collection/pipeline/claim", signed("{}")),
+    await withCors("/collection/pipeline/claim", signed("{")),
+    await withCors("/collection/status", { method: "POST", headers: member }),
+    await withCors("/collection/pipeline/claim", { method: "GET" }),
+    await withCors("/collection/pipeline/claim", { method: "POST" }),
+    await setup({}).route(new Request("https://fixture/collection/status"), { ...ctx, cors }),
+  ];
+  assert.deepEqual(
+    responses.map((response) => response?.status),
+    [202, 200, 200, 503, 405, 405, 401, 503],
+  );
+  for (const response of responses) {
+    assert.deepEqual([...(response?.headers.keys() ?? [])].sort(), ["cache-control", "content-type"]);
+    assert.equal(response?.headers.get("Cache-Control"), "no-store");
+    assert.equal(response?.headers.get("Content-Type"), "application/json");
+  }
+});
+
+test("through the whole app the collection answers carry no CORS headers even for an allowed origin", async () => {
+  const db = createNodeSqliteDatabase();
+  const bindings = { COLLECTION_ENABLED: "true", APP_URL: "https://fixture/app/" };
+  const get = async (env: Record<string, string>, path: string, method = "GET") => {
+    const handled = await handle(
+      new Request("https://fixture" + path, { method, headers: { Origin: "https://fixture" } }),
+      { DB: db, ...env },
+      ctx.now,
+    );
+    return handled;
+  };
+  const unsigned = await get(bindings, "/collection/pipeline/claim", "POST");
+  const disabled = await get({}, "/collection/status");
+  const booking = await get(bindings, "/agenda");
+  assert.equal(booking.headers.get("Access-Control-Allow-Origin"), "https://fixture");
+  for (const response of [unsigned, disabled]) {
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+    assert.equal(response.headers.get("Vary"), null);
+    assert.equal(response.headers.get("X-Content-Type-Options"), null);
+    assert.equal(response.headers.get("Content-Type"), "application/json");
+  }
+  assert.equal(unsigned.status, 401);
+  assert.equal(disabled.status, 503);
+  db.close();
 });

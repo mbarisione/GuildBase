@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { dispatchFailed, identityUnverified } from "./messages.ts";
+import { CONFIRMATION_FAILED, dispatchFailed, identityUnverified, LEASE_EXPIRED } from "./messages.ts";
 
 const MODULE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OLD = fs.readFileSync(path.resolve(MODULE, "../../../collection.mjs"), "utf8").replaceAll("\\u00e0", "à");
@@ -71,4 +71,27 @@ test("parameterised messages are built exactly like the old string concatenation
   assert.equal(identityUnverified("keys"), "Identità della raccolta non verificata (keys).");
   assert.ok(OLD.includes('"Avvio raccolta non riuscito (GitHub HTTP " + response.status + ")."'));
   assert.ok(OLD.includes('"Identità della raccolta non verificata (" + phase + ")."'));
+});
+
+test("messages interpolated inside SQL string literals contain no quote character", () => {
+  for (const message of [LEASE_EXPIRED, CONFIRMATION_FAILED]) {
+    assert.ok(!/['"`\\]/.test(message), message);
+    assert.ok(!message.includes("\u2019"), message);
+  }
+  const repository = fs.readFileSync(path.join(MODULE, "infrastructure/collection-repository.ts"), "utf8");
+  const interpolated = [...repository.matchAll(/'\$\{([A-Z_]+)\}'/g)].map((match) => match[1]);
+  assert.deepEqual(
+    interpolated.filter(
+      (name) =>
+        ![
+          "LEASE_EXPIRED",
+          "CONFIRMATION_FAILED",
+          "RESULT_KEY_PREFIX",
+          "OBSERVED_KEY",
+          "SNAPSHOT_KEY_PREFIX",
+          "PROBE_KEY_PREFIX",
+        ].includes(name as string),
+    ),
+    [],
+  );
 });
