@@ -317,7 +317,21 @@ Phase 2 decisions (from the per-module Opus reviews):
 - **Out of scope, follow-up after cutover:** the old login has no PKCE and compares CSRF tokens with `!==`. Parity
   keeps both; add PKCE ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)) as a separate hardening change.
 
-**Phase 3 — cutover** (one agent): first freeze every oracle test that imports or reads `backend/*.mjs` into
+**Phase 3 — cutover**, in two reviewed steps. CI changes belong here: at HEAD the workflow only lints and tests the
+old `dist/server` bundle, so deleting the old files without new gates would leave CI testing nothing.
+- **3a, while the old files still exist:** add CI gates (typecheck, unit tests, `check:imports`, golden `--check`,
+  build, `test:worker`, `wrangler deploy --dry-run`); prefix the three constants whose names collide with different
+  text (`AUCTION_ORIGIN_MISMATCH`, `BOOKING_ORGANIZER_REQUIRED`, `AUCTION_OPERATION_NOT_FOUND`); add a shared message
+  inventory test; record every oracle into fixtures in one fresh process (message and SQL inventories in both
+  directions, sealing rejection vectors, Telegram formatter outputs, auction history/item/quote outputs, `MARKET`,
+  calendar outputs at every Rome DST transition 2026–2036, migration order plus a `sqlite_master` dump); switch the
+  tests to the fixtures and prove them green with the old files present.
+- **3b, deletion:** the steps below, plus eager `bind()` in `testing/recording-database.ts`, the `**/*.mjs` ESLint
+  ignore, `README.md:70-71`, a migration note for local `backend/wrangler.toml` copies still saying
+  `main = "worker.mjs"`, `testing/golden/README.md`, and `architecture.test.ts:106` rewritten to assert no
+  `backend/*.mjs` import remains. Before the first production deploy: `wrangler deploy --dry-run` and `wrangler dev`.
+
+Details: first freeze every oracle test that imports or reads `backend/*.mjs` into
 fixtures recorded from the old code (the per-module `legacy-oracle.test.ts` files, `token-sealer` vectors), then move what the facades still need (`LegacyEnv`, `coreFromLegacyEnv`) into
 `testing/legacy`. Then remove `installLegacySlots` from `composition.ts`, the slot tests in `composition.test.ts`, every
 `legacy-slot.ts`, `src/bridges/`, the bridges and the old `.mjs` files, `build.mjs` and its CI step. Point `main` in
