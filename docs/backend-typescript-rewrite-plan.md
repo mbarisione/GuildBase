@@ -1,0 +1,240 @@
+# Backend TypeScript rewrite — plan (v2)
+
+Status: approved for implementation after Opus review round 1. Branch: `backend-typescript-rewrite`.
+Source of truth for behaviour: the `.mjs` code on `main` at `0374261`. When this plan and the code disagree, the code wins
+and the plan is corrected.
+
+## 1. Goal and decisions
+
+Rewrite `backend/` (about 3,600 lines of untyped Worker modules) as a TypeScript application with a host-agnostic core,
+clean architecture and a fast local developer loop, without changing observable behaviour.
+
+| # | Decision |
+| --- | --- |
+| D1 | Host-agnostic core with two adapters: **Cloudflare Workers + D1 (production)** and **Node + SQLite in Docker** (supported, not deployed) |
+| D2 | Production stays on Workers + D1: no data migration; OAuth callback, OIDC audience, Telegram and admin scripts unchanged |
+| D3 | **Atomic-batch** transaction model: writes are a statement list committed by one `batch()`; guards abort via `_checks CHECK(ok=1)` |
+| D4 | **Strict parity** of the HTTP contract (routes, status codes, JSON, headers, cookies, Italian messages). Schema: **new tables only**, never new columns on existing tables (code and tests use positional `INSERT … VALUES`) |
+| D5 | **Legacy invite / organizer-key login is deleted** (§2.3). `/account/link-legacy` is **kept**: it is a live, Battle.net-authenticated migration bridge |
+| D6 | Raw parameterised SQL in repositories, explicit row types, D1-shaped `SqlDatabase` port, typed `AtomicCommand` |
+| D7 | Feature-first modules with thin `domain / application / infrastructure / http` layers; enforced dependency direction |
+| D8 | `node:test` everywhere; Node native TypeScript (type stripping, stable since v24.12 / v25.2) |
+| D9 | Big-bang delivery: one branch, one PR, one deploy; phased commits, each green. Rollback: `wrangler rollback` (schema unchanged) |
+| D10 | Hono, Zod 4, hand-written composition root, esbuild; **`node:sqlite`** for the Node adapter (same driver the tests use today) |
+
+Non-goals: API or schema redesign; frontend changes; Python tooling changes (except §2.3); deploying the Docker image.
+
+Hard constraints for every phase:
+
+- **Per-request query count must not increase.** D1 allows 50 queries per invocation on the Free plan, 1,000 on Paid.
+- Config and dependencies are **built per request** from the bindings (§3.5); nothing is cached against the `env` object.
+- Every existing Italian message is copied verbatim (watch the mixed `’` and `'`, e.g. `account.mjs:370` vs `worker.mjs:536`).
+
+## 2. Contract (frozen)
+
+### 2.1 Request pipeline (`worker.mjs` `handle`, in this exact order)
+
+1. Compute CORS headers: they are set only if `Origin` is in `ALLOWED_ORIGINS` (default `https://mbarisione.github.io`) or matches the request's own origin.
+2. If an `Origin` header is present, not in the allowlist and not same-origin → 403 "Origine non autorizzata." This also applies to `/app`.
+3. `OPTIONS` → 204 with the CORS headers.
+4. `/app` → 303 to `/app/`. `GET /app/*` → publication (§2.2). No DB is needed for this.
+5. No `DB` binding → 503 "Servizio condiviso non configurato."
+6. `Collection.route`, which has its own catch, error format and fallback message, and runs **before** cleanup.
+7. `cleanup(env, now)` (the shared tables, then the accounts, collection, auction and telegram cleanups, in sequence). A failure gives 503 for the whole request.
+8. `Accounts.route` → `Auction.route` → booking routes (`path` with the trailing slash stripped).
+9. Errors are `{"error": message}` with `status`, or 503 "Servizio condiviso temporaneamente non disponibile.", with `no-store`, `nosniff`, charset **and the CORS headers**. Successful account, auction and collection responses do **not** carry CORS headers; booking responses do.
+
+Workers `fetch`: after a successful POST, if Telegram is configured, `ctx.waitUntil(Telegram.drain(env))`.
+`scheduled`: cron `* * * * *` runs the Telegram drain; **any other cron** runs `cleanup`. Errors are swallowed.
+
+### 2.2 Routes
+
+| Module | Routes | Notes |
+| --- | --- | --- |
+| publication | `GET /app/*`: allowlisted assets, `/app/service.json` (ETag/304), `/app/data/{site,dashboard,players,dungeons}.json`, `craftables.<12 hex>.json`, `reference/*` | `gameResponse` snapshot / isolated / fallback logic; per-path `Cache-Control`, `Referrer-Policy`, `X-Frame-Options` |
+| collection | `POST /collection/refresh` (202), `GET /collection/status`, `POST /collection/pipeline/{claim,finish}` | GitHub OIDC (module-level JWKS cache); body limit 5,500,000 → 413; invalid JSON → 503; own error envelope (no charset, no `nosniff`, no CORS) |
+| accounts | `GET /auth/{status,login,entry,battlenet/callback}`; `POST /auth/logout`; `GET /account/{session,me,admin/accounts}`; `POST /account/{logout-all,preferences,bootstrap-organizer,link-legacy,admin/roles,admin/revoke-sessions}` | 8,192 chars → **400** (its catch swallows the 413); origin check message "Apri il tuo account…"; `Referrer-Policy`; `__Host-` cookies; `CF-Connecting-IP` login rate limit |
+| auction | `GET /auction/{search,quotes,favorites,history/:id,icon/:id}`; `POST /auction/favorites`; `/auction/watches` → 410 | origin message "Apri Asta sul dominio personale MAGAZ."; favorites body 1,024 → 400; errors use the main envelope (§2.1 step 9) |
+| booking | `GET /agenda`, `/proposals/:id`, `/me`; `POST /maintenance`, `/propose`, `/reserve`, `/leave`, `/cancel`, `/change-dungeon`, `/edit-proposal`, `/enrollment`, `/suggested-time`, `/completion`; organizer role: `GET /admin/{participants,roster}`, `POST /admin/correct` | body 8,192 UTF-16 chars → 413; "Ruolo organizzatore richiesto."; `GET /organizer` → 303 `/app/#account` (always, after D5) |
+
+**Background tasks** (port `BackgroundTasks`, which can be *unavailable*): Telegram drain after a POST; collection dispatch
+(`collection.mjs:159-161`, runs inline when there is no `ctx`); auction stale-history refresh (`auction.mjs:478-487`, skipped when there is no `ctx`).
+
+**Time sources (three, never merged):** the per-request `now` argument, `Date.now()` (roster freshness, JWT checks,
+retry and budget deadlines), and SQL `strftime('now')` (Telegram and collection leases; the test fixture clock overrides it).
+
+**Bindings and config:** `DB`, `ASSETS`, `ALLOWED_ORIGINS`, `APP_URL`, `ROSTER_URL`, `CATALOG_URL`, `GUILDBASE_ENV`,
+`ISOLATED_GAME_DATA`, `ORGANIZER_KEY` (bootstrap only), `ORGANIZERS_ENABLED`, `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`,
+`BNET_TOKEN_KEY`, `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_CHAT_TYPE`, `COLLECTION_ENABLED`,
+`COLLECTION_REF`, `GITHUB_COLLECTION_TOKEN`, `TEST_ROSTER`, `TEST_CATALOG`, `TEST_APP_URL` (these last three are real deployed vars
+on the isolated acceptance Worker). The test-only hooks `TEST_*_FETCH` and `TEST_COLLECTION_KEYS` become injected ports (§3.5).
+Request headers: `Origin`, `Cookie`, `X-GuildBase-CSRF`, `CF-Connecting-IP`, `If-None-Match`, `If-Modified-Since`, `Authorization` (collection OIDC).
+Node-only additions: `PUBLIC_ORIGIN` (behind a TLS proxy) and `TRUSTED_CLIENT_IP_HEADER`.
+
+### 2.3 Removed (D5)
+
+- The legacy branch of `authorize()` in `worker.mjs` (invite and organizer-key Bearer), `LEGACY_AUTH_ENABLED`, `organizer.mjs`, `admin.mjs`, `scripts/organizer-key.ps1`, and the organizer key in `npm run start:devbackend`.
+- `POST /admin/{participants,rotate,characters,revoke}`. With legacy auth gone they become unreachable; they now fall through to 404 "Operazione non trovata.". Previously an account organizer got 403.
+- `scripts/test_isolated_cloud.py`: remove the participant-provisioning step (`ORGANIZER_KEY` secret, `/admin/participants`).
+- Tests asserting legacy behaviour are deleted: the organizer-key tests and the `/admin/rotate` test in `shared.test.mjs`. The `link-legacy` test in `accounts.test.mjs` **stays**.
+- Kept: `participants.token_hash` (written with a random value for new accounts, read by `link-legacy`) and `ORGANIZER_KEY` (bootstrap).
+
+## 3. Target architecture
+
+```
+backend/
+  package.json  tsconfig.json  eslint.config.js
+  migrations/                      unchanged SQL
+  src/
+    app.ts                         createApp(deps): the §2.1 pipeline; mounts module routers in order
+    deps.ts                        AppDeps: config + ports + module APIs (the composition contract)
+    shared/
+      domain/                      AppError(status, message), constants (DAY), small pure helpers
+      application/                 ports: SqlDatabase, AtomicCommand, HttpClient, AssetStore, BackgroundTasks
+      infrastructure/              atomicCommand() implementation, web-crypto helpers (sha256Hex, randomToken, canonicalJson)
+      http/                        json(), cors(), body readers with per-route limits, error envelopes
+      config.ts                    Zod schema: bindings → typed Config (per request)
+    modules/<name>/
+      domain/                      pure rules: no I/O, no Request, no SQL
+      application/                 use cases; public.ts = the only cross-module entry point
+      infrastructure/              SQL repositories, upstream clients
+      http/                        routes.ts: Hono sub-app or (request, ctx) => Response | null; schemas; messages.ts
+      *.test.ts                    unit tests next to the code
+      (modules: calendar [domain only], accounts, booking, auction, telegram, collection, publication, maintenance)
+    platform/
+      workers/index.ts             fetch + scheduled; D1 is the SqlDatabase as-is; ASSETS; waitUntil
+      node/main.ts                 @hono/node-server, graceful shutdown, node:sqlite SqlDatabase (D1-limit enforcing),
+                                   migration runner, scheduler (same two crons), filesystem AssetStore, Dockerfile
+    testing/
+      fakes.ts                     fake HttpClient keyed by caller, fake BackgroundTasks, createTestDeps()
+      legacy/                      test-only facades with the old env-shaped signatures (§5)
+```
+
+### 3.1 Conventions (so parallel agents converge)
+
+- **Errors:** throw `AppError(status, message)` for every expected failure. Each module's HTTP layer renders its own envelope (§2.1 step 9 or the collection variant). There is no Result type, except `AtomicCommand.commit()`.
+- **Messages:** every user-facing string lives in `modules/<m>/http/messages.ts` (or `domain/messages.ts` if a rule throws it), copied verbatim. A unit test asserts that each old string still appears in the new source.
+- **Use cases:** `async function proposeGroup(deps: BookingDeps, input: ProposeInput, now: Date): Promise<…>`. Plain functions, dependencies first, no classes unless they hold state (the JWKS cache).
+- **Repositories:** `createXRepository(db: SqlDatabase)` returns an object of named query functions with explicit row types. SQL strings stay byte-equivalent to the old code where possible.
+- **Public API file:** `modules/<m>/application/public.ts`. Nothing else may be imported across modules.
+- **Naming:** files in `kebab-case.ts`, exported types in `PascalCase`, no default exports, `.ts` extensions in every relative import.
+- **Routing:** the Hono sub-apps of each module are mounted in `app.ts` in the §2.1 order. Notes: Hono's automatic HEAD-for-GET is accepted (HEAD isn't part of the contract), booking strips the trailing slash, and the other modules don't.
+
+### 3.2 Layer rules (ESLint, `no-restricted-imports` with per-glob overrides)
+
+- `domain` imports only `domain`. `application` imports `domain`, `shared/domain` and `shared/application`. `infrastructure` and `http` may import `application`.
+- Other modules are imported only through `modules/*/application/public.ts`.
+- Only `platform/**` may import `cloudflare:*`, `node:*` and `@hono/node-server`.
+- `src/**` may never import `src/testing/**`.
+
+### 3.3 Cross-module APIs (from actual calls in the `.mjs` code)
+
+| API | Provider | Consumers |
+| --- | --- | --- |
+| `authorize(request, now)` (session + CSRF only), `refreshOwnership`, `owned`, `assertOwned`, `me`, `session` | accounts | booking, auction (`auction.mjs:458-460`), collection (`collection.mjs:388-389`) |
+| `snapshotResponse(name, headers)`, `publishedVersion()` | collection | publication |
+| `gameResponse(name, url, ttl, headers)`, `roster()`, `validateDungeon()` | publication | booking only |
+| `enqueue(cmd, actor, body, path, now)`, `enqueueWithdrawal(cmd, …)`, `readProposal(id)`, `status(p, now)`, `drain()`, `configured()` | telegram | booking, platform |
+| `cleanup(now)` | accounts, collection, auction, telegram | maintenance |
+
+Origin checks and organizer-role checks stay inside each module with their exact messages. Accounts and Telegram keep
+their own roster readers (`account.mjs:122-145`, `telegram.mjs:206-228`); their behaviour differs from booking's on purpose.
+
+### 3.4 AtomicCommand
+
+It encapsulates `applyCommand` (`worker.mjs:191-235`) exactly:
+
+- The request id must match `^[-a-zA-Z0-9_]{8,100}$`. `bodyHash = sha256(canonical([path, body]))`, where `canonical` sorts object keys with `localeCompare`. The hash is computed **after** `body.slot` has been resolved (`worker.mjs:547-565`).
+- On replay: the same hash returns success without writes; a different hash gives 409 "Identificatore già usato…".
+- Statement order: the body-hash check guard, then module statements in call order, then the Telegram enqueue (after the module writes; the vacancy notice comes before the reservation delete), then the `commands` insert, then `DELETE FROM _checks`.
+- `$ONCE` expansion and its two trailing binds are applied by `mutate`; `guard` appends the `WHERE $ONCE` form.
+- A batch failure gives `conflict`, which booking maps to 409 with the existing message.
+- Unit tests compare the generated statements and hashes against the old `applyCommand` for recorded fixtures. Hashes must match: `commands` rows live 30 days, so a hash change would make in-flight retries fail with 409 after deploy.
+
+### 3.5 Per-request composition and test seams
+
+- `platform/workers` builds `Config` and `AppDeps` on every `fetch` and `scheduled` call from `env` and `ctx`. Every binding is optional. A missing `DB` is detected at §2.1 step 5, after static assets and `OPTIONS`.
+- The `HttpClient` port is **keyed by caller**, not by host: `battlenet`, `game` (booking, via `TEST_GAME_FETCH`), `collection` (via `TEST_COLLECTION_FETCH`), `auction`, `telegram`, `jwks` (via `TEST_COLLECTION_KEYS`), `accountsRoster` (plain fetch today).
+- Facades pass the `env.DB` object they're given at call time. `loading-cache.test.mjs` replaces `env.DB.batch` partway through.
+- `node:sqlite` `SqlDatabase` (port of `local-db.mjs`) enforces D1 limits: 100 bound parameters, 100 KB per statement, and no `BEGIN`/`SAVEPOINT` in statements. It also keeps D1 semantics: `.first()` returns `null` when there are no rows, `meta.changes`, RETURNING works inside `batch`, and raw constraint error messages pass through (`telegram.mjs:157-167` reads them). Binding `undefined` or objects throws, as on D1.
+
+## 4. Developer experience
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Node backend with `node --watch`, SQLite in `state/shared/`, migrations applied automatically, `.env` loaded, dev secrets generated if missing, effective config printed (redacted) |
+| `npm run dev:worker` | `wrangler dev` with local D1 |
+| `npm test` | unit tests plus the parity suites against the source |
+| `npm run test:worker` | parity suites against the esbuild Worker test bundle |
+| `npm run typecheck` / `lint` / `format` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`), ESLint, Prettier (globs include `.ts`) |
+| `npm run build` | Worker and Node bundles; `wrangler deploy --dry-run --outdir` to check the real deploy artifact |
+| `npm run db:migrate` | apply migrations to the Node SQLite file |
+
+`backend/package.json` is an npm workspace with `"type": "module"`. tsconfig settings: `erasableSyntaxOnly`, `verbatimModuleSyntax`,
+`allowImportingTsExtensions`, `noEmit`, no `paths`. `.env.example` documents every variable.
+
+## 5. Testing
+
+1. **Unit** (`src/**/*.test.ts`): calendar DST boundaries, seat allocation, proposal status, money, `AtomicCommand` statements and hashes, the D1-limit enforcement, and the message inventory.
+2. **Parity** (`tests/*.test.mjs`): imports repointed from `../backend/*.mjs` to `../backend/src/testing/legacy/*.ts`. Scenarios and assertions are unchanged after Phase 0.5. The browser journeys (`tests/*.cjs`, `scripts/*.cjs`) are repointed the same way, and a script checks that every import resolves.
+3. **Bundle:** CI runs the parity suites against a test bundle (`testing/legacy/worker.ts` built by esbuild with the Workers settings). The production artifact is checked separately with `wrangler deploy --dry-run`.
+
+Facade surface the suites use:
+
+| Facade | Members |
+| --- | --- |
+| `worker` | `handle`, `cleanup`, default `{ fetch, scheduled }` |
+| `Accounts` | `cleanup`, `currentRoster`, `discover`, `owned`, `sealed`, `session` |
+| `Auction` | `house`, `quote`, `history`, `historyPoints`, `prices` (`checkWatches` stays **absent**) |
+| `Collection` | `claim`, `cleanup`, `finish`, `pipelineIdentity`, `publishedVersion`, `requestRefresh`, `route`, `snapshotResponse`, `status` |
+| `Telegram` | `cleanup`, `drain`, `message`, `readProposal`, `status` (`drainAuctionAlerts` stays **absent**) |
+| values | `MARKET`, `agendaSlots`, `agendaDays`, `romeStart`, `localDB(filename?, { clock })` |
+
+Baseline on `main`: 128/128 tests pass. It is re-measured after Phase 0.5.
+
+## 6. Phases
+
+Implementation agents use Sonnet 5.5. After every phase an Opus 5.5 reviewer reviews the diff, and valuable feedback is
+addressed before the phase commit. Every phase commit passes typecheck, lint, the unit tests and **all** parity suites.
+
+**Phase 0.5 — prepare on the old JavaScript** (one agent, no TypeScript yet):
+1. Delete the legacy login (§2.3) from `worker.mjs` and `account.mjs`; keep `link-legacy`.
+2. Add `tests/support/session.mjs`. It seeds accounts, sessions and ownership proofs the way `auction.test.mjs:15` does, and returns `{ cookie, csrf }`. Rewrite the setup of `shared`, `day-proposals` and `telegram` to use it: same-origin `Origin`, CSRF header, cookie. Delete the legacy-only tests.
+3. Extract the inline sections of `worker.mjs` into exported `publicationRoute(request, env)` and `bookingRoute(request, env, now)`, and have `handle()` compose them. Mechanical, with no behaviour change.
+4. Trim `test_isolated_cloud.py`, `start:devbackend` and `organizer-key.ps1`. Re-baseline the test count.
+
+**Phase 1 — foundation and bridges** (one agent): tooling, `shared/*`, ports, `AtomicCommand` with tests, config,
+both platform adapters, `app.ts` implementing the §2.1 pipeline, `modules/calendar` (fully ported), the facades and
+`testing/fakes.ts`. Each other module is a **bridge**: its `public.ts` and router delegate to the old `.mjs` functions,
+passing an env-shaped object built from deps. Acceptance: every parity suite is green through the new entry points
+(`testing/legacy`, `platform/workers`), `npm run dev` and `npm run dev:worker` boot, and the old `.mjs` code is reached only through bridges.
+
+**Phase 2 — modules** (parallel agents, one worktree each; an agent touches only its own `modules/<m>/` folder and facade):
+
+| Agent | Module(s) | Old source | Suites that must stay green |
+| --- | --- | --- | --- |
+| A | accounts | `account.mjs` | all |
+| B | booking + maintenance | `bookingRoute`, `snapshot`, `applyCommand` usage, `cleanup` | all |
+| C | auction | `auction.mjs`, `auction-config.mjs` | all |
+| D | telegram | `telegram.mjs` | all |
+| E | collection + publication | `collection.mjs`, `publicationRoute`, `gameResponse` | all |
+
+Because the other modules stay bridged, every worktree runs the full suite. Merge order is A, E, D, C, B: providers
+before consumers, and booking last because maintenance calls every module's cleanup.
+
+**Phase 3 — cutover** (one agent): remove the bridges and the old `.mjs` files and `build.mjs`. Point `main` in
+`wrangler.example.toml` and `wrangler.telegram-test.example.json` at `src/platform/workers/index.ts`. Update the
+CI workflow (Prettier globs, the test bundle, `wrangler deploy --dry-run`), the README sections "Local development" and
+"Personal deployment", and add a smoke test for the Dockerfile. Acceptance: all gates green on both adapters.
+
+## 7. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| SQL or ordering drift breaks the atomicity and race guarantees | byte-equivalent SQL; `AtomicCommand` golden tests; the race tests; the reviewer diffs old against new SQL |
+| Idempotency hash drift turns in-flight retries into 409 after deploy | golden hash tests (§3.4) |
+| D1 and `node:sqlite` behave differently | the Node adapter enforces D1 limits and semantics; the bundle suite; `wrangler dev` smoke check before deploy |
+| More queries per request than D1 allows | hard constraint; the reviewer checks query count per route |
+| The big-bang PR is hard to review | phase commits, per-phase reviews, §2 as the checklist |
+| Cron jobs run twice on Node with replicas | documented: run one replica; Telegram is already lease-protected |
+| `node:sqlite` is a release candidate (Stability 1.2) | only the non-production Docker adapter depends on it; the driver sits behind the port |
