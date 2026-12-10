@@ -1,3 +1,4 @@
+import { coordinateCollection, CollectionCoordinationError, publicJob } from "./collection-coordination.mts";
 import { pipelineIdentity, readPipelineBody } from "./collection-callback.mts";
 import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
@@ -10,19 +11,6 @@ function fail(status, message) {
 }
 async function current(env) {
   return env.DB.prepare("SELECT * FROM collection_job WHERE id=1").first();
-}
-function publicJob(job) {
-  return job
-    ? {
-        request_id: job.request_id,
-        run_id: job.run_id,
-        state: job.state,
-        requested_at: job.requested_at,
-        observed_at: job.observed_at,
-        finished_at: job.finished_at,
-        error: job.error,
-      }
-    : null;
 }
 async function expire(env) {
   await env.DB.prepare(
@@ -86,45 +74,44 @@ async function dispatch(env, job) {
     /* Preserve queued identity until a signed claim or expiry. */
   }
 }
-async function requestRefresh(env, ctx) {
-  env = backendConfig(env, "collection");
-  if (!env.GITHUB_COLLECTION_TOKEN) fail(503, "Avvio raccolta non configurato.");
-  await expire(env);
-  const won = await create(env),
-    job = won || (await current(env));
-  if (!won && job?.retry_at > Date.now()) fail(503, job.error);
-  if (won) {
-    const task = dispatch(env, won);
-    if (ctx?.waitUntil) ctx.waitUntil(task);
-    else await task;
-  }
-  return { job: publicJob(won || job), shared: !won };
-}
-async function claim(env, runId, requested, createdAt = null) {
-  await expire(env);
-  let job = await current(env);
-  if (
-    !requested &&
-    job?.finished_at &&
-    Number.isFinite(Date.parse(createdAt)) &&
-    Date.parse(createdAt) <= Date.parse(job.finished_at)
-  )
-    return { collect: false, job: publicJob(job) };
-  if (requested && job?.request_id !== requested) return { collect: false, job: publicJob(job) };
-  if (!requested && (!job || !["queued", "running"].includes(job.state))) {
-    const won = await create(env, runId);
-    if (won) return { collect: true, job: publicJob(won) };
-    job = await current(env);
-  }
-  if (!job) return { collect: false };
-  if (job.state === "running") return { collect: false, job: publicJob(job) };
-  if (job.state !== "queued") return { collect: false, job: publicJob(job) };
-  const changed = await env.DB.prepare(
+// Adapters retain DB-time predicates and platform lifetime scheduling.
+async function claimQueued(env, runId, requestId) {
+  return env.DB.prepare(
     `UPDATE collection_job SET state='running',run_id=?,lease_until=${CLOCK}+1800000 WHERE id=1 AND request_id=? AND state='queued' AND run_id IS NULL AND lease_until>${CLOCK} RETURNING *`,
   )
-    .bind(runId, job.request_id)
+    .bind(runId, requestId)
     .first();
-  return { collect: !!changed, job: publicJob(changed || (await current(env))) };
+}
+function coordinationPorts(env, ctx) {
+  return {
+    runs: {
+      expire: () => expire(env),
+      current: () => current(env),
+      tryCreate: (runId) => create(env, runId),
+      tryClaim: (requestId, runId) => claimQueued(env, runId, requestId),
+    },
+    now: () => Date.now(),
+    dispatcher: {
+      available: !!env.GITHUB_COLLECTION_TOKEN,
+      start: async (job) => {
+        const task = dispatch(env, job);
+        if (ctx?.waitUntil) ctx.waitUntil(task);
+        else await task;
+      },
+    },
+  };
+}
+async function requestRefresh(env, ctx) {
+  env = backendConfig(env, "collection");
+  try {
+    return await coordinateCollection({ kind: "manual" }, coordinationPorts(env, ctx));
+  } catch (error) {
+    if (error instanceof CollectionCoordinationError) fail(503, error.message);
+    throw error;
+  }
+}
+async function claim(env, runId, requested, createdAt = null) {
+  return coordinateCollection({ kind: "workflow", runId, requested, createdAt }, coordinationPorts(env));
 }
 async function finish(env, runId, body) {
   if (typeof body.success !== "boolean") fail(400, "Esito raccolta non valido.");

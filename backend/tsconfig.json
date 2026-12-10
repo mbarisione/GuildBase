@@ -22,6 +22,8 @@
   },
   "include": [
     "collection-callback.mts",
-    "../tests/types/collection-callback.typecheck.mts"
+    "../tests/types/collection-callback.typecheck.mts",
+    "collection-coordination.mts",
+    "../tests/types/collection-coordination.typecheck.mts"
   ]
 }

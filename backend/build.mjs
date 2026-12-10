@@ -28,6 +28,7 @@ function wrapped(symbol, name, dependencies = []) {
   return "const " + symbol + "=(()=>{\n" + source.replace(/^export\s+default\s*\{/m, "return {") + "\n})();";
 }
 const assembled = [
+  'import { coordinateCollection, CollectionCoordinationError, publicJob } from "./collection-coordination.mts";',
   'import { pipelineIdentity, readPipelineBody } from "./collection-callback.mts";',
   'import { backendConfig, rosterURL, allowedOrigins, accountConfigured, telegramConfigured, telegramAppURL, DEFAULT_APP_URL } from "./config.mjs";',
   definitions("auction-config.mjs"),
@@ -35,7 +36,12 @@ const assembled = [
   definitions("calendar.mjs"),
   definitions("organizer.mjs"),
   wrapped("Accounts", "account.mjs", ["./config.mjs"]),
-  wrapped("Collection", "collection.mjs", ["./collection-callback.mts", "./config.mjs", "./account.mjs"]),
+  wrapped("Collection", "collection.mjs", [
+    "./collection-coordination.mts",
+    "./collection-callback.mts",
+    "./config.mjs",
+    "./account.mjs",
+  ]),
   wrapped("Telegram", "telegram.mjs", ["./config.mjs", "./calendar.mjs"]),
   read("worker.mjs", [
     "./config.mjs",
