@@ -17,5 +17,3 @@ export function createAccountsLegacySlot(build: (core: CoreDeps) => AccountsApi)
     me: (env, actor, now) => api(env).me(actor, now),
   };
 }
-
-export const accountsLegacySlot: AccountsSlot | null = null;

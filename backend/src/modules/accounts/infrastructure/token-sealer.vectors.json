@@ -1,0 +1,33 @@
+{
+  "generatedBy": "backend/account.mjs sealed(), test-only key",
+  "vectors": [
+    {
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "accountId": "acct-fixture-1",
+      "kind": "access",
+      "plaintext": "fixture-access-token",
+      "sealed": "Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ"
+    },
+    {
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "accountId": "acct-fixture-1",
+      "kind": "refresh",
+      "plaintext": "fixture-refresh-token",
+      "sealed": "2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ=="
+    },
+    {
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "accountId": "acct-fixture-2",
+      "kind": "access",
+      "plaintext": "tökén-ünïcode-✓-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sealed": "iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU="
+    },
+    {
+      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "accountId": "00000000-0000-4000-8000-000000000000",
+      "kind": "refresh",
+      "plaintext": "",
+      "sealed": "S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ=="
+    }
+  ]
+}
