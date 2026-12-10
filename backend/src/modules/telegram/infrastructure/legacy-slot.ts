@@ -2,6 +2,7 @@ import type { TelegramSlot } from "../../../../legacy-registry.mjs";
 import { coreFromLegacyEnv, type LegacyEnv } from "../../../bridges/legacy-env.ts";
 import type { CoreDeps } from "../../../shared/application/core-deps.ts";
 import type { TelegramApi } from "../application/public.ts";
+import { createTelegramApi } from "./telegram-api.ts";
 
 export function createTelegramLegacySlot(build: (core: CoreDeps) => TelegramApi): TelegramSlot {
   const api = (env: LegacyEnv) => build(coreFromLegacyEnv(env));
@@ -16,4 +17,4 @@ export function createTelegramLegacySlot(build: (core: CoreDeps) => TelegramApi)
   };
 }
 
-export const telegramLegacySlot: TelegramSlot | null = null;
+export const telegramLegacySlot: TelegramSlot | null = createTelegramLegacySlot(createTelegramApi);
