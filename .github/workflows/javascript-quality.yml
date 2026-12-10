@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "tests/**"
       - "package*.json"
+      - "scripts/check-imports.mjs"
       - ".prettier*"
       - ".github/workflows/javascript-quality.yml"
   push:
@@ -16,6 +17,7 @@ on:
       - "backend/**"
       - "tests/**"
       - "package*.json"
+      - "scripts/check-imports.mjs"
       - ".prettier*"
       - ".github/workflows/javascript-quality.yml"
   workflow_dispatch:
@@ -30,10 +32,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version-file: backend/package.json
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run check:imports
+      - name: Check golden query counts against the recorded old handle
+        run: node backend/src/testing/golden/record-query-count.ts --check
+      - run: npm run build
+      - run: npm run test:worker
+      - name: Dry-run Worker deploy
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler-logs
+        run: |
+          mkdir -p dist
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run" --config backend/wrangler.dev.jsonc
       - run: node backend/build.mjs
       - run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
       - name: Test generated Worker
