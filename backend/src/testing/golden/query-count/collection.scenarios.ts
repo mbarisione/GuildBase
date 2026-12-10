@@ -1,4 +1,5 @@
 import { webcrypto } from "node:crypto";
+import type { SqlDatabase } from "../../../shared/application/sql.ts";
 import { fixture, HOST, type Handle, type ScenarioSet } from "../query-scenarios.ts";
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -162,8 +163,90 @@ async function collectionWithoutToken(handle: Handle) {
   return steps;
 }
 
+async function collectionDispatchRejected(handle: Handle) {
+  const { users, steps, call, close } = await fixture(handle, {
+    users: USERS,
+    env: {
+      ...enabled,
+      GITHUB_COLLECTION_TOKEN: "test-only-not-real",
+      TEST_COLLECTION_FETCH: async () => new Response("{}", { status: 429, headers: { "Retry-After": "120" } }),
+    },
+  });
+  await call("POST /collection/refresh rate limited", "POST", "/collection/refresh", { user: users.a, body: {} });
+  await call("POST /collection/refresh held back", "POST", "/collection/refresh", { user: users.a, body: {} });
+  await call("GET /collection/status after rate limit", "GET", "/collection/status", { user: users.a });
+  close();
+  return steps;
+}
+
+const seedRunning = async (inner: SqlDatabase, requestId: string, requestedAt: string) => {
+  await inner
+    .prepare(
+      "INSERT INTO collection_job(id,request_id,run_id,state,requested_at,lease_until,error,retry_at) VALUES (1,?,?,?,?,?,'',0)",
+    )
+    .bind(requestId, "9", "running", requestedAt, Date.now() + 1_000_000)
+    .run();
+};
+
+async function collectionProbe(handle: Handle) {
+  const requestId = "11111111-1111-1111-1111-111111111111";
+  const { users, steps, call, close } = await fixture(handle, {
+    users: USERS,
+    env: async (inner) => {
+      await seedRunning(inner, requestId, new Date(Date.now() - 300_000).toISOString());
+      return {
+        ...enabled,
+        GITHUB_COLLECTION_TOKEN: "test-only-not-real",
+        TEST_COLLECTION_FETCH: async () => Response.json({ id: 9, status: "completed" }),
+      };
+    },
+  });
+  await call("GET /collection/status probes the workflow", "GET", "/collection/status", { user: users.a });
+  await call("GET /collection/status after probe", "GET", "/collection/status", { user: users.a });
+  await call("GET /collection/status receipt", "GET", `/collection/status?request_id=${requestId}`, { user: users.a });
+  close();
+  return steps;
+}
+
+async function collectionProductionFinish(handle: Handle) {
+  const requestId = "22222222-2222-2222-2222-222222222222";
+  const observed = new Date().toISOString();
+  const { jwk, token } = await signer();
+  const { steps, call, close } = await fixture(handle, {
+    users: USERS,
+    env: async (inner) => {
+      await seedRunning(inner, requestId, new Date(Date.now() - 5_000).toISOString());
+      return {
+        COLLECTION_ENABLED: "true",
+        COLLECTION_REF: "main",
+        APP_URL: `${HOST}/app/`,
+        TEST_COLLECTION_KEYS: [jwk],
+        TEST_COLLECTION_FETCH: async () => Response.json({ last_success_at: observed }),
+      };
+    },
+  });
+  const signed = await token({ run_id: "9" });
+  await call("POST /collection/pipeline/finish unpublished", "POST", "/collection/pipeline/finish", {
+    headers: signed,
+    body: { request_id: requestId, success: true, observed_at: new Date(Date.now() + 60_000).toISOString() },
+  });
+  await call("POST /collection/pipeline/finish published", "POST", "/collection/pipeline/finish", {
+    headers: signed,
+    body: { request_id: requestId, success: true, observed_at: observed },
+  });
+  await call("POST /collection/pipeline/claim after publication", "POST", "/collection/pipeline/claim", {
+    headers: signed,
+    body: { created_at: "2000-01-01T00:00:00Z" },
+  });
+  close();
+  return steps;
+}
+
 export const scenarios: ScenarioSet = {
   "collection-routes": collectionRoutes,
   "collection-disabled": collectionDisabled,
   "collection-without-token": collectionWithoutToken,
+  "collection-dispatch-rejected": collectionDispatchRejected,
+  "collection-probe": collectionProbe,
+  "collection-production-finish": collectionProductionFinish,
 };

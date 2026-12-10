@@ -1,1 +1,23 @@
 export const COLLECTION_UNAVAILABLE = "Aggiornamento non disponibile. Ultimi dati conservati.";
+export const COLLECTION_NOT_CONFIGURED = "Aggiornamento Blizzard non ancora configurato.";
+export const START_NOT_CONFIGURED = "Avvio raccolta non configurato.";
+export const METHOD_NOT_SUPPORTED = "Metodo non supportato.";
+export const OPERATION_NOT_AVAILABLE = "Operazione non disponibile.";
+export const VERIFIED_CHARACTER_REQUIRED = "È richiesto un personaggio verificato del roster.";
+export const SNAPSHOT_OUT_OF_BOUNDS = "Snapshot fuori limite.";
+export const SNAPSHOTS_MISSING = "Snapshot mancanti.";
+export const SNAPSHOT_UNUSABLE = "Snapshot inutilizzabile.";
+export const OBSERVATION_INVALID = "Rilevazione non valida.";
+export const OUTCOME_INVALID = "Esito raccolta non valido.";
+export const COLLECTION_SUPERSEDED = "Raccolta superata da una nuova richiesta.";
+export const COLLECTION_NOT_ACTIVE = "Raccolta non più attiva.";
+export const PUBLICATION_NOT_VERIFIED = "Pubblicazione non ancora verificata.";
+export const REQUEST_ID_INVALID = "Identificativo raccolta non valido.";
+export const RESULT_NOT_AVAILABLE = "Esito della raccolta non disponibile. Riprova per verificare la raccolta attiva.";
+export const LEASE_EXPIRED = "Tempo massimo della raccolta superato. Ultimi dati conservati.";
+export const GITHUB_RATE_LIMITED = "GitHub temporaneamente al limite. Riprova più tardi.";
+export const RUN_FAILED = "Raccolta o pubblicazione non riuscita. Ultimi dati conservati.";
+export const CONFIRMATION_FAILED = "Conferma della raccolta non riuscita. Ultimi dati conservati; riprova.";
+
+export const dispatchFailed = (status: number): string => `Avvio raccolta non riuscito (GitHub HTTP ${status}).`;
+export const identityUnverified = (phase: string): string => `Identità della raccolta non verificata (${phase}).`;

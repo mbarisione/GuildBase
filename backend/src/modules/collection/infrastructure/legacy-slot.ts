@@ -17,5 +17,3 @@ export function createCollectionLegacySlot(
     cleanup: (env, now = new Date()) => api(env).cleanup(now),
   };
 }
-
-export const collectionLegacySlot: CollectionSlot | null = null;
