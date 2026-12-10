@@ -3467,6 +3467,2573 @@
           }
         ]
       }
+    ],
+    "accounts-auth-variants": [
+      {
+        "name": "GET /auth/login rate limited",
+        "status": 429,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (existing account replaces its session)",
+        "status": 302,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_destinations VALUES (?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback existing account replaces its session",
+        "status": 303,
+        "count": 20,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE token_hash=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (existing account without session)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback existing account without session",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (wow.profile scope missing)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback wow.profile scope missing",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (profile server-error)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback profile server-error",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (profile not-json)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback profile not-json",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (profile other-namespace)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback profile other-namespace",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (profile incomplete)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback profile incomplete",
+        "status": 303,
+        "count": 19,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (profile empty)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback profile empty",
+        "status": 303,
+        "count": 20,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          },
+          {
+            "via": "run",
+            "sql": "UPDATE accounts SET last_login_at=?,display_name=? WHERE id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_tokens VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET access_cipher=excluded.access_cipher,refresh_cipher=excluded.refresh_cipher,expires_at=excluded.expires_at,stored_at=CASE WHEN ? THEN account_tokens.stored_at ELSE excluded.stored_at END"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE ownership_proofs SET active=0 WHERE account_id=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO ownership_status VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET outcome=excluded.outcome,http_status=excluded.http_status,observed_at=excluded.observed_at,last_valid_at=CASE WHEN ? THEN excluded.last_valid_at ELSE ownership_status.last_valid_at END,character_count=excluded.character_count,guild_count=excluded.guild_count,message=excluded.message"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO account_sessions VALUES (?,?,?,?,?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (code too long)",
+        "status": 302,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_destinations VALUES (?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback code too long",
+        "status": 303,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (userinfo rejected)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback userinfo rejected",
+        "status": 303,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_settings VALUES ('oauth_last_failure',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (userinfo without subject)",
+        "status": 302,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_destinations VALUES (?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback userinfo without subject",
+        "status": 303,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_settings VALUES ('oauth_last_failure',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (token not json)",
+        "status": 302,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback token not json",
+        "status": 303,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_settings VALUES ('oauth_last_failure',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/login (disabled account)",
+        "status": 302,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_transactions VALUES (?,?,?,?,NULL)"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO oauth_destinations VALUES (?,?)"
+          }
+        ]
+      },
+      {
+        "name": "GET /auth/battlenet/callback disabled account",
+        "status": 303,
+        "count": 15,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "UPDATE oauth_transactions SET consumed_at=? WHERE state_hash=? AND browser_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING state_hash"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT proposal_id FROM oauth_destinations WHERE state_hash=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM accounts WHERE issuer=? AND subject=?"
+          }
+        ]
+      }
+    ],
+    "accounts-account-variants": [
+      {
+        "name": "POST /account/link-legacy character not verified",
+        "status": 403,
+        "count": 16,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT id FROM participants WHERE token_hash=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id FROM participant_characters WHERE participant_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id FROM ownership_proofs WHERE account_id=? AND active=1 AND expires_at>?"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/link-legacy invalid invite",
+        "status": 400,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/link-legacy conflicting data",
+        "status": 409,
+        "count": 22,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT id FROM participants WHERE token_hash=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id FROM participant_characters WHERE participant_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id FROM ownership_proofs WHERE account_id=? AND active=1 AND expires_at>?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM accounts WHERE participant_id=?) AND NOT EXISTS(SELECT 1 FROM groups WHERE creator_id=?) AND NOT EXISTS(SELECT 1 FROM reservations WHERE participant_id=?) AND NOT EXISTS(SELECT 1 FROM completions WHERE participant_id=?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE participant_characters SET participant_id=? WHERE participant_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE accounts SET participant_id=? WHERE id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE participants SET token_hash=? WHERE id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM participants WHERE id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/bootstrap-organizer old login",
+        "status": 403,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/preferences main not selected",
+        "status": 400,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          }
+        ]
+      },
+      {
+        "name": "GET /account/me two days later",
+        "status": 200,
+        "count": 18,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_preferences WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT outcome,endpoint,http_status,observed_at,last_valid_at,character_count,guild_count,message FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id WHERE o.account_id=? AND o.active=1 AND o.expires_at>? AND p.participant_id<>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT 1 FROM account_settings WHERE key='organizer_bootstrapped'"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/admin/roles unknown account",
+        "status": 200,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "run",
+            "sql": "INSERT INTO account_roles SELECT id,'organizer' FROM accounts WHERE id=? AND disabled_at IS NULL ON CONFLICT(account_id) DO NOTHING"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/admin/revoke-sessions invalid",
+        "status": 400,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          }
+        ]
+      },
+      {
+        "name": "POST /account/admin/revoke-sessions own account",
+        "status": 200,
+        "count": 14,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM account_sessions WHERE account_id=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /account/session after revocation",
+        "status": 200,
+        "count": 13,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          }
+        ]
+      }
     ]
   }
 }
