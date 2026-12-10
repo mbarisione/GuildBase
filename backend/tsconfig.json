@@ -16,6 +16,6 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "*.d.mts"],
+  "include": ["src/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["src/platform/workers/d1-compat.check.ts"]
 }

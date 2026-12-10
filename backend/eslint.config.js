@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 import { importBoundariesPlugin } from "./scripts/lint/import-boundaries.ts";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", ".wrangler/**", "**/*.d.mts", "**/*.mjs"] },
+  { ignores: ["dist/**", "node_modules/**", ".wrangler/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

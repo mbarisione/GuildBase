@@ -2,7 +2,7 @@ import ts from "typescript";
 
 /**
  * Static SQL inventory of the new .ts side, read by the inventory tests. The old .mjs side is frozen in
- * `oracles/sql.json`, which was written with this same reader (`language: "js"`) from the old files.
+ * `oracles/sql.json`, which was written with this same reader from the old files.
  *
  * Both sides are read the same way, so that a difference in the result is a difference in the SQL and never in
  * the extraction:
@@ -25,14 +25,8 @@ export const normalizeSql = (sql: string): string => sql.replace(/\s+/g, " ").tr
 
 type Text = { text: string; resolved: boolean };
 
-export function sqlInventory(code: string, language: "js" | "ts", externals: SqlConstants = {}): string[] {
-  const file = ts.createSourceFile(
-    language === "js" ? "old.mjs" : "new.ts",
-    code,
-    ts.ScriptTarget.Latest,
-    true,
-    language === "js" ? ts.ScriptKind.JS : ts.ScriptKind.TS,
-  );
+export function sqlInventory(code: string, externals: SqlConstants = {}): string[] {
+  const file = ts.createSourceFile("source.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const env = new Map<string, string>(
     Object.entries(externals).flatMap(([name, value]) =>
       typeof value === "string" || typeof value === "number" ? [[name, String(value)] as [string, string]] : [],

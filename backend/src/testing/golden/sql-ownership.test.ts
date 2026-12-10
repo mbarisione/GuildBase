@@ -36,7 +36,7 @@ const sources = (directory: string): string[] =>
 
 test("every non-test file that sends SQL is compared with the old code or explicitly listed as new", () => {
   const withSql = sources(SRC)
-    .filter((file) => sqlInventory(fs.readFileSync(file, "utf8"), "ts").length > 0)
+    .filter((file) => sqlInventory(fs.readFileSync(file, "utf8")).length > 0)
     .map((file) => path.relative(SRC, file).split(path.sep).join("/"))
     .sort();
   assert.deepEqual(withSql, [...Object.keys(COMPARED), ...Object.keys(NEW_FEATURES)].sort());

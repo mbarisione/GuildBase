@@ -28,8 +28,7 @@ export interface SqlParityReport {
   readonly staleRules: string[];
 }
 
-const inventoryOf = (owner: SqlOwner): string[] =>
-  sqlInventory(fs.readFileSync(owner.file, "utf8"), "ts", owner.externals);
+const inventoryOf = (owner: SqlOwner): string[] => sqlInventory(fs.readFileSync(owner.file, "utf8"), owner.externals);
 
 export function sqlParity(
   old: readonly string[],
