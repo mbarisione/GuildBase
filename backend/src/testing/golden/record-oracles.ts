@@ -19,6 +19,7 @@ import {
   type BookingOracle,
   type CalendarOracle,
   type CollectionOracle,
+  type DeterministicSeal,
   type MalformedKey,
   type MigrationsOracle,
   type OldSource,
@@ -594,6 +595,93 @@ async function migrations(): Promise<void> {
   emit(new URL("migrations.json", OUTPUT), { generatedBy: GENERATED_BY, ...output });
 }
 
+// Rollback safety: what the NEW sealer writes must be what the OLD code can open, byte for byte. The old sealed()
+// takes its IV from the global crypto.getRandomValues, so that is forced to a fixed value in this process only
+// (account.mjs is not edited) and restored straight after.
+const SEAL_KEY = "0123456789abcdef".repeat(4);
+const SEAL_CASES: readonly Omit<DeterministicSeal, "sealed">[] = [
+  {
+    key: SEAL_KEY,
+    iv: "000102030405060708090a0b",
+    accountId: "acct-fixture-1",
+    kind: "access",
+    plaintext: "fixture-access-token",
+  },
+  {
+    key: SEAL_KEY,
+    iv: "000102030405060708090a0b",
+    accountId: "acct-fixture-1",
+    kind: "refresh",
+    plaintext: "fixture-refresh-token",
+  },
+  {
+    key: SEAL_KEY,
+    iv: "ffffffffffffffffffffffff",
+    accountId: "acct-fixture-2",
+    kind: "access",
+    plaintext: "tökén-ünïcode-✓",
+  },
+  {
+    key: SEAL_KEY,
+    iv: "00000000000000000000000f",
+    accountId: "acct|with|bars",
+    kind: "refresh",
+    plaintext: "x".repeat(300),
+  },
+  { key: SEAL_KEY, iv: "a1b2c3d4e5f60718293a4b5c", accountId: "acct-fixture-3", kind: "access", plaintext: "" },
+  {
+    key: "ab".repeat(32),
+    iv: "0f1e2d3c4b5a69788796a5b4",
+    accountId: "acct-fixture-1",
+    kind: "access",
+    plaintext: "fixture-access-token",
+  },
+];
+
+async function deterministicSeals(): Promise<DeterministicSeal[]> {
+  const original = Object.getOwnPropertyDescriptor(globalThis.crypto, "getRandomValues");
+  const seals: DeterministicSeal[] = [];
+  try {
+    for (const entry of SEAL_CASES) {
+      const iv = Uint8Array.from(entry.iv.match(/../g) as RegExpMatchArray, (byte) => parseInt(byte, 16));
+      assert.equal(iv.length, 12);
+      let calls = 0;
+      Object.defineProperty(globalThis.crypto, "getRandomValues", {
+        configurable: true,
+        writable: true,
+        value: (array: Uint8Array) => {
+          calls++;
+          assert.equal(array.length, 12, "the old sealer draws exactly one 12-byte IV");
+          array.set(iv);
+          return array;
+        },
+      });
+      const sealed = (await Accounts.sealed(
+        { BNET_TOKEN_KEY: entry.key },
+        entry.accountId,
+        entry.kind,
+        entry.plaintext,
+      )) as string;
+      assert.equal(calls, 1, "the stubbed random source must have been used");
+      assert.equal(sealed.split(".")[0], Buffer.from(iv).toString("base64"));
+      seals.push({ ...entry, sealed });
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis.crypto, "getRandomValues", original);
+    else delete (globalThis.crypto as { getRandomValues?: unknown }).getRandomValues;
+  }
+  for (const seal of seals)
+    assert.equal(
+      await Accounts.sealed({ BNET_TOKEN_KEY: seal.key }, seal.accountId, seal.kind, seal.sealed, true),
+      seal.plaintext,
+    );
+  const again = await Promise.all(
+    [0, 1].map(() => Accounts.sealed({ BNET_TOKEN_KEY: SEAL_KEY }, "acct", "access", "same")),
+  );
+  assert.notEqual(again[0], again[1], "the stubbed random source must be gone again");
+  return seals;
+}
+
 async function sealing(): Promise<void> {
   const frozen = JSON.parse(fs.readFileSync(VECTORS, "utf8")) as {
     generatedBy: string;
@@ -671,6 +759,7 @@ async function sealing(): Promise<void> {
   emit(VECTORS, {
     generatedBy: `backend/account.mjs sealed() via ${GENERATED_BY}; test-only key`,
     vectors: frozen.vectors,
+    deterministic: await deterministicSeals(),
     rejections,
     malformedKeys,
   });

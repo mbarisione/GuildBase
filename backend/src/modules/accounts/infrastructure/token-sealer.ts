@@ -18,11 +18,19 @@ async function importKey(hex: string | undefined) {
 const additionalData = (accountId: string, kind: TokenKind): Uint8Array =>
   new TextEncoder().encode(`${accountId}|${kind}|1`);
 
-export function createTokenSealer(config: Pick<Config, "BNET_TOKEN_KEY">): TokenSealer {
+/** Fills the array with random bytes and returns it, like `crypto.getRandomValues`. Tests inject a fixed one. */
+export type FillRandom = (bytes: Uint8Array) => Uint8Array;
+
+const fillWithRandomBytes: FillRandom = (bytes) => crypto.getRandomValues(bytes);
+
+export function createTokenSealer(
+  config: Pick<Config, "BNET_TOKEN_KEY">,
+  fillRandom: FillRandom = fillWithRandomBytes,
+): TokenSealer {
   return {
     seal: async (accountId, kind, value) => {
       const key = await importKey(config.BNET_TOKEN_KEY);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const iv = fillRandom(new Uint8Array(12));
       const body = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv, additionalData: additionalData(accountId, kind) },
         key,

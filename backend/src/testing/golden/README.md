@@ -70,7 +70,10 @@ node backend/src/testing/golden/record-oracles.ts [--check]
 ```
 
 `--check` writes nothing and fails when the old code no longer reproduces a fixture byte for byte. The output is
-deterministic, and the sealing vectors keep their ciphertexts: only the rejection cases are derived from them.
+deterministic, and the sealing vectors keep their ciphertexts: only the rejection cases are derived from them. The `deterministic`
+seals are written by the old `sealed()` with `crypto.getRandomValues` forced to a fixed IV inside the recorder process only; the
+new sealer, given the same IV through its `fillRandom` seam, must write the same bytes, so tokens sealed after a rollback-able
+deploy still open with the old code.
 
 | File              | Holds                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |

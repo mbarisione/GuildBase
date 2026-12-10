@@ -129,3 +129,13 @@ export interface MalformedKey {
   readonly operation: "seal" | "open";
   readonly outcome: string;
 }
+
+/** A token sealed by the old `sealed()` with the initialization vector forced to `iv` (hex). */
+export interface DeterministicSeal {
+  readonly key: string;
+  readonly iv: string;
+  readonly accountId: string;
+  readonly kind: "access" | "refresh";
+  readonly plaintext: string;
+  readonly sealed: string;
+}

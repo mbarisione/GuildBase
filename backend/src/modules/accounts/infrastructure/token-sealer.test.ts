@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
-import type { MalformedKey, SealerRejection } from "../../../testing/golden/oracles.ts";
+import type { DeterministicSeal, MalformedKey, SealerRejection } from "../../../testing/golden/oracles.ts";
 import { createTokenSealer } from "./token-sealer.ts";
 
 interface Vector {
@@ -12,9 +12,14 @@ interface Vector {
   sealed: string;
 }
 
-const { vectors, rejections, malformedKeys } = JSON.parse(
+const { vectors, rejections, malformedKeys, deterministic } = JSON.parse(
   fs.readFileSync(new URL("./token-sealer.vectors.json", import.meta.url), "utf8"),
-) as { vectors: Vector[]; rejections: SealerRejection[]; malformedKeys: MalformedKey[] };
+) as {
+  vectors: Vector[];
+  rejections: SealerRejection[];
+  malformedKeys: MalformedKey[];
+  deterministic: DeterministicSeal[];
+};
 
 const BNET_TOKEN_KEY = "ab".repeat(32);
 const sealer = createTokenSealer({ BNET_TOKEN_KEY });
@@ -99,4 +104,43 @@ test("a malformed key fails sealing and opening exactly as the original implemen
     );
     assert.equal(actual, outcome, `${String(key)} ${operation}`);
   }
+});
+
+test("with the same key, IV, account, kind and plaintext the sealer writes the exact bytes the old sealed() wrote", async () => {
+  assert.ok(deterministic.length >= 6);
+  assert.ok(new Set(deterministic.map((entry) => entry.iv)).size >= 5);
+  assert.ok(
+    deterministic.some((entry) => entry.plaintext === "") &&
+      deterministic.some((entry) => entry.plaintext.length > 200),
+  );
+  for (const { key, iv, accountId, kind, plaintext, sealed } of deterministic) {
+    const draws: number[] = [];
+    const sealer = createTokenSealer({ BNET_TOKEN_KEY: key }, (bytes) => {
+      draws.push(bytes.length);
+      bytes.set(Uint8Array.from(iv.match(/../g) as RegExpMatchArray, (byte) => parseInt(byte, 16)));
+      return bytes;
+    });
+    assert.equal(await sealer.seal(accountId, kind, plaintext), sealed, `${accountId} ${kind} ${iv}`);
+    assert.deepEqual(draws, [12], "exactly one 12-byte IV is drawn per seal");
+    assert.equal(await sealer.open(accountId, kind, sealed), plaintext);
+  }
+});
+
+test("by default the IV comes from crypto.getRandomValues at the moment of sealing", async () => {
+  const original = crypto.getRandomValues;
+  let calls = 0;
+  Object.defineProperty(crypto, "getRandomValues", {
+    configurable: true,
+    writable: true,
+    value: (bytes: Uint8Array) => {
+      calls++;
+      return original.call(crypto, bytes);
+    },
+  });
+  try {
+    await createTokenSealer({ BNET_TOKEN_KEY }).seal("acct", "access", "x");
+  } finally {
+    Object.defineProperty(crypto, "getRandomValues", { configurable: true, writable: true, value: original });
+  }
+  assert.equal(calls, 1);
 });
