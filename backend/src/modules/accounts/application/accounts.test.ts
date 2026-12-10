@@ -456,6 +456,20 @@ test("a callback is refused without consuming anything when the state, browser o
   assert.equal((await completeLogin(unconfigured.deps, callbackInput(started), NOW)).outcome, "invalid_state");
 });
 
+test("a well formed but forged state with the right browser cookie is rejected and spends nothing", async () => {
+  const { deps, calls, value } = await setup();
+  const started = await flow(deps);
+  const forged = { state: "f".repeat(64), browser: started.browser };
+  assert.deepEqual(await completeLogin(deps, callbackInput(forged), NOW), {
+    outcome: "invalid_state",
+    session: null,
+    destination: null,
+  });
+  assert.deepEqual(calls, []);
+  assert.equal((await value("SELECT consumed_at FROM oauth_transactions"))?.["consumed_at"], null);
+  assert.equal((await completeLogin(deps, callbackInput(started), NOW)).outcome, "ok");
+});
+
 test("denial and a missing or oversized code consume the state and keep the proposal destination", async () => {
   const { deps, calls } = await setup();
   const destination = "e".repeat(32);

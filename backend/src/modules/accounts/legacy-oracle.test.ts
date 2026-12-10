@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import Legacy from "../../../account.mjs";
+import { createTokenSealer } from "./infrastructure/token-sealer.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OLD = fs.readFileSync(path.resolve(HERE, "../../../account.mjs"), "utf8");
@@ -57,4 +59,43 @@ test("the cookie names, issuer and profile endpoint did not change", () => {
     "https://eu.api.blizzard.com/profile/user/wow?namespace=profile-forever-eu&locale=en_US",
   ])
     assert.ok(OLD.includes(value) && constants.includes(value), value);
+});
+
+const BNET_TOKEN_KEY = "ab".repeat(32);
+const sealer = createTokenSealer({ BNET_TOKEN_KEY });
+const legacyEnv = { BNET_TOKEN_KEY };
+
+test("tokens sealed by account.mjs open here and the other way round", async () => {
+  const fromLegacy = await Legacy.sealed(legacyEnv, "acct", "refresh", "legacy-token");
+  assert.equal(await sealer.open("acct", "refresh", fromLegacy), "legacy-token");
+  const fromNew = await sealer.seal("acct", "refresh", "new-token");
+  assert.equal(await Legacy.sealed(legacyEnv, "acct", "refresh", fromNew, true), "new-token");
+});
+
+test("account.mjs and the sealer reject the same tampered ciphertexts and malformed keys", async () => {
+  const sealed = await sealer.seal("acct", "access", "secret");
+  const [iv, body] = sealed.split(".") as [string, string];
+  const flipped = body.startsWith("A") ? "B" + body.slice(1) : "A" + body.slice(1);
+  for (const [accountId, kind, value] of [
+    ["other", "access", sealed],
+    ["acct", "refresh", sealed],
+    ["acct", "access", iv + "." + flipped],
+    ["acct", "access", iv],
+    ["acct", "access", ""],
+  ] as const) {
+    await assert.rejects(() => Legacy.sealed(legacyEnv, accountId, kind, value, true), "old");
+    await assert.rejects(() => sealer.open(accountId, kind, value), "new");
+  }
+  for (const key of [undefined, "", "a", "abc", "zz".repeat(32)]) {
+    const outcome = async (run: () => Promise<unknown>) =>
+      run().then(
+        () => "ok",
+        (error: Error) => error.name,
+      );
+    assert.equal(
+      await outcome(() => createTokenSealer({ BNET_TOKEN_KEY: key }).seal("acct", "access", "x")),
+      await outcome(() => Legacy.sealed({ BNET_TOKEN_KEY: key }, "acct", "access", "x")),
+      String(key),
+    );
+  }
 });

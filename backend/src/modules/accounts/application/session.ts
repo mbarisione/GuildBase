@@ -2,20 +2,22 @@ import { AppError } from "../../../shared/domain/app-error.ts";
 import { SESSION_COOKIE } from "../domain/constants.ts";
 import { isHexToken, parseCookies } from "../domain/cookies.ts";
 import { CSRF_REJECTED, ORGANIZER_REQUIRED, SIGN_IN_REQUIRED } from "../domain/messages.ts";
-import type { AccountsDeps } from "./ports.ts";
+import type { AccountsDeps, SessionRow } from "./ports.ts";
 import type { AccountActor } from "./public.ts";
+
+const isEnabled = (row: SessionRow): row is SessionRow & { disabled_at: null } => !row.disabled_at;
 
 export async function session(deps: AccountsDeps, request: Request, now: Date): Promise<AccountActor | null> {
   const raw = parseCookies(request.headers.get("Cookie"))[SESSION_COOKIE];
   if (!isHexToken(raw)) return null;
   const row = await deps.repository.findSession(await deps.crypto.sha256(raw), now.toISOString());
-  if (!row || row.disabled_at) return null;
+  if (!row || !isEnabled(row)) return null;
   return {
     ...row,
     organizer: deps.config.ORGANIZERS_ENABLED === "true" && !!row.organizer,
     session_id: row.id,
     id: row.participant_id,
-  } as AccountActor;
+  };
 }
 
 export function csrf(request: Request, actor: AccountActor): void {

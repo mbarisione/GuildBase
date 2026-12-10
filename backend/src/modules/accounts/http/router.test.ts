@@ -268,3 +268,42 @@ test("bootstrap needs a login from the last fifteen minutes", async () => {
     [{ account_id: "acct-recent" }],
   );
 });
+
+test("a successful callback clears the flow cookie, then sets the 30 day session cookie, and the session works", async () => {
+  const db = createTestDatabase();
+  const provider = async (url: string): Promise<Response> => {
+    if (url.endsWith("/token"))
+      return Response.json({ access_token: "a", refresh_token: "r", expires_in: 3600, scope: "wow.profile" });
+    if (url.endsWith("/userinfo")) return Response.json({ sub: "bnet-9", battletag: "Tester#1" });
+    return Response.json({ wow_accounts: [{ characters: [{ id: 1 }] }] });
+  };
+  const { deps } = createTestDeps({ db, bindings: CONFIGURED, http: { battlenet: provider } });
+  const route = (path: string, init: RequestInit = {}) => deps.apis.accounts.route(new Request(HOST + path, init), ctx);
+  const login = await route("/auth/login");
+  const state = new URL(login?.headers.get("Location") ?? "").searchParams.get("state") ?? "";
+  const flowCookie = (login?.headers.get("Set-Cookie") ?? "").split(";")[0] ?? "";
+
+  const forged = await route("/auth/battlenet/callback?state=" + "f".repeat(64) + "&code=x", {
+    headers: { Cookie: flowCookie },
+  });
+  assert.equal(forged?.headers.get("Location"), HOST + "/app/#account?login=invalid_state");
+  assert.equal(forged?.headers.getSetCookie().length, 1);
+
+  const response = await route("/auth/battlenet/callback?state=" + state + "&code=fixture-code", {
+    headers: { Cookie: flowCookie },
+  });
+  assert.equal(response?.status, 303);
+  assert.equal(response?.headers.get("Location"), HOST + "/app/#account?login=ok");
+  assert.equal(response?.headers.get("Cache-Control"), "no-store");
+  assert.equal(response?.headers.get("Referrer-Policy"), "no-referrer");
+  const cookies = response?.headers.getSetCookie() ?? [];
+  assert.equal(cookies.length, 2);
+  assert.equal(cookies[0], "__Host-guildbase-oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0");
+  assert.match(
+    cookies[1] ?? "",
+    /^__Host-guildbase-session=[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000$/,
+  );
+  const sessionCookie = (cookies[1] ?? "").split(";")[0] ?? "";
+  const current = await route("/account/session", { headers: { Cookie: sessionCookie } });
+  assert.equal(((await current?.json()) as { authenticated: boolean }).authenticated, true);
+});

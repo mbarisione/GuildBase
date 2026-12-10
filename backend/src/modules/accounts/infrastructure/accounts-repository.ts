@@ -143,13 +143,14 @@ export function createAccountsRepository(db: SqlDatabase): AccountsRepository {
     isOrganizerBootstrapped: async () =>
       !!(await db.prepare("SELECT 1 FROM account_settings WHERE key='organizer_bootstrapped'").first()),
 
-    countLoginAttempt: async (key, expiresAt) =>
-      (
-        (await db
-          .prepare("INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count")
-          .bind(key, expiresAt)
-          .first<{ count: number }>()) as { count: number }
-      ).count,
+    countLoginAttempt: async (key, expiresAt) => {
+      const row = await db
+        .prepare("INSERT INTO auth_rate VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count")
+        .bind(key, expiresAt)
+        .first<{ count: number }>();
+      if (!row) throw new TypeError("The login attempt counter returned no row");
+      return row.count;
+    },
 
     startOAuthTransaction: (stateHash, browserHash, createdAt, expiresAt) =>
       run(

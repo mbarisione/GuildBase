@@ -8,7 +8,7 @@ async function importKey(hex: string | undefined) {
   if (!hex) throw new TypeError("BNET_TOKEN_KEY is not configured");
   return crypto.subtle.importKey(
     "raw",
-    Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16)),
+    Uint8Array.from(hex.match(/../g) as RegExpMatchArray, (byte) => parseInt(byte, 16)),
     "AES-GCM",
     false,
     ["encrypt", "decrypt"],
