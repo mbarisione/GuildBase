@@ -49,3 +49,22 @@ export async function seedAccount(db, { id, nickname = id, characterIds = [], no
     },
   };
 }
+
+// Adds another live session (a second device) to an account created by seedAccount.
+// Returns { token, cookie, csrf, headers(origin, method) } with its own token and CSRF value.
+export async function seedSession(db, accountId, { now = new Date(), ttlMs = 30 * DAY } = {}) {
+  const token = crypto.randomBytes(32).toString('hex'),
+    csrf = 'csrf-' + crypto.randomBytes(8).toString('hex');
+  await db
+    .prepare('INSERT INTO account_sessions VALUES (?,?,?,?,?,?)')
+    .bind(await sha256(token), 'sess-' + crypto.randomBytes(8).toString('hex'), accountId, csrf, now.toISOString(), new Date(now.getTime() + ttlMs).toISOString())
+    .run();
+  return {
+    token,
+    cookie: COOKIE + '=' + token,
+    csrf,
+    headers(origin, method = 'GET') {
+      return { Origin: origin, Cookie: this.cookie, ...(method === 'GET' ? {} : { 'X-GuildBase-CSRF': csrf }) };
+    },
+  };
+}
