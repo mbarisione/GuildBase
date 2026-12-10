@@ -1,7 +1,7 @@
 export const OPERATION_NOT_FOUND = "Operazione non trovata.";
 export const COMMAND_CONFLICT =
   "Il gruppo è cambiato, il posto non è più libero o il personaggio non è associato al tuo account. Aggiorna e riprova.";
-export const ORGANIZER_REQUIRED = "Ruolo organizzatore richiesto.";
+export const BOOKING_ORGANIZER_REQUIRED = "Ruolo organizzatore richiesto.";
 export const AT_LEAST_ONE_VERIFIED_CHARACTER = "È richiesto almeno un personaggio verificato del roster.";
 export const PROPOSAL_EXPIRED = "Proposta scaduta o non disponibile.";
 export const INVALID_EDIT_REVISION = "Revisione della proposta non valida.";

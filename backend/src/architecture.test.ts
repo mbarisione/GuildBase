@@ -100,6 +100,20 @@ test("each message constant has exactly one owner", () => {
   );
 });
 
+test("no two messages files export a constant with the same name", () => {
+  const owners = new Map<string, string[]>();
+  for (const source of production.filter((candidate) => candidate.relative.endsWith("/messages.ts"))) {
+    const code = fs.readFileSync(source.file, "utf8");
+    for (const match of code.matchAll(/^export const (\w+)\b/gm))
+      owners.set(match[1] as string, [...(owners.get(match[1] as string) ?? []), source.relative]);
+  }
+  assert.ok(owners.size >= 10);
+  assert.deepEqual(
+    [...owners].filter(([, files]) => files.length > 1),
+    [],
+  );
+});
+
 test("the scanner sees the codebase", () => {
   assert.ok(sources.length > 60);
   assert.ok(sources.some((source) => source.relative === "modules/calendar/domain/calendar.ts"));

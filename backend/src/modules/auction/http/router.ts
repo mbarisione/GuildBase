@@ -12,7 +12,13 @@ import { searchItems } from "../application/search.ts";
 import { validId, type PriceItem } from "../domain/item.ts";
 import { BUDGET_MS, MARKET } from "../domain/market.ts";
 import { METHOD_NOT_SUPPORTED } from "../../../shared/domain/messages.ts";
-import { INVALID_ITEM_ID, MEMBER_REQUIRED, OPERATION_NOT_FOUND, ORIGIN_MISMATCH, WATCHES_RETIRED } from "./messages.ts";
+import {
+  INVALID_ITEM_ID,
+  MEMBER_REQUIRED,
+  AUCTION_OPERATION_NOT_FOUND,
+  AUCTION_ORIGIN_MISMATCH,
+  WATCHES_RETIRED,
+} from "./messages.ts";
 import { parseQuoteIds, parseSearchQuery, readFavoriteCommand } from "./requests.ts";
 import { iconResponse } from "./responses.ts";
 
@@ -51,7 +57,7 @@ async function listing(deps: AuctionDeps, request: Request, session: Session): P
     unavailable = found.unavailable;
     searchNeedsRefresh = !!found.needs_refresh;
   } else if (url.pathname === "/auction/favorites") items = await favoriteListing(deps, ids);
-  else throw new AppError(404, OPERATION_NOT_FOUND);
+  else throw new AppError(404, AUCTION_OPERATION_NOT_FOUND);
   const quotes = await loadPrices(deps, items, now, budget);
   return json({
     refresh_needed: searchNeedsRefresh || quotes.some((i) => i.needs_refresh),
@@ -101,7 +107,7 @@ export function createAuctionRouter({ accounts, auction }: AuctionRouterDeps): M
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/auction/")) return null;
     const origin = request.headers.get("Origin");
-    if (origin && origin !== url.origin) throw new AppError(403, ORIGIN_MISMATCH);
+    if (origin && origin !== url.origin) throw new AppError(403, AUCTION_ORIGIN_MISMATCH);
     const actor = await accounts.authorize(request, ctx.now);
     await accounts.refreshOwnership(actor, ctx.now);
     if (!(await accounts.owned(actor, ctx.now)).length) throw new AppError(403, MEMBER_REQUIRED);
