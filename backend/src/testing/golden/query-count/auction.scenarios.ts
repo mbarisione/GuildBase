@@ -102,4 +102,37 @@ async function auctionRejected(handle: Handle) {
   return steps;
 }
 
-export const scenarios: ScenarioSet = { "auction-routes": auctionRoutes, "auction-rejected": auctionRejected };
+async function auctionEdges(handle: Handle) {
+  const { users, steps, call, close } = await fixture(handle, { env: auctionEnv, users: USERS });
+  const later = new Date(NOW.getTime() + 16 * 60000);
+  await call("GET /auction/quotes cached cold", "GET", "/auction/quotes?ids=17056,99&cached=1", { user: users.a });
+  await call("GET /auction/search by id cached only", "GET", "/auction/search?q=7067&cached=1", { user: users.a });
+  await call("GET /auction/search cold for edges", "GET", "/auction/search?q=Light", { user: users.a });
+  await call("GET /auction/search cached only warm", "GET", "/auction/search?q=Light&cached=1", { user: users.b });
+  await call("GET /auction/quotes with unconfirmed id", "GET", "/auction/quotes?ids=17056,99", {
+    user: users.a,
+    now: later,
+  });
+  await call("POST /auction/favorites save for edges", "POST", "/auction/favorites", {
+    user: users.a,
+    body: { item_id: 17056, saved: true },
+  });
+  await call("POST /auction/favorites save twice", "POST", "/auction/favorites", {
+    user: users.a,
+    body: { item_id: 17056, saved: true },
+  });
+  await call("GET /auction/favorites cached only", "GET", "/auction/favorites?cached=1", { user: users.a, now: later });
+  await call("GET /auction/history refresh", "GET", "/auction/history/17056?refresh=1", { user: users.a });
+  await call("GET /auction/history stale stored", "GET", "/auction/history/17056", { user: users.b, now: later });
+  await call("GET /auction/icon cached", "GET", "/auction/icon/17056", { user: users.a });
+  await call("GET /auction/icon cached again", "GET", "/auction/icon/17056", { user: users.b });
+  await call("DELETE /auction/history", "DELETE", "/auction/history/17056", { user: users.a });
+  close();
+  return steps;
+}
+
+export const scenarios: ScenarioSet = {
+  "auction-routes": auctionRoutes,
+  "auction-rejected": auctionRejected,
+  "auction-edges": auctionEdges,
+};
