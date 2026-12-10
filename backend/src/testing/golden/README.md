@@ -80,8 +80,13 @@ deterministic, and the sealing vectors keep their ciphertexts: only the rejectio
 | `booking.json`    | the messages of every `fail(status, message)` in `worker.mjs`                                            |
 | `collection.json` | the verified message list, the Italian-literal scan and the two concatenated messages                    |
 | `telegram.json`   | announcement outputs and status classifications for the recorded proposals                               |
-| `calendar.json`   | Rome parts, agenda slots and days, cutoffs and expiries around all 22 DST transitions 2026-2036          |
-| `migrations.json` | migration order, the `sqlite_master` dump of a `local-db.mjs` database and `PRAGMA foreign_keys`         |
+| `calendar.json`   | Rome parts, agenda slots and days, cutoffs and expiries: 22 DST transitions, 11 year rollovers (hourly), a 2026-2028 stride |
+| `migrations.json` | migration order, the `sqlite_master` dump of a `local-db.mjs` database, `PRAGMA foreign_keys` and the Telegram binding error |
+| `sql.json`        | the SQL statements (and booking guard conditions) of `telegram.mjs`, `collection.mjs`, `worker.mjs`, `local-db.mjs`, read statically |
+
+SQL is read the same way on both sides (`sql-inventory.ts`: TypeScript AST, constants substituted, whitespace collapsed) and
+compared by `sql-parity.ts`; every rename or one-sided statement is an explicit, justified rule in the parity test, and a rule
+nothing needs any more fails. `sql-ownership.test.ts` fails when a new file starts sending SQL unnoticed.
 
 Tests read them through `oracles.ts` and import no old module. Message and SQL tests keep both directions: every frozen
 old string must exist in the new code, and every new string must exist in the frozen inventory. Like the golden files,

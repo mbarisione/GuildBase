@@ -23,11 +23,13 @@ import {
   type MigrationsOracle,
   type OldSource,
   type SealerRejection,
+  type SqlOracle,
   type StringsOracle,
   type TelegramOracle,
   dayDates,
   slotLabels,
 } from "./oracles.ts";
+import { sqlInventory } from "./sql-inventory.ts";
 
 const check = process.argv.includes("--check");
 const SOURCES: readonly OldSource[] = ["worker", "account", "auction", "collection", "telegram"];
@@ -96,6 +98,21 @@ function strings(): void {
     ) as StringsOracle["files"],
   };
   emit(new URL("strings.json", OUTPUT), { generatedBy: GENERATED_BY, ...output }, 2);
+}
+
+function sqlStatements(): void {
+  const unique = (statements: string[]) => [...new Set(statements)];
+  const files: SqlOracle["files"] = {
+    telegram: unique(sqlInventory(source.telegram, "js")),
+    collection: unique(sqlInventory(source.collection, "js")),
+    worker: unique(sqlInventory(source.worker, "js")),
+    localDb: unique(sqlInventory(text("local-db.mjs"), "js")),
+  };
+  const MARKER = /^SELECT 1 FROM sqlite_master WHERE name='([a-z_]+)'$/;
+  const localDbMarkers = files.localDb.flatMap((sql) => MARKER.exec(sql)?.[1] ?? []);
+  assert.ok(files.telegram.length >= 20 && files.collection.length >= 15 && files.worker.length >= 40);
+  assert.equal(localDbMarkers.length, 12);
+  emit(new URL("sql.json", OUTPUT), { generatedBy: GENERATED_BY, files, localDbMarkers }, 2);
 }
 
 const normalize = (sql: string) => sql.replace(/\s+/g, " ").trim();
@@ -660,6 +677,7 @@ async function sealing(): Promise<void> {
 }
 
 strings();
+sqlStatements();
 accounts();
 auction();
 booking();

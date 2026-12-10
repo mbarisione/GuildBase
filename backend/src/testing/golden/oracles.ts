@@ -17,6 +17,15 @@ export const oldStrings = (source: OldSource): string[] => loadOracle<StringsOra
 export const appearsInOld = (source: OldSource, text: string): boolean =>
   oldStrings(source).some((literal) => literal.includes(text));
 
+export type SqlOracleFile = "telegram" | "collection" | "worker" | "localDb";
+
+/** SQL statements of the old modules, read statically (see sql-inventory.ts), in source order. */
+export interface SqlOracle {
+  readonly files: Readonly<Record<SqlOracleFile, string[]>>;
+  /** The `sqlite_master` table names old localDB() probes, in the order it applies migrations. */
+  readonly localDbMarkers: string[];
+}
+
 export interface AccountsOracle {
   readonly messages: string[];
   readonly sql: string[];
