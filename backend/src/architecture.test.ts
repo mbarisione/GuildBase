@@ -157,6 +157,16 @@ const HOLES: readonly (readonly [string, string, string | null])[] = [
   ["non-literal dynamic import", "modules/booking/application/use-case.ts", null],
   ["platform importing a module", "platform/node/server.ts", "../../modules/booking/module.ts"],
   ["platform importing testing", "platform/node/server.ts", "../../testing/fakes.ts"],
+  [
+    "slot file importing the slot registry",
+    "modules/collection/infrastructure/legacy-slot.ts",
+    "../../../bridges/legacy-slots.ts",
+  ],
+  [
+    "non-bridge infrastructure importing the registry accounts helper",
+    "modules/collection/infrastructure/repo.ts",
+    "../../../bridges/legacy-accounts.ts",
+  ],
 ];
 
 const ALLOWED: readonly (readonly [string, string, string | null])[] = [
@@ -185,6 +195,18 @@ const ALLOWED: readonly (readonly [string, string, string | null])[] = [
     "modules/booking/infrastructure/legacy-bridge.ts",
     "../../../bridges/legacy-env.ts",
   ],
+  [
+    "slot file importing the registry",
+    "modules/collection/infrastructure/legacy-slot.ts",
+    "../../../../legacy-registry.mjs",
+  ],
+  [
+    "slot file importing the registry accounts helper",
+    "modules/collection/infrastructure/legacy-slot.ts",
+    "../../../bridges/legacy-accounts.ts",
+  ],
+  ["module.ts re-exporting its slot", "modules/accounts/module.ts", "./infrastructure/legacy-slot.ts"],
+  ["slot registry importing a module.ts", "bridges/legacy-slots.ts", "../modules/accounts/module.ts"],
   ["composition importing a module.ts", "composition.ts", "./modules/booking/module.ts"],
   ["composition importing the slot registry", "composition.ts", "./bridges/legacy-slots.ts"],
   ["platform importing composition", "platform/node/server.ts", "../../composition.ts"],

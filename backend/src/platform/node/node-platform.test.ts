@@ -195,6 +195,29 @@ test("outside dev mode nothing is generated and missing secrets are listed", () 
   assert.equal(readNodeSettings(env, dir, "ignore").bindings.BLIZZARD_CLIENT_ID, "id");
 });
 
+test("dev mode boots with missing secrets for enabled features and warns in the startup summary", () => {
+  const dir = temporary();
+  const env = { BLIZZARD_CLIENT_ID: "id", TELEGRAM_ENABLED: "true", ORGANIZERS_ENABLED: "true", DATA_DIR: dir };
+  const settings = readNodeSettings(env, dir, "generate");
+  assert.deepEqual(settings.generatedSecrets, ["BNET_TOKEN_KEY"]);
+  assert.deepEqual(settings.missingSecrets, ["BLIZZARD_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "ORGANIZER_KEY"]);
+  const warnings = describeSettings(settings).filter((line) => line.startsWith("warning: "));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0] as string, /BLIZZARD_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, ORGANIZER_KEY/);
+  assert.doesNotMatch(warnings[0] as string, /BNET_TOKEN_KEY/);
+  const complete = readNodeSettings(
+    { ...env, BLIZZARD_CLIENT_SECRET: "s", TELEGRAM_BOT_TOKEN: "t", ORGANIZER_KEY: "k".repeat(32) },
+    dir,
+    "generate",
+  );
+  assert.deepEqual(complete.missingSecrets, []);
+  assert.deepEqual(
+    describeSettings(complete).filter((line) => line.startsWith("warning: ")),
+    [],
+  );
+  assert.deepEqual(readNodeSettings(env, dir, "ignore").missingSecrets, []);
+});
+
 test("collection without a GitHub token starts read-only with a warning", () => {
   const dir = temporary();
   const settings = readNodeSettings({ COLLECTION_ENABLED: "true", DATA_DIR: dir }, dir);

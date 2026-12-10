@@ -1,12 +1,12 @@
 # Golden data
 
-Two frozen records of what the **old** `backend/worker.mjs` sends to D1. Neither may be regenerated to make a failing
-test pass.
+Frozen records of what the **old** `backend/worker.mjs` sends to D1. They are never regenerated to make a failing test
+pass.
 
-| File                         | Records                                                                     | Checked by                                     |
-| ---------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| `atomic-command.golden.json` | every command route: statement batch, bound values and `commands.body_hash` | `shared/infrastructure/atomic-command.test.ts` |
-| `query-count.golden.json`    | per scenario step: HTTP status, statement count and the ordered SQL         | `query-count.test.ts`                          |
+| File                                     | Records                                                                     | Checked by                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `atomic-command.golden.json`             | every command route: statement batch, bound values and `commands.body_hash` | `shared/infrastructure/atomic-command.test.ts` |
+| `query-count/<owner>.golden.json`        | per scenario step: HTTP status, statement count and the ordered SQL         | `query-count.test.ts`                          |
 
 Both load through `golden.ts`. UUIDs and timestamps are normalised by `testing/normalize.ts` (`normalizeText`,
 `normalizeValue`), the single owner shared by the recorders and `testing/recording-database.ts`.
@@ -24,21 +24,50 @@ so the vacancy and enrollment statements are part of the batch). Both are assert
 
 ## Query count
 
-`query-scenarios.ts` drives a fixed request sequence (`booking`, `rejected`) through any `handle(request, env, ctx)`
-and records every statement the database receives, including `batch` members. `query-count.test.ts` runs the new
-pipeline and compares it with the frozen file: same statuses, same counts, same SQL in the same order.
+Each Phase 2 agent owns one pair of files in `query-count/`, discovered by name (`<owner>.scenarios.ts` exports
+`scenarios`, `<owner>.golden.json` holds the recording). `query-count.test.ts` runs every pair through the new pipeline
+and compares status, count and the SQL in order. There is no central list.
 
-## Regenerating (one-off, requires the old modules)
+| Owner         | Phase 2 agent | Scenarios                                                                                  |
+| ------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| `accounts`    | A             | `/auth/*`, `/account/*`                                                                    |
+| `booking`     | B             | `/agenda`, `/me`, `/proposals/:id`, `/maintenance`, `/organizer`, every command, `/admin/*` |
+| `auction`     | C             | `/auction/*`                                                                               |
+| `telegram`    | D             | the same command sequence with Telegram configured, proposal reads                         |
+| `collection`  | E             | `/collection/*` including signed pipeline calls                                            |
+| `publication` | E             | `/app/*`: assets, `service.json`, game data, isolated, collected and published versions    |
+| `rejected`    | nobody        | pipeline rejections (CORS, 404, signed out); frozen                                        |
+
+`query-scenarios.ts` (the fixture and call harness) and `command-sequence.ts` (the command sequence shared by booking and
+telegram) are shared and frozen.
+
+### Recorder
+
+```sh
+node backend/src/testing/golden/record-query-count.ts [--check] [<owner>...]
+```
+
+It drives the **pure old** `handle` (`backend/worker.mjs`, registry slots empty) in a fresh process. It must never import
+`composition.ts`, `bridges/legacy-slots.ts` or `testing/legacy/**`; `query-count.test.ts` checks this transitively. The
+output is deterministic: an existing scenario is only compared, never rewritten, and the recorder exits 1 when the old
+handle no longer reproduces it. `--check` writes nothing and fails on any drift or any scenario without a recording.
+
+Rules for Phase 2:
+
+1. Golden files are never regenerated and existing scenarios are never edited.
+2. A new scenario is allowed only if it is added to the agent's own `<owner>.scenarios.ts` and recorded with the command
+   above from the old handle. `git diff` of the golden file must show additions only.
+3. `query-count.test.ts` must pass unchanged once the port serves the routes.
+
+## Regenerating the atomic-command golden (one-off, requires the old modules)
 
 ```sh
 node backend/src/testing/golden/record-golden.ts
-node backend/src/testing/golden/record-query-count.ts
 ```
 
-Both scripts drive the old `handle` with `recordingDatabase` around the old `localDB`, a fixed clock
-(`2026-12-05T20:00:00Z`) and `tests/support/session.mjs` fixtures. The output is deterministic: re-running either script
-must leave the files byte-identical. `record-golden.ts` also asserts that each recorded request body, once its slot is
-resolved, hashes to the stored `body_hash`.
+It drives the old `handle` with `recordingDatabase` around the old `localDB`, a fixed clock (`2026-12-05T20:00:00Z`) and
+`tests/support/session.mjs` fixtures. Re-running it must leave the file byte-identical. It also asserts that each recorded
+request body, once its slot is resolved, hashes to the stored `body_hash`.
 
 ## Phase 2: porting booking
 

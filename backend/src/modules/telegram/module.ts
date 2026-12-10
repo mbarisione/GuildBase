@@ -6,3 +6,5 @@ import { createTelegramBridge } from "./infrastructure/legacy-bridge.ts";
 export function createTelegramModule(core: CoreDeps): ModuleInstance<TelegramApi> {
   return { api: createTelegramBridge(core) };
 }
+
+export { createTelegramLegacySlot, telegramLegacySlot } from "./infrastructure/legacy-slot.ts";

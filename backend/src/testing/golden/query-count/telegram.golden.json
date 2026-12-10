@@ -1,0 +1,2774 @@
+{
+  "generatedBy": "backend/src/testing/golden/record-query-count.ts",
+  "scenarios": {
+    "telegram-commands": [
+      {
+        "name": "POST /propose date",
+        "status": 200,
+        "count": 39,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "GET /proposals/:id",
+        "status": 200,
+        "count": 17,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          }
+        ]
+      },
+      {
+        "name": "POST /reserve",
+        "status": 200,
+        "count": 33,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /suggested-time",
+        "status": 200,
+        "count": 30,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /enrollment close",
+        "status": 200,
+        "count": 30,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /enrollment open",
+        "status": 200,
+        "count": 30,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /edit-proposal",
+        "status": 200,
+        "count": 36,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT suggested_time FROM day_proposals WHERE slot=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /propose slot",
+        "status": 200,
+        "count": 33,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /change-dungeon",
+        "status": 200,
+        "count": 32,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE groups SET dungeon_id=?,revision=revision+1,updated_at=? WHERE slot=? AND dungeon_id<>? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /leave",
+        "status": 200,
+        "count": 31,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE telegram_vacancies SET obsolete=1 WHERE parent_id IN(SELECT id FROM proposal_instances WHERE slot=?) AND seat IN(SELECT seat FROM reservations WHERE slot=? AND participant_id=?) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_vacancies(proposal_id,parent_id,seat,state,updated_at)\n    SELECT ?,p.id,r.seat,?,? FROM reservations r JOIN groups g ON g.slot=r.slot JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1\n    WHERE r.slot=? AND r.participant_id=? AND g.cancelled=0 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /reserve again",
+        "status": 200,
+        "count": 33,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /admin/correct",
+        "status": 200,
+        "count": 29,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /cancel",
+        "status": 200,
+        "count": 30,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM reservations WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /completion true",
+        "status": 200,
+        "count": 29,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO completions SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET confirmed_at=excluded.confirmed_at,participant_id=excluded.participant_id"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /completion false",
+        "status": 200,
+        "count": 29,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO completion_overrides SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET participant_id=excluded.participant_id,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "POST /completion null",
+        "status": 200,
+        "count": 29,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      }
+    ],
+    "telegram-proposals": [
+      {
+        "name": "POST /propose date",
+        "status": 200,
+        "count": 34,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "GET /proposals/:id signed out",
+        "status": 401,
+        "count": 12,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          }
+        ]
+      },
+      {
+        "name": "GET /proposals/:id active",
+        "status": 200,
+        "count": 17,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          }
+        ]
+      },
+      {
+        "name": "POST /cancel",
+        "status": 200,
+        "count": 30,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM reservations WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      },
+      {
+        "name": "GET /proposals/:id cancelled",
+        "status": 200,
+        "count": 17,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /proposals/:id unknown",
+        "status": 404,
+        "count": 17,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT p.*,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at,COALESCE((SELECT json_group_array(json_object('participant_id',r.participant_id,'nickname',n.nickname,'character_id',r.character_id,'role',s.role,'confirmed_revision',r.confirmed_revision)) FROM reservations r JOIN participants n ON n.id=r.participant_id JOIN seats s ON s.seat=r.seat WHERE r.slot=p.slot AND p.is_current=1),'[]') AS people FROM proposal_instances p LEFT JOIN day_proposals d ON d.slot=p.slot WHERE p.id=?"
+          }
+        ]
+      },
+      {
+        "name": "POST /propose after cancel",
+        "status": 200,
+        "count": 34,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT s.*,a.participant_id,a.subject,a.display_name,a.disabled_at,p.nickname,EXISTS(SELECT 1 FROM account_roles r WHERE r.account_id=a.id) AS organizer FROM account_sessions s JOIN accounts a ON a.id=s.account_id JOIN participants p ON p.id=a.participant_id WHERE s.token_hash=? AND s.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM ownership_status WHERE account_id=?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT * FROM account_tokens WHERE account_id=?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT o.character_id FROM ownership_proofs o JOIN participant_characters p ON p.character_id=o.character_id AND p.participant_id=? WHERE o.account_id=? AND o.active=1 AND o.expires_at>?"
+          },
+          {
+            "via": "first",
+            "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
+          },
+          {
+            "via": "batch",
+            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM _checks"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      }
+    ]
+  }
+}

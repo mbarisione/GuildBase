@@ -1,0 +1,370 @@
+{
+  "generatedBy": "backend/src/testing/golden/record-query-count.ts",
+  "scenarios": {
+    "publication-routes": [
+      {
+        "name": "GET /app",
+        "status": 303,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "POST /app",
+        "status": 303,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/index.html",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/app.js",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/styles.css",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/catalog.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/assets/game/class-1.jpg",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/app.js versioned",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/reference/profession",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/reference/license",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/service.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/service.json not modified",
+        "status": 304,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dashboard.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/players.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dungeons.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/craftables.0123456789ab.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json not modified",
+        "status": 304,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/nope",
+        "status": 404,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/reference/nope",
+        "status": 404,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "POST /app/data/site.json",
+        "status": 401,
+        "count": 12,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          }
+        ]
+      }
+    ],
+    "publication-unavailable": [
+      {
+        "name": "GET /app/index.html without assets",
+        "status": 503,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json upstream failure",
+        "status": 503,
+        "count": 0,
+        "statements": []
+      }
+    ],
+    "publication-fallback": [
+      {
+        "name": "GET /app/data/dashboard.json bundled fallback",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/craftables bundled fallback",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/players.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      }
+    ],
+    "publication-isolated": [
+      {
+        "name": "GET /app/data/site.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dashboard.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/players.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dungeons.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/craftables.0123456789ab.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json live roster",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dashboard.json live roster",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/players.json live roster",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/dungeons.json live roster",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/craftables.0123456789ab.json live roster",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json without assets",
+        "status": 503,
+        "count": 0,
+        "statements": []
+      }
+    ],
+    "publication-collection": [
+      {
+        "name": "GET /app/data/site.json collected snapshot",
+        "status": 200,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT value_json FROM collector_metadata WHERE key=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/site.json collected again",
+        "status": 200,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT value_json FROM collector_metadata WHERE key=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/site.json collected not modified",
+        "status": 304,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT value_json FROM collector_metadata WHERE key=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/dashboard.json without collected snapshot",
+        "status": 200,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT value_json FROM collector_metadata WHERE key=?"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/players.json",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      },
+      {
+        "name": "GET /app/data/site.json published version",
+        "status": 200,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT * FROM collection_job WHERE id=1"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/dashboard.json published version",
+        "status": 200,
+        "count": 1,
+        "statements": [
+          {
+            "via": "first",
+            "sql": "SELECT * FROM collection_job WHERE id=1"
+          }
+        ]
+      },
+      {
+        "name": "GET /app/data/players.json published version",
+        "status": 200,
+        "count": 0,
+        "statements": []
+      }
+    ]
+  }
+}

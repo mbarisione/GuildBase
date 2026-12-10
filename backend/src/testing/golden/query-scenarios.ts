@@ -1,6 +1,7 @@
 import { seedAccount, type SeededAccount } from "../../../../tests/support/session.mjs";
 import type { LegacyEnv } from "../../bridges/legacy-env.ts";
 import { createNodeSqliteDatabase } from "../../platform/node/sqlite-database.ts";
+import type { SqlDatabase } from "../../shared/application/sql.ts";
 import { normalizeText } from "../normalize.ts";
 import { recordingDatabase } from "../recording-database.ts";
 import type { QueryCountStep } from "./golden-types.ts";
@@ -9,99 +10,82 @@ export const HOST = "https://fixture.invalid";
 export const NOW = new Date("2026-12-05T20:00:00Z");
 
 export type Handle = (request: Request, env: LegacyEnv, now: Date) => Promise<Response>;
+export type Scenario = (handle: Handle) => Promise<QueryCountStep[]>;
+export type ScenarioSet = Readonly<Record<string, Scenario>>;
 
-interface Proposed {
-  groups: { slot: string; proposal_id: string; revision: number }[];
+export interface ScenarioUser {
+  readonly characters: readonly string[];
+  readonly organizer?: boolean;
 }
 
-async function fixture(handle: Handle) {
+export interface FixtureOptions {
+  readonly env?:
+    | Readonly<Record<string, unknown>>
+    | ((inner: SqlDatabase) => Readonly<Record<string, unknown>> | Promise<Readonly<Record<string, unknown>>>);
+  readonly users?: Readonly<Record<string, ScenarioUser>>;
+}
+
+export interface CallOptions {
+  readonly user?: SeededAccount;
+  readonly body?: unknown;
+  readonly raw?: string;
+  readonly origin?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly now?: Date;
+}
+
+const DEFAULT_USERS: Readonly<Record<string, ScenarioUser>> = { a: { characters: ["a"] }, b: { characters: ["b"] } };
+
+export async function fixture(handle: Handle, options: FixtureOptions = {}) {
   const inner = createNodeSqliteDatabase();
   const db = recordingDatabase(inner);
+  const extra = typeof options.env === "function" ? await options.env(inner) : (options.env ?? {});
   const env: LegacyEnv = {
     DB: db,
     TEST_ROSTER: { members: [{ id: "a" }, { id: "b" }] },
     TEST_CATALOG: { dungeons: [{ id: "d", party_size: 5 }] },
+    ...extra,
   };
-  const users = {
-    a: await seedAccount(inner, { id: "user-a", characterIds: ["a"], now: NOW }),
-    b: await seedAccount(inner, { id: "user-b", characterIds: ["b"], now: NOW }),
-  };
+  const users: Record<string, SeededAccount> = {};
+  for (const [key, user] of Object.entries(options.users ?? DEFAULT_USERS))
+    users[key] = await seedAccount(inner, {
+      id: "user-" + key,
+      characterIds: [...user.characters],
+      now: NOW,
+      organizer: user.organizer ?? false,
+    });
   const steps: QueryCountStep[] = [];
-  const call = async (
-    name: string,
-    method: string,
-    path: string,
-    options: { user?: SeededAccount; body?: unknown; origin?: string } = {},
-  ) => {
+  const call = async (name: string, method: string, path: string, callOptions: CallOptions = {}) => {
     db.queries.length = 0;
-    const post = options.body !== undefined;
+    const payload = callOptions.raw ?? (callOptions.body === undefined ? undefined : JSON.stringify(callOptions.body));
     const response = await handle(
       new Request(HOST + path, {
         method,
         headers: {
-          ...(options.user ? options.user.headers(HOST, method) : {}),
-          ...(options.origin ? { Origin: options.origin } : {}),
-          ...(post ? { "Content-Type": "application/json" } : {}),
+          ...(callOptions.user ? callOptions.user.headers(HOST, method) : {}),
+          ...(callOptions.origin ? { Origin: callOptions.origin } : {}),
+          ...(payload === undefined ? {} : { "Content-Type": "application/json" }),
+          ...callOptions.headers,
         },
-        body: post ? JSON.stringify(options.body) : undefined,
+        body: payload,
       }),
       env,
-      NOW,
+      callOptions.now ?? NOW,
     );
     const statements = db.queries.map(({ via, sql }) => ({ via, sql: normalizeText(sql, { timestamps: true }) }));
     steps.push({ name, status: response.status, count: statements.length, statements });
-    return response.status === 204 ? null : ((await response.json()) as Proposed);
+    return response;
   };
-  return { users, steps, call, close: () => inner.close() };
+  return { env, inner, users, steps, call, close: () => inner.close() };
 }
 
-async function booking(handle: Handle): Promise<QueryCountStep[]> {
-  const { users, steps, call, close } = await fixture(handle);
-  await call("GET /agenda", "GET", "/agenda");
-  const proposed = await call("POST /propose", "POST", "/propose", {
-    user: users.a,
-    body: { request_id: "count-propose-1", slot: "2026-12-06/21:00", dungeon_id: "d" },
-  });
-  const group = proposed?.groups.find((candidate) => candidate.proposal_id);
-  await call("POST /reserve", "POST", "/reserve", {
-    user: users.b,
-    body: {
-      request_id: "count-reserve-1",
-      proposal_id: group?.proposal_id,
-      character_id: "b",
-      role: "healer",
-      revision: 1,
-    },
-  });
-  await call("GET /me", "GET", "/me", { user: users.b });
-  await call("GET /proposals/:id", "GET", `/proposals/${group?.proposal_id}`, { user: users.b });
-  await call("POST /completion", "POST", "/completion", {
-    user: users.b,
-    body: { request_id: "count-completion-1", character_id: "b", dungeon_id: "d", completed: true },
-  });
-  await call("POST /leave", "POST", "/leave", {
-    user: users.b,
-    body: { request_id: "count-leave-1", proposal_id: group?.proposal_id },
-  });
-  await call("POST /cancel", "POST", "/cancel", {
-    user: users.a,
-    body: { request_id: "count-cancel-1", slot: group?.slot, revision: group?.revision },
-  });
-  close();
-  return steps;
-}
+export type Fixture = Awaited<ReturnType<typeof fixture>>;
 
-async function rejected(handle: Handle): Promise<QueryCountStep[]> {
-  const { users, steps, call, close } = await fixture(handle);
-  await call("OPTIONS /agenda", "OPTIONS", "/agenda", { origin: HOST });
-  await call("GET /app/service.json", "GET", "/app/service.json");
-  await call("POST /reserve signed out", "POST", "/reserve", { body: { request_id: "count-signed-out-1" } });
-  await call("GET /nope", "GET", "/nope", { user: users.a });
-  await call("POST /nope", "POST", "/nope", { user: users.a, body: { request_id: "count-unknown-1" } });
-  close();
-  return steps;
-}
-
-export async function runQueryScenarios(handle: Handle): Promise<Record<string, QueryCountStep[]>> {
-  return { booking: await booking(handle), rejected: await rejected(handle) };
+export async function runQueryScenarios(
+  handle: Handle,
+  scenarios: ScenarioSet,
+): Promise<Record<string, QueryCountStep[]>> {
+  const recorded: Record<string, QueryCountStep[]> = {};
+  for (const [name, scenario] of Object.entries(scenarios)) recorded[name] = await scenario(handle);
+  return recorded;
 }

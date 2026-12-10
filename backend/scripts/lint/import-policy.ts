@@ -28,6 +28,7 @@ interface Target extends Location {
 const BUILTINS = new Set(builtinModules);
 const PLATFORM_PACKAGES = /^(?:cloudflare:|hono(?:\/|$)|@hono\/)/;
 const BRIDGE_FILE = /^modules\/[^/]+\/infrastructure\/legacy-(?:bridge|slot)\.ts$/;
+const BRIDGE_HELPERS: ReadonlySet<string> = new Set(["bridges/legacy-env.ts", "bridges/legacy-accounts.ts"]);
 const NODE_FREE: ReadonlySet<Area> = new Set(["module", "module-root", "shared", "shared-root", "bridges", "root"]);
 
 export function locate(relative: string): Location {
@@ -86,7 +87,7 @@ function moduleLayerAllowed(from: Location, to: Target): boolean {
         sharedIn(to, "domain", "application", "infrastructure") ||
         config(to) ||
         otherPublicApi(from, to) ||
-        (BRIDGE_FILE.test(from.file) && (to.file === "bridges/legacy-env.ts" || to.legacyMjs))
+        (BRIDGE_FILE.test(from.file) && (BRIDGE_HELPERS.has(to.file) || to.legacyMjs))
       );
     default:
       return false;

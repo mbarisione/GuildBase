@@ -6,3 +6,5 @@ import { createAccountsBridge } from "./infrastructure/legacy-bridge.ts";
 export function createAccountsModule(core: CoreDeps): ModuleInstance<AccountsApi> {
   return { api: createAccountsBridge(core) };
 }
+
+export { accountsLegacySlot, createAccountsLegacySlot } from "./infrastructure/legacy-slot.ts";

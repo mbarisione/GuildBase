@@ -14,7 +14,7 @@ installLegacySlots();
 export function composeApp(core: CoreDeps): AppDeps {
   const accounts = createAccountsModule(core);
   const telegram = createTelegramModule(core);
-  const collection = createCollectionModule(core);
+  const collection = createCollectionModule(core, { accounts: accounts.api });
   const publication = createPublicationModule(core, { collection: collection.api });
   const auction = createAuctionModule(core, { accounts: accounts.api });
   const booking = createBookingModule(core, {

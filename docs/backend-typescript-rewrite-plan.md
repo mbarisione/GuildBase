@@ -92,8 +92,8 @@ backend/
     app.ts                         createApp(deps): the §2.1 pipeline; mounts module routers in order
     composition.ts                 the composition root: core deps per request, then create<M>Module() in dependency order
     deps.ts                        types only: AppDeps, core ports, module APIs
-    bridges/                       Phase 1–2 only: coreFromLegacyEnv, legacy-slots.ts (the one place ported providers
-                                   are registered into backend/legacy-registry.mjs)
+    bridges/                       Phase 1–2 only: coreFromLegacyEnv, legacy-accounts.ts, legacy-slots.ts (the one place the
+                                   modules' legacy-slot.ts providers are registered into backend/legacy-registry.mjs)
     shared/
       domain/                      AppError(status, message), constants (DAY), small pure helpers
       application/                 ports: SqlDatabase, AtomicCommand, HttpClient, AssetStore, BackgroundTasks
@@ -130,14 +130,15 @@ authorizes (401) before its 405/413/400/404 checks (`worker.mjs:327-397`), so `a
 
 ### 3.2 Layer rules (custom ESLint rule with per-layer allow-lists, `scripts/lint/import-policy.ts`, plus `architecture.test.ts`)
 
-- Node built-ins must use the `node:` prefix; `src/*.ts` root files and `src/bridges/**` are importable only by
-  composition and platform code; dynamic `import()` follows the same rules as static imports.
-- `modules/<m>/module.ts` may import its own module's layers and other modules' `application/public.ts`.
-
+- Node built-ins must use the `node:` prefix and are allowed only in `platform/**`, `testing/**` and test files. Dynamic `import()` follows the same rules as static imports and needs a string literal.
+- `src/*.ts` root files import only what they compose: `app.ts` imports `shared/*` and `deps.ts`; `deps.ts` imports `shared/application` and the modules' `application/public.ts`; `composition.ts` imports `shared/application`, `deps.ts`, every `modules/*/module.ts` and `bridges/legacy-slots.ts`. Root files are importable only by `platform/**` (and by each other as above).
+- `bridges/**` (Phase 1–2 only) may import `shared/*`, other bridges, `modules/*/module.ts`, `modules/*/application/public.ts` and old `.mjs` files. Only composition (`legacy-slots.ts`) imports the bridges, plus the two files below.
+- A module's `infrastructure/legacy-bridge.ts` and `infrastructure/legacy-slot.ts` are the only module files that may import old `.mjs` files, `bridges/legacy-env.ts` and `bridges/legacy-accounts.ts`. A module reaches the registry only through its `legacy-slot.ts`, which `module.ts` re-exports (`module.ts` may import its own layers); `bridges/legacy-slots.ts` imports it from `module.ts`.
+- `modules/<m>/module.ts` may import its own module's layers, other modules' `application/public.ts` and `shared/*`.
 - `domain` imports only `domain`. `application` imports `domain`, `shared/domain` and `shared/application`. `infrastructure` and `http` may import `application`.
 - Other modules are imported only through `modules/*/application/public.ts`.
-- Only `platform/**` may import `cloudflare:*`, `node:*` and `@hono/node-server`.
-- `src/**` may never import `src/testing/**`.
+- Only `platform/**` may import `cloudflare:*` and `@hono/node-server`.
+- `src/**` may never import `src/testing/**`; `testing/**` and test files may import anything.
 
 ### 3.3 Cross-module APIs (from actual calls in the `.mjs` code)
 
@@ -148,6 +149,19 @@ authorizes (401) before its 405/413/400/404 checks (`worker.mjs:327-397`), so `a
 | `gameResponse(name, url, ttl, headers)`, `roster()`, `validateDungeon()` | publication | booking only |
 | `enqueue(cmd, actor, body, path, now)`, `enqueueWithdrawal(cmd, …)`, `readProposal(id)`, `status(p, now)`, `drain()`, `configured()` | telegram | booking, platform |
 | `cleanup(now)` | accounts, collection, auction, telegram | maintenance |
+
+Wiring in `module.ts` (frozen; every row was checked against the `Accounts.`, `Telegram.`, `Collection.` and `Auction.` calls in the old files):
+
+| `create<M>Module(core, apis)` | `apis` | Members called |
+| --- | --- | --- |
+| accounts, telegram | none | none |
+| collection | accounts | `authorize`, `owned` (`collection.mjs:388-389`, no `now`) |
+| publication | collection | `snapshotResponse`, `publishedVersion` |
+| auction | accounts | `authorize`, `refreshOwnership`, `owned` (`auction.mjs:458-460`) |
+| booking | accounts, publication, telegram | `session`, `csrf`, `refreshOwnership`, `owned`, `assertOwned`, `me`; `gameResponse`, `roster`, `validateDungeon`; `enqueue`, `enqueueWithdrawal`, `readProposal`, `status` |
+| maintenance | accounts, auction, collection, telegram | `cleanup` of each |
+
+`composition.ts` builds them in this order: accounts, telegram, collection, publication, auction, booking, maintenance. `platform` and `app.ts` additionally use `telegram.configured` and `telegram.drain`.
 
 Origin checks and organizer-role checks stay inside each module with their exact messages. Booking's order is
 session → origin → organizer role → CSRF (`worker.mjs:163-169`); a combined helper would change which 403 a request gets. Accounts and Telegram keep
@@ -241,7 +255,7 @@ Acceptance: every parity suite is green through the new entry points (`testing/l
 `npm run dev` and `npm run dev:worker` boot, and the old `.mjs` code is reached only through bridges and the registry.
 
 Phase 1 result: the reviewed foundation adds `module.ts` per module, `bridges/legacy-slots.ts`, a precise
-`PublicationApi`/`AccountsApi`, frozen query-count golden data (`testing/golden/query-count.golden.json`; the live old
+`PublicationApi`/`AccountsApi`, frozen query-count golden data (per module in `testing/golden/query-count/`; the live old
 handle cannot be the oracle once registry slots are filled), lazy collection signing keys, and Node start that fails
 fast on missing secrets for explicitly enabled features (except `GITHUB_COLLECTION_TOKEN`: collection without it serves
 published results, as today, with a startup warning). TypeScript is 6.0.x because `typescript-eslint` 8.x declares
@@ -256,9 +270,22 @@ Rules every Phase 2 agent follows (from the Phase 1 review):
 - Call `background.waitUntil(p)` as a method; never detach it.
 - The fixture clock rewrites `strftime(..., 'now')`; new SQL uses only the `'%s'` and `'%f'` formats on `'now'`.
 - No `g` flag on route regexes (the route table reuses them).
-- Add a query-count scenario for each ported route against the frozen golden; never regenerate golden files.
-- Register the module in `bridges/legacy-slots.ts` only once it is fully ported; edit only `modules/<m>/**`, that line,
-  and the module's facade in `testing/legacy/`.
+- Parallel safety, so five worktrees merge without conflicts. Each agent edits only `modules/<its modules>/**`, its
+  own facade in `testing/legacy/` and its own `testing/golden/query-count/<owner>.*` files (A accounts; B booking and
+  maintenance, plus `testing/legacy/worker.ts`; C auction; D telegram; E collection and publication). Frozen for Phase 2,
+  because the Phase 1 close-out already wired them: `application/public.ts` of every module, the `module.ts` signatures
+  (§3.3), `composition.ts`, `deps.ts`, `app.ts`, `bridges/**`, `shared/**`, `testing/legacy/{legacy-core,values}.ts`, the
+  shared golden harness (`query-scenarios.ts`, `command-sequence.ts`, `golden.ts`, `record-*.ts`) and the lint
+  policy. Needing one of them is a stop-and-ask, not an edit.
+- No new dependencies: `package.json` and `package-lock.json` stay untouched.
+- Golden files are never regenerated. A new scenario goes into the agent's own `<owner>.scenarios.ts` and is recorded
+  from the pure old handle, in a fresh process, with `node backend/src/testing/golden/record-query-count.ts <owner>`;
+  the diff of the golden file must show additions only (the recorder fails if an existing scenario changed). Details in
+  `testing/golden/README.md`.
+- Registry slots are pre-wired. When a module is **fully** ported, its agent replaces `null` in
+  `modules/<m>/infrastructure/legacy-slot.ts` with `createXLegacySlot(build)`; `build` makes the module api from a
+  `CoreDeps`. The adapter already defaults a missing `now` like the old code. Accounts, telegram and collection have
+  slots; auction, booking, maintenance and publication are reached by composition or the old `worker.mjs` only.
 
 **Phase 2 — modules** (parallel agents, one worktree each; an agent touches only its own `modules/<m>/` folder and facade):
 
@@ -273,13 +300,15 @@ Rules every Phase 2 agent follows (from the Phase 1 review):
 Because the other modules stay bridged, every worktree runs the full suite. Merge order is A, E, D, C, B: providers
 before consumers, and booking last because maintenance calls every module's cleanup.
 
-**Phase 3 — cutover** (one agent): remove the bridges and the old `.mjs` files and `build.mjs`. Point `main` in
+**Phase 3 — cutover** (one agent): first move what the facades still need (`LegacyEnv`, `coreFromLegacyEnv`) into
+`testing/legacy`. Then remove `installLegacySlots` from `composition.ts`, the slot tests in `composition.test.ts`, every
+`legacy-slot.ts`, `src/bridges/`, the bridges and the old `.mjs` files, `build.mjs` and its CI step. Point `main` in
 `wrangler.example.toml` and `wrangler.telegram-test.example.json` at `src/platform/workers/index.ts`. Update the
 CI workflow (Prettier globs, the test bundle, `wrangler deploy --dry-run`), the README sections "Local development" and
 "Personal deployment", and add a smoke test for the Dockerfile. Acceptance: all gates green on both adapters, and none
 of these remain: any `backend/*.mjs`, every `backend/*.d.mts`, `src/bridges/`,
 `modules/*/infrastructure/legacy-bridge.ts`, any `.mjs` import from `src/testing/legacy/` (the facades stay: they
-are the suites' permanent entry point, §5), `testing/golden/record-*.ts` (keep the golden JSON and its tests), the `start:devbackend` script, the bridge and `.mjs`
+are the suites' permanent entry point, §5), `testing/golden/record-*.ts` and the recorder checks in `query-count.test.ts` (keep the golden JSON, the scenarios and the pipeline comparison), the `start:devbackend` script, the bridge and `.mjs`
 allowances in `scripts/lint/import-policy.ts`, and the old-module oracle comparisons in `migrations.test.ts`,
 `calendar.test.ts` and `architecture.test.ts`.
 

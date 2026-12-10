@@ -13,6 +13,7 @@ export interface NodeSettings {
   readonly migrationsDir: string;
   readonly bindings: Record<string, unknown>;
   readonly generatedSecrets: readonly string[];
+  readonly missingSecrets: readonly string[];
 }
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -90,11 +91,15 @@ function ensureDevTokenKey(bindings: Record<string, unknown>, dataDir: string): 
   return generated ? ["BNET_TOKEN_KEY"] : [];
 }
 
-function assertRequiredSecrets(bindings: Record<string, unknown>): void {
-  const problems = REQUIRED_SECRETS.filter(({ enabled }) => enabled(bindings))
+function findMissingSecrets(bindings: Record<string, unknown>): string[] {
+  return REQUIRED_SECRETS.filter(({ enabled }) => enabled(bindings))
     .flatMap(({ names }) => names)
     .filter((name) => !bindings[name] || (name === "BNET_TOKEN_KEY" && !TOKEN_KEY.test(String(bindings[name]))))
     .map((name) => (bindings[name] ? `${name} (must be 64 hexadecimal characters)` : name));
+}
+
+function assertRequiredSecrets(bindings: Record<string, unknown>): void {
+  const problems = findMissingSecrets(bindings);
   if (problems.length)
     throw new Error(
       `Missing required secrets: ${problems.join(", ")}. Provide them through the environment; see .env.example.`,
@@ -130,6 +135,7 @@ export function readNodeSettings(
     migrationsDir: path.resolve(cwd, env.MIGRATIONS_DIR || DEFAULT_MIGRATIONS_DIR),
     bindings,
     generatedSecrets,
+    missingSecrets: secrets === "generate" ? findMissingSecrets(bindings) : [],
   };
 }
 
@@ -147,6 +153,10 @@ export function describeSettings(settings: NodeSettings): string[] {
     else lines.push(`${name}: ${typeof value === "string" ? value : "(json)"}`);
   }
   for (const name of settings.generatedSecrets) lines.push(`${name}: generated and stored in ${settings.dataDir}`);
+  if (settings.missingSecrets.length)
+    lines.push(
+      `warning: enabled features are missing secrets (${settings.missingSecrets.join(", ")}); they will not work until these are set, see .env.example`,
+    );
   if (settings.bindings.COLLECTION_ENABLED === "true" && !settings.bindings.GITHUB_COLLECTION_TOKEN)
     lines.push("warning: GITHUB_COLLECTION_TOKEN unset; published results are served but runs cannot be started");
   return lines;
