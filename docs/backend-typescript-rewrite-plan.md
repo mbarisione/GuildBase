@@ -90,7 +90,10 @@ backend/
   migrations/                      unchanged SQL
   src/
     app.ts                         createApp(deps): the §2.1 pipeline; mounts module routers in order
-    deps.ts                        AppDeps: config + ports + module APIs (the composition contract)
+    composition.ts                 the composition root: core deps per request, then create<M>Module() in dependency order
+    deps.ts                        types only: AppDeps, core ports, module APIs
+    bridges/                       Phase 1–2 only: coreFromLegacyEnv, legacy-slots.ts (the one place ported providers
+                                   are registered into backend/legacy-registry.mjs)
     shared/
       domain/                      AppError(status, message), constants (DAY), small pure helpers
       application/                 ports: SqlDatabase, AtomicCommand, HttpClient, AssetStore, BackgroundTasks
@@ -98,6 +101,7 @@ backend/
       http/                        json(), cors(), body readers with per-route limits, error envelopes
       config.ts                    Zod schema: bindings → typed Config (per request)
     modules/<name>/
+      module.ts                    create<M>Module(core, apis) → { api }: the only file that wires the module's layers
       domain/                      pure rules: no I/O, no Request, no SQL
       application/                 use cases; public.ts = the only cross-module entry point
       infrastructure/              SQL repositories, upstream clients
@@ -121,9 +125,14 @@ backend/
 - **Repositories:** `createXRepository(db: SqlDatabase)` returns an object of named query functions with explicit row types. SQL strings stay byte-equivalent to the old code where possible.
 - **Public API file:** `modules/<m>/application/public.ts`. Nothing else may be imported across modules.
 - **Naming:** files in `kebab-case.ts`, exported types in `PascalCase`, no default exports, `.ts` extensions in every relative import.
-- **Routing:** every module exports `createXRouter(deps): ModuleRouter`, where `type ModuleRouter = (request: Request, ctx: RequestContext) => Promise<Response | null>` and `null` means "not mine, continue". Inside a module, use the small typed route table in `shared/http/routes.ts` (method plus exact path or RegExp, mapped to a handler). `app.ts` is the §2.1 pipeline as a plain function `(request, ctx) => Promise<Response>`. There is no HTTP framework in the core: Hono's routing, automatic HEAD-for-GET, notFound and onError defaults would each need overriding for parity. Booking strips the trailing slash; the other modules don't. Accounts owns `/account/*` plus its five exact `/auth/*` routes; any other `/auth/*` path, or a wrong method on those five, falls through to booking (401).
+- **Routing:** every module exports `createXRouter(deps): ModuleRouter`, where `type ModuleRouter = (request: Request, ctx: RequestContext) => Promise<Response | null>` and `null` means "not mine, continue". Booking is terminal: `BookingApi.route` returns `Promise<Response>` because it
+authorizes (401) before its 405/413/400/404 checks (`worker.mjs:327-397`), so `app.ts` has no 404 fallback. Inside a module, use the small typed route table in `shared/http/routes.ts` (method plus exact path or RegExp, mapped to a handler). `app.ts` is the §2.1 pipeline as a plain function `(request, ctx) => Promise<Response>`. There is no HTTP framework in the core: Hono's routing, automatic HEAD-for-GET, notFound and onError defaults would each need overriding for parity. Booking strips the trailing slash; the other modules don't. Accounts owns `/account/*` plus its five exact `/auth/*` routes; any other `/auth/*` path, or a wrong method on those five, falls through to booking (401).
 
-### 3.2 Layer rules (ESLint, `no-restricted-imports` with per-glob overrides)
+### 3.2 Layer rules (custom ESLint rule with per-layer allow-lists, `scripts/lint/import-policy.ts`, plus `architecture.test.ts`)
+
+- Node built-ins must use the `node:` prefix; `src/*.ts` root files and `src/bridges/**` are importable only by
+  composition and platform code; dynamic `import()` follows the same rules as static imports.
+- `modules/<m>/module.ts` may import its own module's layers and other modules' `application/public.ts`.
 
 - `domain` imports only `domain`. `application` imports `domain`, `shared/domain` and `shared/application`. `infrastructure` and `http` may import `application`.
 - Other modules are imported only through `modules/*/application/public.ts`.
@@ -231,6 +240,26 @@ provider immediately. The slots hold stateless functions, so one process-wide ob
 Acceptance: every parity suite is green through the new entry points (`testing/legacy`, `platform/workers`),
 `npm run dev` and `npm run dev:worker` boot, and the old `.mjs` code is reached only through bridges and the registry.
 
+Phase 1 result: the reviewed foundation adds `module.ts` per module, `bridges/legacy-slots.ts`, a precise
+`PublicationApi`/`AccountsApi`, frozen query-count golden data (`testing/golden/query-count.golden.json`; the live old
+handle cannot be the oracle once registry slots are filled), lazy collection signing keys, and Node start that fails
+fast on missing secrets for explicitly enabled features (except `GITHUB_COLLECTION_TOKEN`: collection without it serves
+published results, as today, with a startup warning). TypeScript is 6.0.x because `typescript-eslint` 8.x declares
+`typescript >=4.8.4 <6.1.0`.
+
+Rules every Phase 2 agent follows (from the Phase 1 review):
+- Hash the raw parsed body, never Zod output: Zod strips unknown keys and the stored hash would change (§3.4).
+- Pass request values to SQL unchanged. No `?? null` to satisfy `SqlValue`; copy existing `|| null` exactly. D1 throws on
+  `undefined`, and that 503 is current behaviour.
+- Booking calls `telegram.enqueue` last inside `build`; `/leave` calls `enqueueWithdrawal` before the reservation delete.
+- Telegram's roster fetch uses the `game` HttpClient caller (`telegram.mjs:211`).
+- Call `background.waitUntil(p)` as a method; never detach it.
+- The fixture clock rewrites `strftime(..., 'now')`; new SQL uses only the `'%s'` and `'%f'` formats on `'now'`.
+- No `g` flag on route regexes (the route table reuses them).
+- Add a query-count scenario for each ported route against the frozen golden; never regenerate golden files.
+- Register the module in `bridges/legacy-slots.ts` only once it is fully ported; edit only `modules/<m>/**`, that line,
+  and the module's facade in `testing/legacy/`.
+
 **Phase 2 — modules** (parallel agents, one worktree each; an agent touches only its own `modules/<m>/` folder and facade):
 
 | Agent | Module(s) | Old source | Suites that must stay green |
@@ -247,7 +276,12 @@ before consumers, and booking last because maintenance calls every module's clea
 **Phase 3 — cutover** (one agent): remove the bridges and the old `.mjs` files and `build.mjs`. Point `main` in
 `wrangler.example.toml` and `wrangler.telegram-test.example.json` at `src/platform/workers/index.ts`. Update the
 CI workflow (Prettier globs, the test bundle, `wrangler deploy --dry-run`), the README sections "Local development" and
-"Personal deployment", and add a smoke test for the Dockerfile. Acceptance: all gates green on both adapters.
+"Personal deployment", and add a smoke test for the Dockerfile. Acceptance: all gates green on both adapters, and none
+of these remain: any `backend/*.mjs`, every `backend/*.d.mts`, `src/bridges/`,
+`modules/*/infrastructure/legacy-bridge.ts`, any `.mjs` import from `src/testing/legacy/` (the facades stay: they
+are the suites' permanent entry point, §5), `testing/golden/record-*.ts` (keep the golden JSON and its tests), the `start:devbackend` script, the bridge and `.mjs`
+allowances in `scripts/lint/import-policy.ts`, and the old-module oracle comparisons in `migrations.test.ts`,
+`calendar.test.ts` and `architecture.test.ts`.
 
 ## 7. Risks
 

@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import Telegram from '../backend/telegram.mjs';
-const {handle,cleanup}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
-import {localDB} from '../backend/local-db.mjs';
-import {agendaSlots} from '../backend/calendar.mjs';
+import Telegram from '../backend/src/testing/legacy/telegram.ts';
+const {handle,cleanup}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
+import {localDB} from '../backend/src/testing/legacy/values.ts';
+import {agendaSlots} from '../backend/src/testing/legacy/values.ts';
 import {seedAccount} from './support/session.mjs';
 const NOW=new Date('2026-12-01T10:00:00Z');
 async function setup(kind='supergroup'){
@@ -283,5 +283,5 @@ test('queued historical auction alerts cannot send through the new scheduled run
 const s=await setup('channel');try{
 const accountId=s.users[0].accountId;await s.env.DB.prepare("INSERT INTO auction_watches(id,account_id,item_id,target_copper,operator,created_at,updated_at) VALUES ('w',?,17056,200,'gte',?,?)").bind(accountId,NOW.toISOString(),NOW.toISOString()).run();
 await s.env.DB.prepare("INSERT INTO auction_alert_outbox(id,watch_id,account_id,item_id,item_name,operator,target_copper,observed_copper,observed_at,state,created_at,updated_at) VALUES ('old','w',?,17056,'Light Feather','gte',200,300,?,'pending',?,?)").bind(accountId,NOW.toISOString(),NOW.toISOString(),NOW.toISOString()).run();
-let upstream=0;s.env.TEST_AUCTION_FETCH=async()=>{upstream++;throw Error('must not fetch')};const pending=[];const runtime=(await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs')).default;runtime.scheduled({cron:'* * * * *'},s.env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(s.calls.length,0);assert.equal(upstream,0);assert.equal((await s.env.DB.prepare("SELECT state FROM auction_alert_outbox WHERE id='old'").first()).state,'pending');assert.equal(Telegram.drainAuctionAlerts,undefined);
+let upstream=0;s.env.TEST_AUCTION_FETCH=async()=>{upstream++;throw Error('must not fetch')};const pending=[];const runtime=(await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts')).default;runtime.scheduled({cron:'* * * * *'},s.env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(s.calls.length,0);assert.equal(upstream,0);assert.equal((await s.env.DB.prepare("SELECT state FROM auction_alert_outbox WHERE id='old'").first()).state,'pending');assert.equal(Telegram.drainAuctionAlerts,undefined);
 }finally{s.close()}});

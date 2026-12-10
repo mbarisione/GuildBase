@@ -1,0 +1,4089 @@
+{
+  "generatedBy": "backend/src/testing/golden/record-golden.ts",
+  "commands": [
+    {
+      "name": "propose-date-with-character",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-date-with-character",
+        "date": "2026-12-05",
+        "dungeon_id": "d",
+        "suggested_time": "21:00",
+        "character_id": "a",
+        "role": "tank"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-date-with-character",
+        "date": "2026-12-05",
+        "dungeon_id": "d",
+        "suggested_time": "21:00",
+        "character_id": "a",
+        "role": "tank",
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "b46fd1840ee1fab886d9e323b6ba9746c0a03b82df829e94d096854d4cb8e0a2",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-date-with-character",
+            "b46fd1840ee1fab886d9e323b6ba9746c0a03b82df829e94d096854d4cb8e0a2"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-04T23:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05",
+            "21:00",
+            "2026-12-05T23:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "a",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "a",
+            "tank",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-date-with-character",
+            "b46fd1840ee1fab886d9e323b6ba9746c0a03b82df829e94d096854d4cb8e0a2",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-slot",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-slot",
+        "slot": "2026-12-06/21:00",
+        "dungeon_id": "d"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-slot",
+        "slot": "2026-12-06/21:00",
+        "dungeon_id": "d"
+      },
+      "bodyHash": "fd3829d045e0378e82e9db9203eb145cace4a0d7f6ce77358131dd5fc25e39f5",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-slot",
+            "fd3829d045e0378e82e9db9203eb145cace4a0d7f6ce77358131dd5fc25e39f5"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-06T20:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-slot",
+            "fd3829d045e0378e82e9db9203eb145cace4a0d7f6ce77358131dd5fc25e39f5",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-slot-with-character",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-slot-with-character",
+        "slot": "2026-12-06/23:00",
+        "dungeon_id": "d",
+        "character_id": "a",
+        "role": "dps"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-slot-with-character",
+        "slot": "2026-12-06/23:00",
+        "dungeon_id": "d",
+        "character_id": "a",
+        "role": "dps"
+      },
+      "bodyHash": "f20810791d7a2337c712108c17b3a153ca243b10cd855c3332e91e66e3eddc41",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-slot-with-character",
+            "f20810791d7a2337c712108c17b3a153ca243b10cd855c3332e91e66e3eddc41"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "2026-12-06/23:00",
+            "2026-12-06T22:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "a",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "a",
+            "dps",
+            "2026-12-06/23:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "2026-12-06/23:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-slot-with-character",
+            "f20810791d7a2337c712108c17b3a153ca243b10cd855c3332e91e66e3eddc41",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-date",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-date",
+        "date": "2026-12-07",
+        "dungeon_id": "e"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-date",
+        "date": "2026-12-07",
+        "dungeon_id": "e",
+        "slot": "e8c9df5e-e594-ef41-d6d8-3b754dc881dc"
+      },
+      "bodyHash": "1bd11c4ed576a0157b7e7223f32ce1a1ac370b67aec41cda9fdc050244b5bba7",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-propose-date",
+            "1bd11c4ed576a0157b7e7223f32ce1a1ac370b67aec41cda9fdc050244b5bba7"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-07",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "2026-12-06T23:00:00.000Z",
+            "e",
+            "user-b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "2026-12-07",
+            null,
+            "2026-12-07T23:00:00.000Z",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/propose",
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "e8c9df5e-e594-ef41-d6d8-3b754dc881dc",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-propose-date",
+            "1bd11c4ed576a0157b7e7223f32ce1a1ac370b67aec41cda9fdc050244b5bba7",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "reserve",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/reserve",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-reserve",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 1
+      },
+      "resolvedBody": {
+        "request_id": "golden-reserve",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 1,
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "c236086ca10da0539d227304bf98b15bba9c28decf2e97747e50675f8a28293f",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-reserve",
+            "c236086ca10da0539d227304bf98b15bba9c28decf2e97747e50675f8a28293f"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            1,
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "b",
+            "healer",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            1,
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/reserve",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-reserve",
+            "c236086ca10da0539d227304bf98b15bba9c28decf2e97747e50675f8a28293f",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "suggested-time",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/suggested-time",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-suggested-time",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "suggested_time": "22:30"
+      },
+      "resolvedBody": {
+        "request_id": "golden-suggested-time",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "suggested_time": "22:30",
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "28ec5fdb78c74067ebcbc5066015ac1a823c784ecad0d4acfcaa0854cd3277e0",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-suggested-time",
+            "28ec5fdb78c74067ebcbc5066015ac1a823c784ecad0d4acfcaa0854cd3277e0"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            1,
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "22:30",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/suggested-time",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-suggested-time",
+            "28ec5fdb78c74067ebcbc5066015ac1a823c784ecad0d4acfcaa0854cd3277e0",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-suggested-time"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "enrollment-close",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/enrollment",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-enrollment-close",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "closed": true
+      },
+      "resolvedBody": {
+        "request_id": "golden-enrollment-close",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "closed": true,
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "544684a3c467c0d406d71ee015d000d28b848495ebd4b250e5814f628fb2dcc4",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-enrollment-close",
+            "544684a3c467c0d406d71ee015d000d28b848495ebd4b250e5814f628fb2dcc4"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            1,
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            1,
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/enrollment",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-enrollment-close",
+            "544684a3c467c0d406d71ee015d000d28b848495ebd4b250e5814f628fb2dcc4",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "enrollment-open",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/enrollment",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-enrollment-open",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "closed": false
+      },
+      "resolvedBody": {
+        "request_id": "golden-enrollment-open",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "closed": false,
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "470bc3a6f550ed3a75aee9d0b062b4fe9993eb7c9ffe0db41b173e618885ab43",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-enrollment-open",
+            "470bc3a6f550ed3a75aee9d0b062b4fe9993eb7c9ffe0db41b173e618885ab43"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            1,
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            0,
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/enrollment",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-enrollment-open",
+            "470bc3a6f550ed3a75aee9d0b062b4fe9993eb7c9ffe0db41b173e618885ab43",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "edit-proposal",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/edit-proposal",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-edit-proposal",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "dungeon_id": "e",
+        "suggested_time": "22:00",
+        "expected_time": "22:30"
+      },
+      "resolvedBody": {
+        "request_id": "golden-edit-proposal",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "revision": 1,
+        "dungeon_id": "e",
+        "suggested_time": "22:00",
+        "expected_time": "22:30",
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "750a24f6f504be5ac6296633e7a24ed102fa99ef1a8b610c0a3428eebe758dc5",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-edit-proposal",
+            "750a24f6f504be5ac6296633e7a24ed102fa99ef1a8b610c0a3428eebe758dc5"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            1,
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "22:30",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "22:00",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e",
+            "e",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/edit-proposal",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-edit-proposal",
+            "750a24f6f504be5ac6296633e7a24ed102fa99ef1a8b610c0a3428eebe758dc5",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "change-dungeon",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/change-dungeon",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-change-dungeon",
+        "slot": "2026-12-06/21:00",
+        "revision": 1,
+        "dungeon_id": "e"
+      },
+      "resolvedBody": {
+        "request_id": "golden-change-dungeon",
+        "slot": "2026-12-06/21:00",
+        "revision": 1,
+        "dungeon_id": "e"
+      },
+      "bodyHash": "2b5a908a04ee21e697f3b8e6ced8592c1416160fbdc92b08e5a438fa9942a22a",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-change-dungeon",
+            "2b5a908a04ee21e697f3b8e6ced8592c1416160fbdc92b08e5a438fa9942a22a"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            1,
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET dungeon_id=?,revision=revision+1,updated_at=? WHERE slot=? AND dungeon_id<>? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "e",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/change-dungeon",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-change-dungeon",
+            "2b5a908a04ee21e697f3b8e6ced8592c1416160fbdc92b08e5a438fa9942a22a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "leave",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/leave",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-leave",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "resolvedBody": {
+        "request_id": "golden-leave",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "9e26e6cf15ea8232046db5b9828f1a3c9a28c757496587e930d6741234503ab8",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-leave",
+            "9e26e6cf15ea8232046db5b9828f1a3c9a28c757496587e930d6741234503ab8"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "UPDATE telegram_vacancies SET obsolete=1 WHERE parent_id IN(SELECT id FROM proposal_instances WHERE slot=?) AND seat IN(SELECT seat FROM reservations WHERE slot=? AND participant_id=?) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_vacancies(proposal_id,parent_id,seat,state,updated_at)\n    SELECT ?,p.id,r.seat,?,? FROM reservations r JOIN groups g ON g.slot=r.slot JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1\n    WHERE r.slot=? AND r.participant_id=? AND g.cancelled=0 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/leave",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-leave",
+            "9e26e6cf15ea8232046db5b9828f1a3c9a28c757496587e930d6741234503ab8",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-leave"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "reserve-again",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/reserve",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-reserve-again",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 2
+      },
+      "resolvedBody": {
+        "request_id": "golden-reserve-again",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 2,
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "43328dd39e661c2bc4898b1e8847bd3d9db300899c86ffba36cd6e3974608d33",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-reserve-again",
+            "43328dd39e661c2bc4898b1e8847bd3d9db300899c86ffba36cd6e3974608d33"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            2,
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "b",
+            "healer",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            2,
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/reserve",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-reserve-again",
+            "43328dd39e661c2bc4898b1e8847bd3d9db300899c86ffba36cd6e3974608d33",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "admin-correct",
+      "telegram": "disabled",
+      "actorId": "user-o",
+      "path": "/admin/correct",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-admin-correct",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "participant_id": "user-b"
+      },
+      "resolvedBody": {
+        "request_id": "golden-admin-correct",
+        "proposal_id": "96d5929f-cf01-dc76-fb27-467137f354aa",
+        "participant_id": "user-b",
+        "slot": "96d5929f-cf01-dc76-fb27-467137f354aa"
+      },
+      "bodyHash": "6ac5472284dcf2e872ca28dab4c6284bdcc879289d61ff814221fb867908c9ce",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-o",
+            "golden-admin-correct",
+            "6ac5472284dcf2e872ca28dab4c6284bdcc879289d61ff814221fb867908c9ce"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-b",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-o",
+            "/admin/correct",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "2026-12-05T20:00:00.000Z",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "96d5929f-cf01-dc76-fb27-467137f354aa",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-o",
+            "golden-admin-correct",
+            "6ac5472284dcf2e872ca28dab4c6284bdcc879289d61ff814221fb867908c9ce",
+            "2026-12-05T20:00:00.000Z",
+            "user-o",
+            "golden-admin-correct"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "cancel",
+      "telegram": "disabled",
+      "actorId": "user-a",
+      "path": "/cancel",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-cancel",
+        "slot": "2026-12-06/21:00",
+        "revision": 2
+      },
+      "resolvedBody": {
+        "request_id": "golden-cancel",
+        "slot": "2026-12-06/21:00",
+        "revision": 2
+      },
+      "bodyHash": "2918f0f2473bff194399c0161503bcf107f40ddb4836f0d27d6f8fedd64659a8",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-cancel",
+            "2918f0f2473bff194399c0161503bcf107f40ddb4836f0d27d6f8fedd64659a8"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            2,
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/cancel",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "disabled",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-cancel",
+            "2918f0f2473bff194399c0161503bcf107f40ddb4836f0d27d6f8fedd64659a8",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-cancel"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-true",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-true",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": true
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-true",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": true
+      },
+      "bodyHash": "300e3313de06ec526409c259aae2df80d9c4a1c5fa9a047bca06d7aa38df6d74",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-true",
+            "300e3313de06ec526409c259aae2df80d9c4a1c5fa9a047bca06d7aa38df6d74"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-true"
+          ]
+        },
+        {
+          "sql": "INSERT INTO completions SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET confirmed_at=excluded.confirmed_at,participant_id=excluded.participant_id",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-true"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-true",
+            "300e3313de06ec526409c259aae2df80d9c4a1c5fa9a047bca06d7aa38df6d74",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-false",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-false",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": false
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-false",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": false
+      },
+      "bodyHash": "e99e6e06d1be7e8a02a641ebfa052086dd4b1e4f936281541b7eee0e8954eafd",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-false",
+            "e99e6e06d1be7e8a02a641ebfa052086dd4b1e4f936281541b7eee0e8954eafd"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-false"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-false"
+          ]
+        },
+        {
+          "sql": "INSERT INTO completion_overrides SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET participant_id=excluded.participant_id,updated_at=excluded.updated_at",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-false",
+            "e99e6e06d1be7e8a02a641ebfa052086dd4b1e4f936281541b7eee0e8954eafd",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-null",
+      "telegram": "disabled",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-null",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": null
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-null",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": null
+      },
+      "bodyHash": "9bf48fdc14a11e130567a6d36dd37b7890817a0367ff1c4b537d8b967b9417cd",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-null",
+            "9bf48fdc14a11e130567a6d36dd37b7890817a0367ff1c4b537d8b967b9417cd"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-null"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-null"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-null"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-null"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-null",
+            "9bf48fdc14a11e130567a6d36dd37b7890817a0367ff1c4b537d8b967b9417cd",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-null"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-date-with-character-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-date-with-character-telegram",
+        "date": "2026-12-05",
+        "dungeon_id": "d",
+        "suggested_time": "21:00",
+        "character_id": "a",
+        "role": "tank"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-date-with-character-telegram",
+        "date": "2026-12-05",
+        "dungeon_id": "d",
+        "suggested_time": "21:00",
+        "character_id": "a",
+        "role": "tank",
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "5c03e8ae691526ada822142fe8b97886ee3a4a2b5512c2a26c9d2bbfef4ea6b9",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-date-with-character-telegram",
+            "5c03e8ae691526ada822142fe8b97886ee3a4a2b5512c2a26c9d2bbfef4ea6b9"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-04T23:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05",
+            "21:00",
+            "2026-12-05T23:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "a",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "a",
+            "tank",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-date-with-character-telegram",
+            "5c03e8ae691526ada822142fe8b97886ee3a4a2b5512c2a26c9d2bbfef4ea6b9",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-date-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-slot-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-slot-telegram",
+        "slot": "2026-12-06/21:00",
+        "dungeon_id": "d"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-slot-telegram",
+        "slot": "2026-12-06/21:00",
+        "dungeon_id": "d"
+      },
+      "bodyHash": "fc327bd997600c7cabca2fbfaf7de59031a8e2de09abad12ba88edbc9efb86f8",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-slot-telegram",
+            "fc327bd997600c7cabca2fbfaf7de59031a8e2de09abad12ba88edbc9efb86f8"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-06T20:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-slot-telegram",
+            "fc327bd997600c7cabca2fbfaf7de59031a8e2de09abad12ba88edbc9efb86f8",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-slot-with-character-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-slot-with-character-telegram",
+        "slot": "2026-12-06/23:00",
+        "dungeon_id": "d",
+        "character_id": "a",
+        "role": "dps"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-slot-with-character-telegram",
+        "slot": "2026-12-06/23:00",
+        "dungeon_id": "d",
+        "character_id": "a",
+        "role": "dps"
+      },
+      "bodyHash": "a377d8ef649ce5fb57c7f0dc88cee979e973a8b34ce52544c62cf222dfb618e9",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-propose-slot-with-character-telegram",
+            "a377d8ef649ce5fb57c7f0dc88cee979e973a8b34ce52544c62cf222dfb618e9"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "2026-12-06/23:00",
+            "2026-12-06T22:00:00.000Z",
+            "d",
+            "user-a",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "a",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "a",
+            "dps",
+            "2026-12-06/23:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/propose",
+            "2026-12-06/23:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/23:00",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-propose-slot-with-character-telegram",
+            "a377d8ef649ce5fb57c7f0dc88cee979e973a8b34ce52544c62cf222dfb618e9",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-propose-slot-with-character-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "propose-date-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/propose",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-propose-date-telegram",
+        "date": "2026-12-07",
+        "dungeon_id": "e"
+      },
+      "resolvedBody": {
+        "request_id": "golden-propose-date-telegram",
+        "date": "2026-12-07",
+        "dungeon_id": "e",
+        "slot": "43edcd24-319a-b406-17f5-313f497993a7"
+      },
+      "bodyHash": "00663da83dea2286effe899cb4e6d55db5a92b224ec6546d7e51372a5f92e6c4",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-propose-date-telegram",
+            "00663da83dea2286effe899cb4e6d55db5a92b224ec6546d7e51372a5f92e6c4"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN ((SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-07",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at",
+          "values": [
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "2026-12-06T23:00:00.000Z",
+            "e",
+            "user-b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "2026-12-07",
+            null,
+            "2026-12-07T23:00:00.000Z",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/propose",
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET is_current=0 WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "43edcd24-319a-b406-17f5-313f497993a7",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-propose-date-telegram",
+            "00663da83dea2286effe899cb4e6d55db5a92b224ec6546d7e51372a5f92e6c4",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-propose-date-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "reserve-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/reserve",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-reserve-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 1
+      },
+      "resolvedBody": {
+        "request_id": "golden-reserve-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 1,
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "a434be60c123af96bc308aaa71124913f728af56ed01f1ca586e62960ee142e2",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-reserve-telegram",
+            "a434be60c123af96bc308aaa71124913f728af56ed01f1ca586e62960ee142e2"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            1,
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "b",
+            "healer",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            1,
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/reserve",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-reserve-telegram",
+            "a434be60c123af96bc308aaa71124913f728af56ed01f1ca586e62960ee142e2",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "suggested-time-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/suggested-time",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-suggested-time-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "suggested_time": "22:30"
+      },
+      "resolvedBody": {
+        "request_id": "golden-suggested-time-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "suggested_time": "22:30",
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "e375f5311036a6c40f6b3f96abc2d68ab3dae64f457f19e1c550dfb268fd7d2c",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-suggested-time-telegram",
+            "e375f5311036a6c40f6b3f96abc2d68ab3dae64f457f19e1c550dfb268fd7d2c"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            1,
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "22:30",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/suggested-time",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-suggested-time-telegram",
+            "e375f5311036a6c40f6b3f96abc2d68ab3dae64f457f19e1c550dfb268fd7d2c",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-suggested-time-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "enrollment-close-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/enrollment",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-enrollment-close-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "closed": true
+      },
+      "resolvedBody": {
+        "request_id": "golden-enrollment-close-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "closed": true,
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "e65011415ef8b1244407cd8551c9f99f8341aa8fb3626da2178c56e6c2ca16ae",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-enrollment-close-telegram",
+            "e65011415ef8b1244407cd8551c9f99f8341aa8fb3626da2178c56e6c2ca16ae"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            1,
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            1,
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/enrollment",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-enrollment-close-telegram",
+            "e65011415ef8b1244407cd8551c9f99f8341aa8fb3626da2178c56e6c2ca16ae",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-close-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "enrollment-open-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/enrollment",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-enrollment-open-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "closed": false
+      },
+      "resolvedBody": {
+        "request_id": "golden-enrollment-open-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "closed": false,
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "61aff109e1b5795a4369c71b566726cfed8bb21a28d3a36970634f08c402bd88",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-enrollment-open-telegram",
+            "61aff109e1b5795a4369c71b566726cfed8bb21a28d3a36970634f08c402bd88"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            1,
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            0,
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/enrollment",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-enrollment-open-telegram",
+            "61aff109e1b5795a4369c71b566726cfed8bb21a28d3a36970634f08c402bd88",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-enrollment-open-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "edit-proposal-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/edit-proposal",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-edit-proposal-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "dungeon_id": "e",
+        "suggested_time": "22:00",
+        "expected_time": "22:30"
+      },
+      "resolvedBody": {
+        "request_id": "golden-edit-proposal-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "revision": 1,
+        "dungeon_id": "e",
+        "suggested_time": "22:00",
+        "expected_time": "22:30",
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "3bc60bddc7a9044742fdfb93f7ab3dc8fd2b0066f02a33f4222b1ee4e806b7d8",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-edit-proposal-telegram",
+            "3bc60bddc7a9044742fdfb93f7ab3dc8fd2b0066f02a33f4222b1ee4e806b7d8"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            1,
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "22:30",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE day_proposals SET suggested_time=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "22:00",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e",
+            "e",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/edit-proposal",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-edit-proposal-telegram",
+            "3bc60bddc7a9044742fdfb93f7ab3dc8fd2b0066f02a33f4222b1ee4e806b7d8",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-edit-proposal-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "change-dungeon-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/change-dungeon",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-change-dungeon-telegram",
+        "slot": "2026-12-06/21:00",
+        "revision": 1,
+        "dungeon_id": "e"
+      },
+      "resolvedBody": {
+        "request_id": "golden-change-dungeon-telegram",
+        "slot": "2026-12-06/21:00",
+        "revision": 1,
+        "dungeon_id": "e"
+      },
+      "bodyHash": "fbbd266a0f5eddf21ea0a4d977c8adcf077536fcd117f3ddf887ff3124ba90fe",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-change-dungeon-telegram",
+            "fbbd266a0f5eddf21ea0a4d977c8adcf077536fcd117f3ddf887ff3124ba90fe"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            1,
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET dungeon_id=?,revision=revision+1,updated_at=? WHERE slot=? AND dungeon_id<>? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "e",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "e",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/change-dungeon",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-change-dungeon-telegram",
+            "fbbd266a0f5eddf21ea0a4d977c8adcf077536fcd117f3ddf887ff3124ba90fe",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-change-dungeon-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "leave-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/leave",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-leave-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "resolvedBody": {
+        "request_id": "golden-leave-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "b6736da5aad703c7f930fddc5e64e23cdb4ca424b52e9eaf0ed6c5bfb70de349",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-leave-telegram",
+            "b6736da5aad703c7f930fddc5e64e23cdb4ca424b52e9eaf0ed6c5bfb70de349"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE telegram_vacancies SET obsolete=1 WHERE parent_id IN(SELECT id FROM proposal_instances WHERE slot=?) AND seat IN(SELECT seat FROM reservations WHERE slot=? AND participant_id=?) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_vacancies(proposal_id,parent_id,seat,state,updated_at)\n    SELECT ?,p.id,r.seat,?,? FROM reservations r JOIN groups g ON g.slot=r.slot JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1\n    WHERE r.slot=? AND r.participant_id=? AND g.cancelled=0 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/leave",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-leave-telegram",
+            "b6736da5aad703c7f930fddc5e64e23cdb4ca424b52e9eaf0ed6c5bfb70de349",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-leave-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "reserve-again-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/reserve",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-reserve-again-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 2
+      },
+      "resolvedBody": {
+        "request_id": "golden-reserve-again-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "character_id": "b",
+        "role": "healer",
+        "revision": 2,
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "1e5bb1cde994d8bedbe10cbac32e5fe444e50dd83560e97073154ffe3211d3a2",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-reserve-again-telegram",
+            "1e5bb1cde994d8bedbe10cbac32e5fe444e50dd83560e97073154ffe3211d3a2"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            2,
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)\n    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)\n    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "b",
+            "healer",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            2,
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/reserve",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-reserve-again-telegram",
+            "1e5bb1cde994d8bedbe10cbac32e5fe444e50dd83560e97073154ffe3211d3a2",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-reserve-again-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "admin-correct-telegram",
+      "telegram": "pending",
+      "actorId": "user-o",
+      "path": "/admin/correct",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-admin-correct-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "participant_id": "user-b"
+      },
+      "resolvedBody": {
+        "request_id": "golden-admin-correct-telegram",
+        "proposal_id": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+        "participant_id": "user-b",
+        "slot": "2c76a839-47b7-cbd6-a2a9-184e0a9acab1"
+      },
+      "bodyHash": "143d49099ddd4e61730cdb7577f25539fb59d32147d94aacf2509157fe9c9992",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-o",
+            "golden-admin-correct-telegram",
+            "143d49099ddd4e61730cdb7577f25539fb59d32147d94aacf2509157fe9c9992"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND participant_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-b",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-o",
+            "/admin/correct",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "2026-12-05T20:00:00.000Z",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2c76a839-47b7-cbd6-a2a9-184e0a9acab1",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-o",
+            "golden-admin-correct-telegram",
+            "143d49099ddd4e61730cdb7577f25539fb59d32147d94aacf2509157fe9c9992",
+            "2026-12-05T20:00:00.000Z",
+            "user-o",
+            "golden-admin-correct-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "cancel-telegram",
+      "telegram": "pending",
+      "actorId": "user-a",
+      "path": "/cancel",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-cancel-telegram",
+        "slot": "2026-12-06/21:00",
+        "revision": 2
+      },
+      "resolvedBody": {
+        "request_id": "golden-cancel-telegram",
+        "slot": "2026-12-06/21:00",
+        "revision": 2
+      },
+      "bodyHash": "08e9fed6cf9e9621b05ac3ca3a7be527758fae521b9cf8709b209949735d3b42",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-a",
+            "golden-cancel-telegram",
+            "08e9fed6cf9e9621b05ac3ca3a7be527758fae521b9cf8709b209949735d3b42"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T19:00:00.000Z",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            2,
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM reservations WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-a",
+            "/cancel",
+            "2026-12-06/21:00",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at",
+          "values": [
+            "pending",
+            "2026-12-05T20:00:00.000Z",
+            "2026-12-06/21:00",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-a",
+            "golden-cancel-telegram",
+            "08e9fed6cf9e9621b05ac3ca3a7be527758fae521b9cf8709b209949735d3b42",
+            "2026-12-05T20:00:00.000Z",
+            "user-a",
+            "golden-cancel-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-true-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-true-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": true
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-true-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": true
+      },
+      "bodyHash": "c55629ad0b483e5210ff3c8d5134e6e092418d9e75b9de0c4766ac7604dfe60d",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-true-telegram",
+            "c55629ad0b483e5210ff3c8d5134e6e092418d9e75b9de0c4766ac7604dfe60d"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-true-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO completions SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET confirmed_at=excluded.confirmed_at,participant_id=excluded.participant_id",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-true-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-true-telegram",
+            "c55629ad0b483e5210ff3c8d5134e6e092418d9e75b9de0c4766ac7604dfe60d",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-true-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-false-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-false-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": false
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-false-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": false
+      },
+      "bodyHash": "02e667e07b6657fae642d28cb13558007d251951ea8c2ed4a3f4f779182f11c5",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-false-telegram",
+            "02e667e07b6657fae642d28cb13558007d251951ea8c2ed4a3f4f779182f11c5"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-false-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-false-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO completion_overrides SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(character_id,dungeon_id) DO UPDATE SET participant_id=excluded.participant_id,updated_at=excluded.updated_at",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-false-telegram",
+            "02e667e07b6657fae642d28cb13558007d251951ea8c2ed4a3f4f779182f11c5",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-false-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    },
+    {
+      "name": "completion-null-telegram",
+      "telegram": "pending",
+      "actorId": "user-b",
+      "path": "/completion",
+      "now": "2026-12-05T20:00:00.000Z",
+      "requestBody": {
+        "request_id": "golden-completion-null-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": null
+      },
+      "resolvedBody": {
+        "request_id": "golden-completion-null-telegram",
+        "character_id": "b",
+        "dungeon_id": "d",
+        "completed": null
+      },
+      "bodyHash": "1f1dac737bc4f88a5b54af3136b8fd3919eceabad4d9918f541ea6f559ddd216",
+      "statements": [
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END",
+          "values": [
+            "user-b",
+            "golden-completion-null-telegram",
+            "1f1dac737bc4f88a5b54af3136b8fd3919eceabad4d9918f541ea6f559ddd216"
+          ]
+        },
+        {
+          "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "user-b",
+            "golden-completion-null-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-null-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "b",
+            "d",
+            "user-b",
+            "golden-completion-null-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "<uuid>",
+            "user-b",
+            "/completion",
+            "b",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-null-telegram"
+          ]
+        },
+        {
+          "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)",
+          "values": [
+            "user-b",
+            "golden-completion-null-telegram",
+            "1f1dac737bc4f88a5b54af3136b8fd3919eceabad4d9918f541ea6f559ddd216",
+            "2026-12-05T20:00:00.000Z",
+            "user-b",
+            "golden-completion-null-telegram"
+          ]
+        },
+        {
+          "sql": "DELETE FROM _checks",
+          "values": []
+        }
+      ]
+    }
+  ]
+}

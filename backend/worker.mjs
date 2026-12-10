@@ -1,8 +1,6 @@
-import Collection from "./collection.mjs";
+import { Accounts, Collection, Telegram } from "./legacy-registry.mjs";
 import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
-import Accounts from "./account.mjs";
 import Auction from "./auction.mjs";
-import Telegram from "./telegram.mjs";
 const DAY = 86400000;
 const json = (value, status = 200, headers = {}) =>
   new Response(JSON.stringify(value), {

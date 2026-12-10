@@ -1,10 +1,26 @@
 {
   "name": "guildbase",
   "private": true,
+  "workspaces": [
+    "backend"
+  ],
+  "engines": {
+    "node": ">=24.12"
+  },
   "scripts": {
     "start:devbackend": "node --input-type=module -e \"import crypto from 'node:crypto'; process.env.BNET_TOKEN_KEY ??= crypto.randomBytes(32).toString('hex'); await import('./backend/local-server.mjs');\"",
-    "format": "prettier --write \"{web,backend}/**/*.{js,mjs,cjs}\"",
-    "lint": "prettier --check \"{web,backend}/**/*.{js,mjs,cjs}\""
+    "dev": "node --watch --env-file-if-exists=.env backend/src/platform/node/main.ts --dev",
+    "dev:worker": "node backend/scripts/dev-worker.ts",
+    "test": "npm run test:unit && npm run test:suites",
+    "test:unit": "node --test \"backend/src/**/*.test.ts\"",
+    "test:suites": "node --test \"tests/*.test.mjs\"",
+    "test:worker": "node backend/scripts/bundle.ts test-worker && GUILDBASE_WORKER_MODULE=../backend/dist/test-worker/index.js node --test \"tests/!(reference-assets|test-snapshot).test.mjs\"",
+    "check:imports": "node scripts/check-imports.mjs",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck:workers -w backend",
+    "build": "node backend/scripts/bundle.ts worker && node backend/scripts/bundle.ts node",
+    "db:migrate": "node --env-file-if-exists=.env backend/src/platform/node/migrate.ts",
+    "format": "prettier --write \"{web,backend}/**/*.{js,mjs,cjs,ts,mts}\"",
+    "lint": "npm run lint -w backend && prettier --check \"{web,backend}/**/*.{js,mjs,cjs,ts,mts}\""
   },
   "devDependencies": {
     "prettier": "^3.7.4"

@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {localDB} from '../backend/local-db.mjs';
-import {agendaDays} from '../backend/calendar.mjs';
-import Telegram from '../backend/telegram.mjs';
+import {localDB} from '../backend/src/testing/legacy/values.ts';
+import {agendaDays} from '../backend/src/testing/legacy/values.ts';
+import Telegram from '../backend/src/testing/legacy/telegram.ts';
 import {seedAccount} from './support/session.mjs';
-const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
+const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
 async function setup(){
  const now=new Date('2026-12-05T20:00:00Z'),HOST='https://fixture.invalid';
  const env={DB:localDB(),TEST_ROSTER:{members:[{id:'a'},{id:'b'}]},TEST_CATALOG:{dungeons:[{id:'d',party_size:5},{id:'e',party_size:5}]}};

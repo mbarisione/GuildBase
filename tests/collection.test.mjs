@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import Collection from '../backend/collection.mjs';import {localDB} from '../backend/local-db.mjs';
+import Collection from '../backend/src/testing/legacy/collection.ts';import {localDB} from '../backend/src/testing/legacy/values.ts';
 const env=()=>({DB:localDB(),APP_URL:'https://fixture/app/',GUILDBASE_ENV:'test',COLLECTION_ENABLED:'true',COLLECTION_REF:'main',GITHUB_COLLECTION_TOKEN:'test-only-not-real',TEST_COLLECTION_FETCH:async()=>new Response(null,{status:204})});
 async function prepared(){const e=env();const job=await Collection.claim(e,'1',null);return {e,job:job.job};}
 function snapshot(at){const site={members:[{id:'one',level:38}],events:[],scan:{status:'partial'},generated_at:at,last_success_at:at};return {success:true,observed_at:at,snapshots:[{name:'site.json',body:JSON.stringify(site)},{name:'dashboard.json',body:JSON.stringify(site)}]};}

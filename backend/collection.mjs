@@ -1,4 +1,4 @@
-import Accounts from "./account.mjs";
+import { Accounts } from "./legacy-registry.mjs";
 const REPO = "mbarisione/GuildBase",
   ISSUER = "https://token.actions.githubusercontent.com";
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",

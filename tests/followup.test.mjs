@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {localDB} from '../backend/local-db.mjs';import Auction from '../backend/auction.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {localDB} from '../backend/src/testing/legacy/values.ts';import Auction from '../backend/src/testing/legacy/auction.ts';
 const require=createRequire(import.meta.url),{priceSeries}=require('../web/app.js'),growth=require('../web/growth.js');
 test('line positions reflect actual elapsed time, duplicates collapse, gaps and a lone observation remain honest',()=>{
 const points=priceSeries([{observed_at:'2026-12-01T00:00:00Z',copper:100},{observed_at:'2026-12-01T01:00:00Z',copper:null},{observed_at:'2026-12-01T04:00:00Z',copper:200},{observed_at:'2026-12-01T04:00:00Z',copper:200}]);assert.equal(points.length,3);assert.equal(points[1].x,35+530/4);assert.equal(points[1].copper,null);assert.equal(priceSeries([points[0]])[0].x,300);

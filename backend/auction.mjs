@@ -1,4 +1,4 @@
-import Accounts from "./account.mjs";
+import { Accounts } from "./legacy-registry.mjs";
 import { MARKET } from "./auction-config.mjs";
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });

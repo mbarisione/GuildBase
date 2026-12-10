@@ -28,12 +28,12 @@ function wrapped(symbol, name, dependencies = []) {
 }
 const source = [
   definitions("auction-config.mjs"),
-  wrapped("Auction", "auction.mjs", ["./account.mjs", "./auction-config.mjs"]),
+  wrapped("Auction", "auction.mjs", ["./legacy-registry.mjs", "./auction-config.mjs"]),
   definitions("calendar.mjs"),
   wrapped("Accounts", "account.mjs"),
-  wrapped("Collection", "collection.mjs", ["./account.mjs"]),
+  wrapped("Collection", "collection.mjs", ["./legacy-registry.mjs"]),
   wrapped("Telegram", "telegram.mjs", ["./calendar.mjs"]),
-  read("worker.mjs", ["./collection.mjs", "./calendar.mjs", "./account.mjs", "./auction.mjs", "./telegram.mjs"]),
+  read("worker.mjs", ["./legacy-registry.mjs", "./calendar.mjs", "./auction.mjs"]),
 ].join("\n");
 const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 if (

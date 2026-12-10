@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
+const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
 test('isolated opt-in roster refresh uses published read-only data, forwards only validators, and keeps catalog local',async()=>{
  const calls=[],assets=[];const env={GUILDBASE_ENV:'test',ISOLATED_GAME_DATA:'true',ROSTER_URL:'https://mbarisione.github.io/GuildBase/data/site.json',ASSETS:{fetch:async r=>{assets.push(r.url);return Response.json({bundled:true,generated_at:'2026-12-07T08:06:22Z'})}},TEST_GAME_FETCH:async(url,options)=>{calls.push({url,headers:options.headers});return options.headers.get('If-None-Match')==='"latest"'?new Response(null,{status:304,headers:{ETag:'"latest"'}}):Response.json({members:[{id:'one',level:38}],generated_at:'2026-12-08T20:25:31Z'},{headers:{ETag:'"latest"'}})}};
  const call=(path,headers={})=>handle(new Request('https://fixture/app/'+path,{headers:{Cookie:'private',Authorization:'private',...headers}}),env);

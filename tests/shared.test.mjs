@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const {handle,cleanup}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
-import {localDB} from '../backend/local-db.mjs';
-import {agendaSlots,romeStart} from '../backend/calendar.mjs';
+const {handle,cleanup}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
+import {localDB} from '../backend/src/testing/legacy/values.ts';
+import {agendaSlots,romeStart} from '../backend/src/testing/legacy/values.ts';
 import {seedAccount} from './support/session.mjs';
 const NOW=new Date('2026-11-30T16:00:00Z'),HOST='http://127.0.0.1:8080';
 async function setup(){

@@ -5,8 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {once}=require('node:events'),{pathToFileURL}=require('node:url');
 (async()=>{
  const source=process.env.QA_SOURCE_ROOT||path.resolve(__dirname,'..');
- const {handle}=await import(pathToFileURL(path.join(source,'backend/worker.mjs')));
- const {localDB}=await import(pathToFileURL(path.join(source,'backend/local-db.mjs')));
+ const {handle}=await import(pathToFileURL(path.join(source,'backend/src/testing/legacy/worker.ts')));
+ const {localDB}=await import(pathToFileURL(path.join(source,'backend/src/testing/legacy/values.ts')));
  const data=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/site.json'))),catalog=JSON.parse(fs.readFileSync(path.join(source,'dungeons.json')));
  data.last_success_at=new Date().toISOString();data.item_icons={};data.craftables=[{recipe_id:900,name:'Copper Dagger',profession_id:164,profession:'Blacksmithing',crafted_item:{id:910,name:'Copper Dagger'},reagents:[{item_id:2840,name:'Copper Bar',quantity:2}],crafters:[{id:data.members[0].id,name:data.members[0].name}]}];
  let generation=1;const records=[];const env={DB:localDB(),TEST_ROSTER:data,TEST_CATALOG:catalog};

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import Worker from "../backend/worker.mjs";
+import Worker from "../backend/src/testing/legacy/worker.ts";
 test("hashed reference partitions and notices are served locally with immutable public caching", async () => {
   const paths = [
     "profession-164.123456abcdef.json",

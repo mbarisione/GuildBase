@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
-import {localDB} from '../backend/local-db.mjs';
-import Auction from '../backend/auction.mjs';
-import {MARKET} from '../backend/auction-config.mjs';
+const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
+import {localDB} from '../backend/src/testing/legacy/values.ts';
+import Auction from '../backend/src/testing/legacy/auction.ts';
+import {MARKET} from '../backend/src/testing/legacy/values.ts';
 import {createRequire} from 'node:module';
 const {formatCopper}=createRequire(import.meta.url)('../web/app.js');
 const HOST='https://guildbase.test';

@@ -19,10 +19,10 @@ const { once } = require("node:events"),
     image: { requests: 0, wire_bytes: 0 },
   };
   const metricStart = performance.now();
-  const Telegram = (await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/telegram.mjs"))))
+  const Telegram = (await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/src/testing/legacy/telegram.ts"))))
     .default;
-  const { handle } = await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/worker.mjs"))),
-    { localDB } = await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/local-db.mjs")));
+  const { handle } = await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/src/testing/legacy/worker.ts"))),
+    { localDB } = await import(require("node:url").pathToFileURL(path.join(sourceRoot, "backend/src/testing/legacy/values.ts")));
   const root = sourceRoot,
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "guildbase-auth-fixture-"));
   execFileSync(

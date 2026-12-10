@@ -1,0 +1,16 @@
+**/node_modules
+.git
+.github
+.wrangler
+state
+artifacts
+collector
+docs
+reference
+web
+tests
+dist
+backend/dist
+backend/.wrangler
+**/*.sqlite*
+.env

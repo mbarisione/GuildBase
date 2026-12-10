@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
-import Accounts from '../backend/account.mjs';
-import {localDB} from '../backend/local-db.mjs';
-import {agendaSlots} from '../backend/calendar.mjs';
+const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
+import Accounts from '../backend/src/testing/legacy/accounts.ts';
+import {localDB} from '../backend/src/testing/legacy/values.ts';
+import {agendaSlots} from '../backend/src/testing/legacy/values.ts';
 const NOW=new Date('2026-11-30T20:00:00.000Z'),HOST='https://guildbase.test';
 function setup(){
  const options={subject:'123',name:'SameName#1234',profileStatus:200,profile:null,userinfoStatus:200,tokenStatus:200};let exchanges=0;

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/worker.mjs');
+const {handle}=await import(process.env.GUILDBASE_WORKER_MODULE||'../backend/src/testing/legacy/worker.ts');
 const {publicJSON}=createRequire(import.meta.url)('../web/app.js');
 
 test('public fetches coalesce, revalidate after completion, and recover after failure',async()=>{
@@ -32,7 +32,7 @@ test('public Worker paths preserve validators and asset updates, without forward
  test('only versioned public reference assets get immutable caching; account paths remain no-store',async()=>{
  const env={ASSETS:{fetch:async()=>new Response('public reference')}};
  for(const path of ['guides.js','growth.js','data/catalog.json','assets/game/item-2838.jpg']){const r=await handle(new Request('https://fixture/app/'+path+'?v=123456abcdef'),env);assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'public, max-age=31536000, immutable');}
- assert.equal((await handle(new Request('https://fixture/auction/favorites?cached=1&v=123456abcdef'),{DB:(await import('../backend/local-db.mjs')).localDB()})).headers.get('Cache-Control'),'no-store');
+ assert.equal((await handle(new Request('https://fixture/auction/favorites?cached=1&v=123456abcdef'),{DB:(await import('../backend/src/testing/legacy/values.ts')).localDB()})).headers.get('Cache-Control'),'no-store');
  });
 
 test('first release bridges missing Pages lazy files from its own valid bundle without masking site failures',async()=>{const assets=[];const env={ASSETS:{fetch:async r=>{assets.push(new URL(r.url).pathname);return Response.json({last_success_at:'2026-12-08T20:25:31Z',bundled:true})}},TEST_GAME_FETCH:async()=>new Response('not yet published',{status:404})};for(const path of ['data/dashboard.json','data/craftables.123456abcdef.json']){const r=await handle(new Request('https://fixture/app/'+path),env);assert.equal(r.status,200);assert.equal((await r.json()).last_success_at,'2026-12-08T20:25:31Z');}assert.equal((await handle(new Request('https://fixture/app/data/site.json'),env)).status,503);assert.equal(assets.length,2);});

@@ -5,7 +5,7 @@ const sourceRoot=process.env.QA_SOURCE_ROOT||path.resolve(__dirname,'..');
 const {once}=require('node:events'),{execFileSync}=require('node:child_process');
 (async()=>{
  const metrics={requests:{},upstream:{},d1:{reads:0,writes:0},stages:{},loads:[],image:{requests:0,wire_bytes:0}};const metricStart=performance.now();
- const Telegram=(await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/telegram.mjs')))).default;const {handle}=await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/worker.mjs'))),{localDB}=await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/local-db.mjs')));
+ const Telegram=(await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/src/testing/legacy/telegram.ts')))).default;const {handle}=await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/src/testing/legacy/worker.ts'))),{localDB}=await import(require('node:url').pathToFileURL(path.join(sourceRoot,'backend/src/testing/legacy/values.ts')));
  const root=sourceRoot,dir=fs.mkdtempSync(path.join(os.tmpdir(),'guildbase-auth-fixture-'));
  execFileSync('C:/Program Files/Git/usr/bin/openssl.exe',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',path.join(dir,'key.pem'),'-out',path.join(dir,'cert.pem'),'-days','1','-subj','/CN=localhost'],{stdio:'ignore'});
  const data=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/site.json'))),catalog=JSON.parse(fs.readFileSync(path.join(root,'dungeons.json')));data.last_success_at=new Date().toISOString();data.history={has_comparison:true};
