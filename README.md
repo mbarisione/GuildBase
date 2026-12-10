@@ -53,7 +53,7 @@ Booking, metadata caching and session-expiry improvements are live. See the [4 D
 
 ## Local development and checks
 
-Python 3.11+ and Node 24 (SQLite tests). From the repository root:
+Python 3.11+ and Node 24.12+ (native TypeScript and `node:sqlite`). From the repository root:
 
 ```powershell
 python -m collector.collect
@@ -65,14 +65,37 @@ Without configured Blizzard credentials the collector reports a blocker; it does
 Use `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in the same shell for collection; never put values in Git or chat.
 `python scripts/configure_battlenet.py` provides hidden local prompts for the Worker's login credentials.
 
+The shared service lives in `backend/src` (TypeScript, feature modules under `backend/src/modules`). It has two entry points:
+`backend/src/platform/workers/index.ts` (Cloudflare Workers + D1, what is deployed) and
+`backend/src/platform/node/main.ts` (Node + SQLite, for local work and the Docker image).
+
+```powershell
+npm ci
+Copy-Item .env.example .env   # optional: every variable is documented there; never commit real values
+npm run dev                   # Node backend on http://127.0.0.1:8787 with SQLite in state/shared (restarts on changes)
+npm run dev:worker            # the same code under `wrangler dev` with a local D1 (backend/wrangler.dev.jsonc)
+```
+
+`npm run dev` applies the migrations itself. `npm run dev:worker` applies them to the local D1 and serves whatever is in `dist/`
+(run `python scripts/build.py` to fill it).
+
 ```powershell
 python -m unittest discover -s tests -v
-node --test tests/dashboard.test.cjs tests/shared.test.mjs tests/accounts.test.mjs tests/auction.test.mjs tests/public-cache.test.mjs tests/pages.test.cjs tests/telegram.test.mjs
-node backend/build.mjs
+npm run typecheck             # tsc for the Node and the Workers entry points
+npm run lint                  # ESLint (including the layer rules) and Prettier
+npm test                      # backend unit tests, then the tests/*.test.mjs suites against the source
+npm run build                 # backend/dist/worker (what `wrangler deploy` uploads) and backend/dist/node
+npm run test:worker           # the same suites against the bundled Worker code
+npm run smoke:node            # starts backend/dist/node the way the Docker image does and checks /healthz, /agenda, /propose, /app
+node --test tests/dashboard.test.cjs tests/pages.test.cjs
 python scripts/build.py
 python scripts/validate_site.py
 node tests/accounts-browser.cjs
 ```
+
+`npm run smoke:docker` builds `backend/src/platform/node/Dockerfile`, runs the image with a throw-away volume and dummy
+configuration, and runs the same HTTP checks (it needs a running Docker daemon). `npm run check:imports` verifies that
+every test and script resolves its imports from `backend/src/testing/legacy`.
 
 Browser checks require `playwright-core` through `NODE_PATH`, Edge and OpenSSL. They use isolated HTTPS, D1 and OAuth fixtures.
 `node tests/published-shared.cjs` and `node tests/published-ui.cjs` are read-only production checks.
@@ -82,13 +105,26 @@ Fixtures never enter production data. Viewport/touch emulation does not replace 
 
 1. Keep `backend/wrangler.toml` local and ignored. Its model is `backend/wrangler.example.toml`.
    Verify the personal Cloudflare account with Wrangler; retain the existing Worker name, D1 ID, domain and OAuth callback.
-2. Apply pending additive D1 migrations **before** deploying a Worker that reads them:
+   `main` must be `src/platform/workers/index.ts` (relative to the config file).
+   **Migrating an existing local copy:** the old JavaScript backend (`backend/worker.mjs` and friends) no longer exists.
+   If your untracked `backend/wrangler.toml` still says `main = "worker.mjs"`, deploying fails with
+   `The entry-point file at "worker.mjs" was not found`. Change that one line to
+   `main = "src/platform/workers/index.ts"`; nothing else in the file changes (the D1 schema and the bindings are the same,
+   and the `[assets]` directory stays relative to the file). The same applies to a local `backend/wrangler.telegram-test.json`
+   (`"main"`). Wrangler bundles the TypeScript itself, so there is no separate build step, but it resolves the
+   dependencies from `node_modules`: run `npm ci` first.
+2. Apply pending additive D1 migrations **before** deploying a Worker that reads them. Run a dry run first; it bundles the
+   Worker exactly as the deploy does and uploads nothing:
 
 ```powershell
+npm ci
+npx.cmd --yes wrangler@4 deploy --dry-run --outdir "$env:TEMP\gb-dry" --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 d1 migrations list guildbase --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 d1 migrations apply guildbase --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 deploy --config backend/wrangler.toml
 ```
+
+   Rollback is `wrangler rollback`: the schema did not change in the TypeScript rewrite.
 
 3. Verify the Worker, merge the checked branch, then dispatch **Aggiorna tracker** on `main` in GitHub Actions.
    It restores comparison state, collects, retains diagnostics, validates the public bundle and publishes Pages.

@@ -353,6 +353,15 @@ are the suites' permanent entry point, §5), `testing/golden/record-*.ts` and th
 allowances in `scripts/lint/import-policy.ts`, and the old-module oracle comparisons in `migrations.test.ts`,
 `calendar.test.ts` and `architecture.test.ts`.
 
+Phase 3b result: the old `backend/*.mjs`, `backend/*.d.mts`, `build.mjs`, the strangler bridge (`src/bridges/`, every
+`legacy-slot.ts`, `installLegacySlots`), the golden recorders and the `start:devbackend` script are deleted; the facades in
+`testing/legacy` keep their own `LegacyEnv`/`coreFromLegacyEnv` and read `MARKET` from the auction module. CI runs
+typecheck, lint, unit tests, the suites against the source and against the Workers bundle, `check:imports`, the build, a Node
+smoke test, the Worker deploy dry run, the browser-free UI tests and a Docker image smoke test. Both example Wrangler
+configs point at `src/platform/workers/index.ts`. Not done: `recording-database.ts` still binds lazily, because binding
+eagerly changes the `booking-guards` / `POST /enrollment missing revision` golden (409 with 24 statements becomes 503 with 14,
+which is what D1 does); see `testing/golden/README.md` "Known harness gap".
+
 ## 7. Risks
 
 | Risk | Mitigation |

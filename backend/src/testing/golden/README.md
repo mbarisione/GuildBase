@@ -1,7 +1,7 @@
 # Golden data
 
-Frozen records of what the **old** `backend/worker.mjs` sends to D1. They are never regenerated to make a failing test
-pass.
+Frozen records of what the **old** JavaScript backend (`backend/*.mjs`, deleted in Phase 3b) sent to D1 and returned.
+They are never regenerated, and never edited by hand, to make a failing test pass. See "Changing a fixture".
 
 | File                              | Records                                                                     | Checked by                                     |
 | --------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -10,7 +10,7 @@ pass.
 | `oracles/*.json`                  | outputs and inventories of the old `.mjs` code (see "Oracle fixtures")      | the per-module frozen-oracle tests             |
 
 Both load through `golden.ts`. UUIDs and timestamps are normalised by `testing/normalize.ts` (`normalizeText`,
-`normalizeValue`), the single owner shared by the recorders and `testing/recording-database.ts`.
+`normalizeValue`), the single owner shared by the scenario harness and `testing/recording-database.ts`.
 
 ## Atomic commands
 
@@ -25,7 +25,7 @@ so the vacancy and enrollment statements are part of the batch). Both are assert
 
 ## Query count
 
-Each Phase 2 agent owns one pair of files in `query-count/`, discovered by name (`<owner>.scenarios.ts` exports
+Each module owner has one pair of files in `query-count/`, discovered by name (`<owner>.scenarios.ts` exports
 `scenarios`, `<owner>.golden.json` holds the recording). `query-count.test.ts` runs every pair through the new pipeline
 and compares status, count and the SQL in order. There is no central list.
 
@@ -40,36 +40,26 @@ and compares status, count and the SQL in order. There is no central list.
 | `rejected`    | nobody        | pipeline rejections (CORS, 404, signed out); frozen                                         |
 
 `query-scenarios.ts` (the fixture and call harness) and `command-sequence.ts` (the command sequence shared by booking and
-telegram) are shared and frozen.
+telegram) are shared; changing them changes what the goldens mean.
 
-### Recorder
+`query-count/*.golden.json` was recorded from the old `handle` with the scenarios in `<owner>.scenarios.ts`. The recorders are gone
+from this branch; they live in tag `oracles-recorded` (see "Changing a fixture"). A new scenario goes into the owner's
+`<owner>.scenarios.ts` and needs a recording from that tag, because the old handle is the only oracle.
 
-```sh
-node backend/src/testing/golden/record-query-count.ts [--check] [<owner>...]
-```
+### Known harness gap: lazy `bind`
 
-It drives the **pure old** `handle` (`backend/worker.mjs`, registry slots empty) in a fresh process. It must never import
-`composition.ts`, `bridges/legacy-slots.ts` or `testing/legacy/**`; `query-count.test.ts` checks this transitively. The
-output is deterministic: an existing scenario is only compared, never rewritten, and the recorder exits 1 when the old
-handle no longer reproduces it. `--check` writes nothing and fails on any drift or any scenario without a recording.
-
-Rules for Phase 2:
-
-1. Golden files are never regenerated and existing scenarios are never edited.
-2. A new scenario is allowed only if it is added to the agent's own `<owner>.scenarios.ts` and recorded with the command
-   above from the old handle. `git diff` of the golden file must show additions only.
-3. `query-count.test.ts` must pass unchanged once the port serves the routes.
+`testing/recording-database.ts` forwards `bind()` to the inner database only when a statement is executed or batched.
+D1 (and the Node adapter, `platform/node/sqlite-database.ts`) reject an unsupported value such as `undefined` at `bind()`
+time. The scenario `booking-guards` / `POST /enrollment missing revision` binds `undefined`, so the golden records
+`409` with 24 statements where production returns `503` after 14. Binding eagerly changes exactly that step (and
+`query-count.test.ts` then fails for `booking`), so the harness stays lazy and the golden stays as recorded. Booking pins the real
+behaviour with Node-adapter unit tests. Fixing it means re-recording that one step from a worktree of
+`oracles-recorded` with an eager `bind` and reviewing the diff as a behaviour correction of the golden, not as noise.
 
 ## Oracle fixtures
 
 `oracles/*.json` and `modules/accounts/infrastructure/token-sealer.vectors.json` are what the old `backend/*.mjs` code
-produces, written by one recorder in a fresh process:
-
-```sh
-node backend/src/testing/golden/record-oracles.ts [--check]
-```
-
-`--check` writes nothing and fails when the old code no longer reproduces a fixture byte for byte. The output is
+produced, written by one recorder (`record-oracles.ts`, in tag `oracles-recorded`) in a fresh process. The output is
 deterministic, and the sealing vectors keep their ciphertexts: only the rejection cases are derived from them. The `deterministic`
 seals are written by the old `sealed()` with `crypto.getRandomValues` forced to a fixed IV inside the recorder process only; the
 new sealer, given the same IV through its `fillRandom` seam, must write the same bytes, so tokens sealed after a rollback-able
@@ -87,7 +77,8 @@ deploy still open with the old code.
 | `migrations.json` | migration order, the `sqlite_master` dump of a `local-db.mjs` database, `PRAGMA foreign_keys` and the Telegram binding error |
 | `sql.json`        | the SQL statements (and booking guard conditions) of `telegram.mjs`, `collection.mjs`, `worker.mjs`, `local-db.mjs`, read statically |
 
-SQL is read the same way on both sides (`sql-inventory.ts`: TypeScript AST, constants substituted, whitespace collapsed) and
+SQL is read the same way on both sides (`sql-inventory.ts`: TypeScript AST, constants substituted, whitespace collapsed; the old
+side was read from the `.mjs` sources when `sql.json` was recorded, the new side is read from the `.ts` sources on every test run) and
 compared by `sql-parity.ts`; every rename or one-sided statement is an explicit, justified rule in the parity test, and a rule
 nothing needs any more fails. `sql-ownership.test.ts` fails when a new file starts sending SQL unnoticed.
 
@@ -95,26 +86,42 @@ Tests read them through `oracles.ts` and import no old module. Message and SQL t
 old string must exist in the new code, and every new string must exist in the frozen inventory. Like the golden files,
 fixtures are never regenerated to make a test pass.
 
-## Regenerating the atomic-command golden (one-off, requires the old modules)
+## Changing a fixture
 
-```sh
-node backend/src/testing/golden/record-golden.ts
-```
+The old modules are deleted, so a fixture can only be produced from the commit that still had them: the local tag
+**`oracles-recorded`**. Recorders there (`record-golden.ts` for `atomic-command.golden.json`, `record-query-count.ts` for
+`query-count/*`, `record-oracles.ts` for `oracles/*` and the sealing vectors) take `--check` to verify without writing.
+`record-golden.ts` drives the old `handle` with `recordingDatabase` around the old `localDB`, a fixed clock
+(`2026-12-05T20:00:00Z`) and `tests/support/session.mjs` fixtures, and asserts that each request body, once its slot is
+resolved, hashes to the stored `body_hash`.
 
-It drives the old `handle` with `recordingDatabase` around the old `localDB`, a fixed clock (`2026-12-05T20:00:00Z`) and
-`tests/support/session.mjs` fixtures. Re-running it must leave the file byte-identical. It also asserts that each recorded
-request body, once its slot is resolved, hashes to the stored `body_hash`.
+Rules:
 
-## Phase 2: porting booking
+1. **Only re-record from a worktree of the tag**, never in the main checkout and never by hand-editing JSON:
 
-Do not compare against the old handle. Drive the **new** booking use case and compare the whole batch to the golden:
+   ```sh
+   git worktree add ../guildbase-oracles oracles-recorded
+   cd ../guildbase-oracles && npm ci
+   node backend/src/testing/golden/record-oracles.ts --check      # must report no drift on an unchanged toolchain
+   ```
+
+   Copy the regenerated files back to this branch and commit them on their own, with the reason in the message.
+2. **A fixture diff is a behaviour change to review.** That includes a diff that only appears after a Node upgrade
+   (`Intl` time zone data, `node:sqlite` or `crypto` behaviour, `localeCompare` ordering in canonical JSON): the recorded
+   value is what the old production code did, and the new code must still match it. Decide whether the old behaviour
+   or the new toolchain is right; do not accept the new output because the test went green.
+3. An existing scenario or fixture is never edited so that a failing test passes. A new scenario is added to the owner's
+   `<owner>.scenarios.ts` and recorded from the tag; the diff of the golden must show additions only.
+4. If the tag is missing, the fixtures are frozen: fix the new code instead.
+
+## How booking is checked against the atomic-command golden
+
+The tests drive the **new** booking use case and compare the whole batch to the golden:
 
 1. Build a `recordingDatabase` over a seeded database (`seedAccount` from `tests/support/session.mjs`), with the
-   same fixed clock as the recorder.
+   same fixed clock as the recording (`2026-12-05T20:00:00Z`).
 2. Execute the use case for a golden command (same `actorId`, `path`, `now`, `requestBody`, Telegram state).
 3. Take the recorded `batches` entry, map each statement through `normalizeValue(value, { keep })` with `keep` holding
    the identifiers the test fixed on purpose, and `assert.deepEqual` the entire array against `statements`.
 4. Assert the idempotency hash equals `bodyHash`.
-5. Once the port serves the routes, `query-count.test.ts` must still pass unchanged.
-
-When the last module is ported, delete the recorders together with `backend/*.mjs`. The fixtures stay.
+5. `query-count.test.ts` runs the same scenarios through the new pipeline and must pass unchanged.
