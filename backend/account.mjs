@@ -1,3 +1,4 @@
+import { backendConfig, rosterURL, accountConfigured } from "./config.mjs";
 // Battle.net is the identity authority. GuildBase sessions are first-party,
 // opaque HttpOnly cookies; Blizzard tokens never enter frontend responses.
 const ISSUER = "https://oauth.battle.net";
@@ -37,8 +38,9 @@ function cookies(request) {
   );
 }
 function configured(env) {
-  return !!(env.BLIZZARD_CLIENT_ID && env.BLIZZARD_CLIENT_SECRET && /^[a-f0-9]{64}$/.test(env.BNET_TOKEN_KEY || ""));
+  return accountConfigured(env);
 }
+
 function proposalDestination(request) {
   const value = new URL(request.url).searchParams.get("proposal");
   return /^[a-f0-9-]{32,36}$/.test(value || "") ? value : null;
@@ -135,8 +137,9 @@ function currentRoster(data) {
   };
 }
 async function gameRoster(env) {
+  env = backendConfig(env, "account");
   if (env.TEST_ROSTER) return env.TEST_ROSTER;
-  const r = await fetch(env.ROSTER_URL || "https://mbarisione.github.io/GuildBase/data/site.json", {
+  const r = await fetch(rosterURL(env), {
     cf: { cacheTtl: 60 },
   });
   if (!r.ok) error(503, "Roster non disponibile per verificare le associazioni.");
@@ -640,6 +643,7 @@ async function cleanup(env, now = new Date()) {
   ]);
 }
 async function route(request, env, now = new Date()) {
+  env = backendConfig(env, "account");
   const path = new URL(request.url).pathname;
   if (path === "/auth/status" && request.method === "GET")
     return reply({ configured: configured(env), account_app: "/app/", login: "/auth/login" });

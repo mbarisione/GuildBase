@@ -1,91 +1,16 @@
+import { coordinateCollection, CollectionCoordinationError, publicJob } from "./collection-coordination.mts";
+import { pipelineIdentity, readPipelineBody } from "./collection-callback.mts";
+import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
-const REPO = "mbarisione/GuildBase",
-  ISSUER = "https://token.actions.githubusercontent.com";
+const REPO = "mbarisione/GuildBase";
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",
   ACTIVE = "state IN ('queued','running')";
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 function fail(status, message) {
   throw Object.assign(Error(message), { status });
 }
-const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-let keyCache = { at: 0, keys: [] };
-async function pipelineIdentity(request, env) {
-  let phase = "token";
-  const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
-  try {
-    if (!token || token.length > 12000) throw Error();
-    const parts = token.split(".");
-    if (parts.length !== 3) throw Error();
-    const header = JSON.parse(new TextDecoder().decode(decode(parts[0]))),
-      claims = JSON.parse(new TextDecoder().decode(decode(parts[1])));
-    phase = "claims";
-    const ref = "refs/heads/" + (env.COLLECTION_REF || "main"),
-      aud = new URL(env.APP_URL).origin + "/collection",
-      now = Date.now() / 1000;
-    if (
-      header.alg !== "RS256" ||
-      !header.kid ||
-      claims.iss !== ISSUER ||
-      claims.aud !== aud ||
-      claims.repository !== REPO ||
-      String(claims.repository_id) !== "1477827028" ||
-      String(claims.repository_owner_id) !== "161491242" ||
-      claims.ref !== ref ||
-      claims.workflow_ref !== REPO + "/.github/workflows/update.yml@" + ref ||
-      !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
-      !/^\d+$/.test(String(claims.run_id)) ||
-      !(claims.exp > now && claims.iat <= now + 30 && claims.exp - claims.iat <= 600) ||
-      claims.nbf > now + 30
-    )
-      throw Error();
-    phase = "keys";
-    let keys = env.TEST_COLLECTION_KEYS;
-    if (!keys) {
-      if (Date.now() - keyCache.at > 3600000 || !keyCache.keys.some((k) => k.kid === header.kid)) {
-        const r = await fetch(ISSUER + "/.well-known/jwks", {
-          signal: AbortSignal.timeout(10000),
-          cf: { cacheTtl: 3600 },
-        });
-        if (!r.ok) throw Error();
-        keyCache = { at: Date.now(), keys: (await r.json()).keys };
-      }
-      keys = keyCache.keys;
-    }
-    const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
-    if (!jwk) throw Error();
-    phase = "signature";
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, [
-      "verify",
-    ]);
-    if (
-      !(await crypto.subtle.verify(
-        "RSASSA-PKCS1-v1_5",
-        key,
-        decode(parts[2]),
-        new TextEncoder().encode(parts[0] + "." + parts[1]),
-      ))
-    )
-      throw Error();
-    return String(claims.run_id);
-  } catch (_) {
-    fail(401, "Identit\u00e0 della raccolta non verificata (" + phase + ").");
-  }
-}
 async function current(env) {
   return env.DB.prepare("SELECT * FROM collection_job WHERE id=1").first();
-}
-function publicJob(job) {
-  return job
-    ? {
-        request_id: job.request_id,
-        run_id: job.run_id,
-        state: job.state,
-        requested_at: job.requested_at,
-        observed_at: job.observed_at,
-        finished_at: job.finished_at,
-        error: job.error,
-      }
-    : null;
 }
 async function expire(env) {
   await env.DB.prepare(
@@ -121,7 +46,7 @@ async function dispatch(env, job) {
           "User-Agent": "MAGAZ-collector",
         },
         body: JSON.stringify({
-          ref: env.COLLECTION_REF || "main",
+          ref: env.COLLECTION_REF,
           inputs: { target: env.GUILDBASE_ENV === "test" ? "test" : "production", request_id: job.request_id },
         }),
         signal: AbortSignal.timeout(15000),
@@ -149,44 +74,44 @@ async function dispatch(env, job) {
     /* Preserve queued identity until a signed claim or expiry. */
   }
 }
-async function requestRefresh(env, ctx) {
-  if (!env.GITHUB_COLLECTION_TOKEN) fail(503, "Avvio raccolta non configurato.");
-  await expire(env);
-  const won = await create(env),
-    job = won || (await current(env));
-  if (!won && job?.retry_at > Date.now()) fail(503, job.error);
-  if (won) {
-    const task = dispatch(env, won);
-    if (ctx?.waitUntil) ctx.waitUntil(task);
-    else await task;
-  }
-  return { job: publicJob(won || job), shared: !won };
-}
-async function claim(env, runId, requested, createdAt = null) {
-  await expire(env);
-  let job = await current(env);
-  if (
-    !requested &&
-    job?.finished_at &&
-    Number.isFinite(Date.parse(createdAt)) &&
-    Date.parse(createdAt) <= Date.parse(job.finished_at)
-  )
-    return { collect: false, job: publicJob(job) };
-  if (requested && job?.request_id !== requested) return { collect: false, job: publicJob(job) };
-  if (!requested && (!job || !["queued", "running"].includes(job.state))) {
-    const won = await create(env, runId);
-    if (won) return { collect: true, job: publicJob(won) };
-    job = await current(env);
-  }
-  if (!job) return { collect: false };
-  if (job.state === "running") return { collect: false, job: publicJob(job) };
-  if (job.state !== "queued") return { collect: false, job: publicJob(job) };
-  const changed = await env.DB.prepare(
+// Adapters retain DB-time predicates and platform lifetime scheduling.
+async function claimQueued(env, runId, requestId) {
+  return env.DB.prepare(
     `UPDATE collection_job SET state='running',run_id=?,lease_until=${CLOCK}+1800000 WHERE id=1 AND request_id=? AND state='queued' AND run_id IS NULL AND lease_until>${CLOCK} RETURNING *`,
   )
-    .bind(runId, job.request_id)
+    .bind(runId, requestId)
     .first();
-  return { collect: !!changed, job: publicJob(changed || (await current(env))) };
+}
+function coordinationPorts(env, ctx) {
+  return {
+    runs: {
+      expire: () => expire(env),
+      current: () => current(env),
+      tryCreate: (runId) => create(env, runId),
+      tryClaim: (requestId, runId) => claimQueued(env, runId, requestId),
+    },
+    now: () => Date.now(),
+    dispatcher: {
+      available: !!env.GITHUB_COLLECTION_TOKEN,
+      start: async (job) => {
+        const task = dispatch(env, job);
+        if (ctx?.waitUntil) ctx.waitUntil(task);
+        else await task;
+      },
+    },
+  };
+}
+async function requestRefresh(env, ctx) {
+  env = backendConfig(env, "collection");
+  try {
+    return await coordinateCollection({ kind: "manual" }, coordinationPorts(env, ctx));
+  } catch (error) {
+    if (error instanceof CollectionCoordinationError) fail(503, error.message);
+    throw error;
+  }
+}
+async function claim(env, runId, requested, createdAt = null) {
+  return coordinateCollection({ kind: "workflow", runId, requested, createdAt }, coordinationPorts(env));
 }
 async function finish(env, runId, body) {
   if (typeof body.success !== "boolean") fail(400, "Esito raccolta non valido.");
@@ -370,6 +295,7 @@ async function publishedVersion(env) {
   return job?.observed_at || null;
 }
 async function route(request, env, ctx) {
+  env = backendConfig(env, "collection");
   const path = new URL(request.url).pathname;
   if (!path.startsWith("/collection/")) return null;
   try {
@@ -377,9 +303,7 @@ async function route(request, env, ctx) {
     if (path.startsWith("/collection/pipeline/")) {
       if (request.method !== "POST") fail(405, "Metodo non supportato.");
       const runId = await pipelineIdentity(request, env),
-        raw = await request.text();
-      if (raw.length > 5500000) fail(413, "Snapshot fuori limite.");
-      const body = JSON.parse(raw);
+        body = await readPipelineBody(request);
       if (path === "/collection/pipeline/claim")
         return json(await claim(env, runId, body.request_id || null, body.created_at || null));
       if (path === "/collection/pipeline/finish") return json(await finish(env, runId, body));
