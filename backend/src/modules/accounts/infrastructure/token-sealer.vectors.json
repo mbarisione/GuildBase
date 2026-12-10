@@ -1,33 +1,69 @@
 {
-  "generatedBy": "backend/account.mjs sealed(), test-only key",
+  "generatedBy": "backend/account.mjs sealed() via backend/src/testing/golden/record-oracles.ts; test-only key",
   "vectors": [
-    {
-      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      "accountId": "acct-fixture-1",
-      "kind": "access",
-      "plaintext": "fixture-access-token",
-      "sealed": "Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ"
-    },
-    {
-      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      "accountId": "acct-fixture-1",
-      "kind": "refresh",
-      "plaintext": "fixture-refresh-token",
-      "sealed": "2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ=="
-    },
-    {
-      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      "accountId": "acct-fixture-2",
-      "kind": "access",
-      "plaintext": "tökén-ünïcode-✓-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "sealed": "iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU="
-    },
-    {
-      "key": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      "accountId": "00000000-0000-4000-8000-000000000000",
-      "kind": "refresh",
-      "plaintext": "",
-      "sealed": "S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ=="
-    }
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","plaintext":"fixture-access-token","sealed":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","plaintext":"fixture-refresh-token","sealed":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ=="},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","plaintext":"tökén-ünïcode-✓-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","sealed":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU="},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","plaintext":"","sealed":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ=="}
+  ],
+  "rejections": [
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1x","kind":"access","value":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ","why":"another account","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ","why":"another kind","errorName":"OperationError"},
+    {"key":"abababababababababababababababababababababababababababababababab","accountId":"acct-fixture-1","kind":"access","value":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ","why":"another key","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"Jo7/AGMle7wZEQoZ.A8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ","why":"first body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcA","why":"last body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"Ao7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf16ZlkgDcQ","why":"iv flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"Jo7/AGMle7wZEQoZ.F8q7Uvh6VHgnk+g0MgEgnh/jfQ9OmIvU7R3qMNf1","why":"body truncated","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"Jo7/AGMle7wZEQoZ","why":"missing body","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"","why":"empty value","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"!!!.!!!","why":"not base64","errorName":"InvalidCharacterError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1x","kind":"refresh","value":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ==","why":"another account","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"access","value":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ==","why":"another kind","errorName":"OperationError"},
+    {"key":"abababababababababababababababababababababababababababababababab","accountId":"acct-fixture-1","kind":"refresh","value":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ==","why":"another key","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"2nt9f6w4MUXs8ou2.ABT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ==","why":"first body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ=A","why":"last body byte flipped","errorName":"InvalidCharacterError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"Ant9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ31PrvDQ==","why":"iv flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"2nt9f6w4MUXs8ou2.wBT+aS+99QomYPIS9Qemtit8XczGlObtuhWy40y+kAQ3","why":"body truncated","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"2nt9f6w4MUXs8ou2","why":"missing body","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"","why":"empty value","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-1","kind":"refresh","value":"!!!.!!!","why":"not base64","errorName":"InvalidCharacterError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2x","kind":"access","value":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU=","why":"another account","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"refresh","value":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU=","why":"another kind","errorName":"OperationError"},
+    {"key":"abababababababababababababababababababababababababababababababab","accountId":"acct-fixture-2","kind":"access","value":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU=","why":"another key","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"iAaiDYY3XvRCGy4I.A3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU=","why":"first body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPUA","why":"last body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"AAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0sarT2aPU=","why":"iv flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"iAaiDYY3XvRCGy4I.O3rSkhlW+Ad8sRSYatYRszdAXOKNVdCf0cptC8PPiFjJP8j0R+K6ksJtz8KvCLVWRnOtfD2Q6Fw8dKau6ZJtPAyoPOtsDwRF/HKkn3dA76kc8wSeCj8HRWDclAmcIn7eBbco5yej7EahN3123n1wQn2YTdyDmKO4nQnLmy9k/JdD9gbgIfuebjywHlbRrtwYBJYGr7ctJv7BVKR8mwI6dqt/MhdltSBhrQWdxmlnEV9XMD00HCsqPG3x74NmcCHRrV5GjMhgJeFJ/fi1eyTeoOGdpRt/AV6cB+6+r5fqN6ADpuA7Di5D5oFYiRRxrWRzcqzO8uPeEQzq3/Yy0FYPSIMu0sfL2Jz/FwmpqHop8y3SkTHcdDaDyyk2nm869Z8EqUBFwdorij/NF0oQV38TzGdwvyvkhPwa1Vi1k0fwFsXRGrDm4wElhLs4ns0s","why":"body truncated","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"iAaiDYY3XvRCGy4I","why":"missing body","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"","why":"empty value","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"acct-fixture-2","kind":"access","value":"!!!.!!!","why":"not base64","errorName":"InvalidCharacterError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000x","kind":"refresh","value":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ==","why":"another account","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"access","value":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ==","why":"another kind","errorName":"OperationError"},
+    {"key":"abababababababababababababababababababababababababababababababab","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ==","why":"another key","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"S8ht3zO04uwcl5cn.AKpLaWZPFEjPWP/2z4sAbQ==","why":"first body byte flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ=A","why":"last body byte flipped","errorName":"InvalidCharacterError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"A8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2z4sAbQ==","why":"iv flipped","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"S8ht3zO04uwcl5cn.2KpLaWZPFEjPWP/2","why":"body truncated","errorName":"OperationError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"S8ht3zO04uwcl5cn","why":"missing body","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"","why":"empty value","errorName":"TypeError"},
+    {"key":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","accountId":"00000000-0000-4000-8000-000000000000","kind":"refresh","value":"!!!.!!!","why":"not base64","errorName":"InvalidCharacterError"}
+  ],
+  "malformedKeys": [
+    {"key":null,"operation":"seal","outcome":"TypeError"},
+    {"key":null,"operation":"open","outcome":"TypeError"},
+    {"key":"","operation":"seal","outcome":"TypeError"},
+    {"key":"","operation":"open","outcome":"TypeError"},
+    {"key":"a","operation":"seal","outcome":"TypeError"},
+    {"key":"a","operation":"open","outcome":"TypeError"},
+    {"key":"abc","operation":"seal","outcome":"DataError"},
+    {"key":"abc","operation":"open","outcome":"DataError"},
+    {"key":"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz","operation":"seal","outcome":"ok"},
+    {"key":"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz","operation":"open","outcome":"OperationError"},
+    {"key":"000000000000000000000000000000000000000000000000000000000000000","operation":"seal","outcome":"DataError"},
+    {"key":"000000000000000000000000000000000000000000000000000000000000000","operation":"open","outcome":"DataError"},
+    {"key":"00000000000000000000000000000000000000000000000000000000000000","operation":"seal","outcome":"DataError"},
+    {"key":"00000000000000000000000000000000000000000000000000000000000000","operation":"open","outcome":"DataError"},
+    {"key":"zz","operation":"seal","outcome":"DataError"},
+    {"key":"zz","operation":"open","outcome":"DataError"}
   ]
 }

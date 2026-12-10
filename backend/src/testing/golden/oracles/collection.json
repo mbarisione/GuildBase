@@ -1,0 +1,56 @@
+{
+  "generatedBy": "backend/src/testing/golden/record-oracles.ts",
+  "messages": [
+    "Aggiornamento non disponibile. Ultimi dati conservati.",
+    "Aggiornamento Blizzard non ancora configurato.",
+    "Avvio raccolta non configurato.",
+    "Metodo non supportato.",
+    "Operazione non disponibile.",
+    "È richiesto un personaggio verificato del roster.",
+    "Snapshot fuori limite.",
+    "Snapshot mancanti.",
+    "Snapshot inutilizzabile.",
+    "Rilevazione non valida.",
+    "Esito raccolta non valido.",
+    "Raccolta superata da una nuova richiesta.",
+    "Raccolta non più attiva.",
+    "Pubblicazione non ancora verificata.",
+    "Identificativo raccolta non valido.",
+    "Esito della raccolta non disponibile. Riprova per verificare la raccolta attiva.",
+    "Tempo massimo della raccolta superato. Ultimi dati conservati.",
+    "GitHub temporaneamente al limite. Riprova più tardi.",
+    "Raccolta o pubblicazione non riuscita. Ultimi dati conservati.",
+    "Conferma della raccolta non riuscita. Ultimi dati conservati; riprova."
+  ],
+  "italianLiterals": [
+    "Tempo massimo della raccolta superato. Ultimi dati conservati.",
+    "GitHub temporaneamente al limite. Riprova più tardi.",
+    "Avvio raccolta non configurato.",
+    "Esito raccolta non valido.",
+    "Raccolta superata da una nuova richiesta.",
+    "Rilevazione non valida.",
+    "Snapshot mancanti.",
+    "Snapshot inutilizzabile.",
+    "Snapshot fuori limite.",
+    "Pubblicazione non ancora verificata.",
+    "Raccolta o pubblicazione non riuscita. Ultimi dati conservati.",
+    "Raccolta non più attiva.",
+    "Conferma della raccolta non riuscita. Ultimi dati conservati; riprova.",
+    "Identificativo raccolta non valido.",
+    "Esito della raccolta non disponibile. Riprova per verificare la raccolta attiva.",
+    "Aggiornamento Blizzard non ancora configurato.",
+    "Metodo non supportato.",
+    "Operazione non disponibile.",
+    "È richiesto un personaggio verificato del roster.",
+    "Aggiornamento non disponibile. Ultimi dati conservati."
+  ],
+  "knownPrefixes": ["Avvio raccolta non riuscito (GitHub HTTP ","Identità della raccolta non verificata ("],
+  "dispatchFailed": {
+    "prefix": "Avvio raccolta non riuscito (GitHub HTTP ",
+    "suffix": ")."
+  },
+  "identityUnverified": {
+    "prefix": "Identità della raccolta non verificata (",
+    "suffix": ")."
+  }
+}
