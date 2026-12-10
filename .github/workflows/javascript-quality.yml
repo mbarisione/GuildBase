@@ -38,6 +38,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
+      - run: npm run test:suites
       - run: npm run check:imports
       - run: npm run build
       - run: npm run test:worker
@@ -48,9 +49,5 @@ jobs:
         run: |
           mkdir -p dist
           npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run" --config backend/wrangler.dev.jsonc
-      - run: node backend/build.mjs
-      - run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
-      - name: Test generated Worker
-        env:
-          GUILDBASE_WORKER_MODULE: ../backend/dist/server/index.js
-        run: node --test tests/shared.test.mjs tests/accounts.test.mjs tests/auction.test.mjs tests/public-cache.test.mjs tests/telegram.test.mjs tests/day-proposals.test.mjs tests/history.test.mjs tests/followup.test.mjs tests/loading-cache.test.mjs tests/collection.test.mjs
+      - name: Test the browser-free UI logic
+        run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
