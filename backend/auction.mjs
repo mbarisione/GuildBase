@@ -1,3 +1,4 @@
+import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
 import { MARKET } from "./auction-config.mjs";
 const fail = (status, message) => {
@@ -451,6 +452,7 @@ async function history(env, id, now, budget) {
   };
 }
 async function route(request, env, now = new Date(), ctx = null) {
+  env = backendConfig(env, "auction");
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/auction/")) return null;
   const origin = request.headers.get("Origin");

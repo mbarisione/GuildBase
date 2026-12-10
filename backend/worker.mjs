@@ -1,3 +1,4 @@
+import { backendConfig, rosterURL, allowedOrigins } from "./config.mjs";
 import Collection from "./collection.mjs";
 import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
 import { organizerPage } from "./organizer.mjs";
@@ -34,6 +35,7 @@ const token = () =>
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 export async function cleanup(env, now = new Date()) {
+  env = backendConfig(env);
   const cutoff = new Date(now - DAY * 30).toISOString();
   await env.DB.batch(
     [
@@ -43,18 +45,18 @@ export async function cleanup(env, now = new Date()) {
       "DELETE FROM audit WHERE created_at < ?",
     ].map((sql) => env.DB.prepare(sql).bind(cutoff)),
   );
-  await Accounts.cleanup(env, now);
-  await Collection.cleanup(env, now);
-  await Auction.cleanup(env, now);
-  await Telegram.cleanup(env, now);
+  await Accounts.cleanup(backendConfig(env, "account"), now);
+  await Collection.cleanup(backendConfig(env, "collection"), now);
+  await Auction.cleanup(backendConfig(env, "auction"), now);
+  await Telegram.cleanup(backendConfig(env, "telegram"), now);
 }
 // Isolated acceptance can serve a real collector snapshot from its own assets.
 // This flag is ignored outside the explicit test environment.
 async function gameResponse(env, name, url, ttl = 60, headers = {}) {
-  const collected = await Collection.snapshotResponse(env, name, new Headers(headers));
+  const collected = await Collection.snapshotResponse(backendConfig(env, "collection"), name, new Headers(headers));
   if (collected) return collected;
   if (/^(site|dashboard)\.json$/.test(name)) {
-    const version = await Collection.publishedVersion(env);
+    const version = await Collection.publishedVersion(backendConfig(env, "collection"));
     if (version) {
       const source = new URL(url);
       source.searchParams.set("collection", version);
@@ -90,11 +92,7 @@ async function gameResponse(env, name, url, ttl = 60, headers = {}) {
 }
 async function roster(env) {
   if (env.TEST_ROSTER) return env.TEST_ROSTER;
-  const response = await gameResponse(
-    env,
-    "site.json",
-    env.ROSTER_URL || "https://mbarisione.github.io/GuildBase/data/site.json",
-  );
+  const response = await gameResponse(env, "site.json", rosterURL(env));
   if (!response.ok) fail(503, "Roster temporaneamente non disponibile.");
   const data = await response.json();
   if (!Array.isArray(data.members) || !data.last_success_at || Date.now() - Date.parse(data.last_success_at) > 30 * DAY)
@@ -104,12 +102,7 @@ async function roster(env) {
 async function validateDungeon(env, id, booking = true) {
   let data = env.TEST_CATALOG;
   if (!data) {
-    const response = await gameResponse(
-      env,
-      "dungeons.json",
-      env.CATALOG_URL || "https://mbarisione.github.io/GuildBase/data/dungeons.json",
-      300,
-    );
+    const response = await gameResponse(env, "dungeons.json", env.CATALOG_URL, 300);
     if (!response.ok) fail(503, "Catalogo temporaneamente non disponibile.");
     data = await response.json();
   }
@@ -160,7 +153,7 @@ async function snapshot(env, now) {
   };
 }
 async function authorize(request, env, admin = false, now = new Date()) {
-  const account = await Accounts.session(request, env, now);
+  const account = await Accounts.session(request, backendConfig(env, "account"), now);
   if (account) {
     if (request.headers.get("Origin") && request.headers.get("Origin") !== new URL(request.url).origin)
       fail(403, "Apri il tuo account sul dominio personale GuildBase.");
@@ -214,7 +207,7 @@ async function applyCommand(env, actor, body, path, now, makeStatements) {
     [actor.id, body.request_id, digest],
   );
   await makeStatements({ add, guard, mutate });
-  Telegram.enqueue({ mutate }, env, actor, body, path, now);
+  Telegram.enqueue({ mutate }, backendConfig(env, "telegram"), actor, body, path, now);
   add(`INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE ${once}`, [
     actor.id,
     body.request_id,
@@ -252,8 +245,13 @@ function reservation({ guard, mutate }, actor, body, now) {
   );
 }
 export async function handle(request, env, now = new Date(), ctx = null) {
+  try {
+    env = backendConfig(env);
+  } catch (error) {
+    return json({ error: error.message }, 503);
+  }
   const origin = request.headers.get("Origin"),
-    allowed = (env.ALLOWED_ORIGINS || "https://mbarisione.github.io").split(",").map((v) => v.trim());
+    allowed = allowedOrigins(env);
   const sameOrigin = origin === new URL(request.url).origin;
   const cors =
     origin && (allowed.includes(origin) || sameOrigin)
@@ -354,12 +352,12 @@ export async function handle(request, env, now = new Date(), ctx = null) {
       return new Response(asset.body, { status: asset.status, headers });
     }
     if (!env.DB) fail(503, "Servizio condiviso non configurato.");
-    const collectionRoute = await Collection.route(request, env, ctx);
+    const collectionRoute = await Collection.route(request, backendConfig(env, "collection"), ctx);
     if (collectionRoute) return collectionRoute;
     await cleanup(env, now);
-    const accountRoute = await Accounts.route(request, env, now);
+    const accountRoute = await Accounts.route(request, backendConfig(env, "account"), now);
     if (accountRoute) return accountRoute;
-    const auctionRoute = await Auction.route(request, env, now, ctx);
+    const auctionRoute = await Auction.route(request, backendConfig(env, "auction"), now, ctx);
     if (auctionRoute) return auctionRoute;
     const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
     if (request.method === "GET" && path === "/organizer") {
@@ -382,11 +380,11 @@ export async function handle(request, env, now = new Date(), ctx = null) {
     const proposalMatch = path.match(/^\/proposals\/([a-f0-9-]{32,36})$/);
     if (request.method === "GET" && proposalMatch) {
       if (actor.account_id) {
-        await Accounts.refreshOwnership(env, actor, now);
-        if (!(await Accounts.owned(env, actor, now)).length)
+        await Accounts.refreshOwnership(backendConfig(env, "account"), actor, now);
+        if (!(await Accounts.owned(backendConfig(env, "account"), actor, now)).length)
           fail(403, "È richiesto un personaggio verificato del roster.");
       }
-      const proposal = await Telegram.readProposal(env, proposalMatch[1]);
+      const proposal = await Telegram.readProposal(backendConfig(env, "telegram"), proposalMatch[1]);
       if (!proposal) fail(404, "Proposta scaduta o non disponibile.");
       return json({ status: Telegram.status(proposal, now), proposal }, 200, cors);
     }
@@ -407,7 +405,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
     if (request.method === "GET" && path === "/me")
       return json(
         actor.account_id
-          ? await Accounts.me(env, actor, now)
+          ? await Accounts.me(backendConfig(env, "account"), actor, now)
           : {
               ...actor,
               character_ids: (
@@ -435,11 +433,12 @@ export async function handle(request, env, now = new Date(), ctx = null) {
     )
       fail(403, "I profili vengono collegati con identità e proprietà verificate Battle.net.");
     if (actor.account_id && ["/propose", "/change-dungeon", "/edit-proposal"].includes(path)) {
-      await Accounts.refreshOwnership(env, actor, now);
-      if (!actor.organizer && !(await Accounts.owned(env, actor, now)).length)
+      await Accounts.refreshOwnership(backendConfig(env, "account"), actor, now);
+      if (!actor.organizer && !(await Accounts.owned(backendConfig(env, "account"), actor, now)).length)
         fail(403, "È richiesto almeno un personaggio verificato del roster.");
     }
-    if (actor.account_id && body.character_id) await Accounts.assertOwned(env, actor, body.character_id, now);
+    if (actor.account_id && body.character_id)
+      await Accounts.assertOwned(backendConfig(env, "account"), actor, body.character_id, now);
     if (path === "/admin/participants") {
       if (!text(body.nickname, 40) || !Array.isArray(body.character_ids) || body.character_ids.length > 30)
         fail(400, "Nickname o personaggi non validi.");
@@ -545,7 +544,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
     if (body.character_id) await validateCharacter(env, body.character_id);
     // Resolve stable links before authorization guards; never accept an arbitrary alias.
     if (body.proposal_id && path !== "/propose") {
-      const p = await Telegram.readProposal(env, body.proposal_id);
+      const p = await Telegram.readProposal(backendConfig(env, "telegram"), body.proposal_id);
       if (!p || !p.is_current) fail(409, "Proposta non disponibile.");
       body.slot = p.slot;
     }
@@ -678,7 +677,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
           }
         }
         if (path === "/leave") {
-          Telegram.enqueueWithdrawal({ mutate }, env, actor, body, now);
+          Telegram.enqueueWithdrawal({ mutate }, backendConfig(env, "telegram"), actor, body, now);
           mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
         }
         if (path === "/admin/correct")
@@ -725,15 +724,16 @@ export async function handle(request, env, now = new Date(), ctx = null) {
 export default {
   async fetch(request, env, ctx) {
     const response = await handle(request, env, new Date(), ctx);
-    if (ctx && response.ok && request.method === "POST" && Telegram.configured(env))
-      ctx.waitUntil(Telegram.drain(env).catch(() => {}));
+    if (ctx && response.ok && request.method === "POST" && Telegram.configured(backendConfig(env, "telegram")))
+      ctx.waitUntil(Telegram.drain(backendConfig(env, "telegram")).catch(() => {}));
     return response;
   },
   scheduled(event, env, ctx) {
+    env = backendConfig(env);
     ctx.waitUntil(
       (async () => {
         if (event.cron === "* * * * *") {
-          await Telegram.drain(env);
+          await Telegram.drain(backendConfig(env, "telegram"));
         } else await cleanup(env);
       })().catch(() => {}),
     );

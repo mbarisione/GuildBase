@@ -1,24 +1,11 @@
+import { backendConfig, rosterURL, telegramConfigured, telegramAppURL, DEFAULT_APP_URL } from "./config.mjs";
 import { departureExpiry } from "./calendar.mjs";
 // Durable, disabled-by-default Telegram outbox. Never log upstream URLs/errors.
-const APP = "https://guildbase-api.personal-migration.workers.dev/app/";
+const APP = DEFAULT_APP_URL;
 function announcementApp(env) {
-  const value = env.TEST_APP_URL || env.APP_URL || (env.GUILDBASE_ENV === "test" ? null : APP);
-  try {
-    const url = new URL(value);
-    if (
-      url.protocol !== "https:" ||
-      url.pathname !== "/app/" ||
-      url.search ||
-      url.hash ||
-      url.username ||
-      url.password ||
-      (env.GUILDBASE_ENV === "test" && url.origin === new URL(APP).origin)
-    )
-      throw Error();
-    return url.href;
-  } catch (_) {
-    throw problem("app_not_configured");
-  }
+  const url = telegramAppURL(env);
+  if (!url) throw problem("app_not_configured");
+  return url;
 }
 const groupPaths = new Set([
   "/propose",
@@ -32,13 +19,9 @@ const groupPaths = new Set([
   "/admin/correct",
 ]);
 function configured(env) {
-  return (
-    env.TELEGRAM_ENABLED === "true" &&
-    /^\d+:[A-Za-z0-9_-]{20,}$/.test(env.TELEGRAM_BOT_TOKEN || "") &&
-    /^-\d+$/.test(env.TELEGRAM_CHAT_ID || "") &&
-    ["group", "supergroup", "channel"].includes(env.TELEGRAM_CHAT_TYPE)
-  );
+  return telegramConfigured(env);
 }
+
 function enqueue({ mutate }, env, actor, body, path, now) {
   if (!groupPaths.has(path)) return;
   if (path === "/propose")
@@ -220,8 +203,8 @@ async function gameData(env) {
     }
   }
   const [roster, catalog] = await Promise.all([
-    env.TEST_ROSTER || get(env.ROSTER_URL || "https://mbarisione.github.io/GuildBase/data/site.json", "roster"),
-    env.TEST_CATALOG || get(env.CATALOG_URL || "https://mbarisione.github.io/GuildBase/data/dungeons.json", "catalog"),
+    env.TEST_ROSTER || get(rosterURL(env), "roster"),
+    env.TEST_CATALOG || get(env.CATALOG_URL, "catalog"),
   ]);
   if (!Array.isArray(roster.members) || !Array.isArray(catalog.dungeons)) throw problem("source_unavailable");
   return { roster, catalog };
@@ -273,6 +256,7 @@ async function preflight(env, control, token) {
   return bot.id;
 }
 async function drain(env, now = new Date()) {
+  env = backendConfig(env, "telegram");
   if (!configured(env)) return { state: "disabled" };
   // Idle ticks use one indexed read and no lease writes. Enqueue racing this read
   // is picked up by its own post-commit attempt or the unchanged one-minute cron.

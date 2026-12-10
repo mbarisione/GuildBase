@@ -1,3 +1,4 @@
+import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
 const REPO = "mbarisione/GuildBase",
   ISSUER = "https://token.actions.githubusercontent.com";
@@ -10,6 +11,7 @@ function fail(status, message) {
 const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 let keyCache = { at: 0, keys: [] };
 async function pipelineIdentity(request, env) {
+  env = backendConfig(env, "collection");
   let phase = "token";
   const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
   try {
@@ -19,7 +21,7 @@ async function pipelineIdentity(request, env) {
     const header = JSON.parse(new TextDecoder().decode(decode(parts[0]))),
       claims = JSON.parse(new TextDecoder().decode(decode(parts[1])));
     phase = "claims";
-    const ref = "refs/heads/" + (env.COLLECTION_REF || "main"),
+    const ref = "refs/heads/" + env.COLLECTION_REF,
       aud = new URL(env.APP_URL).origin + "/collection",
       now = Date.now() / 1000;
     if (
@@ -121,7 +123,7 @@ async function dispatch(env, job) {
           "User-Agent": "MAGAZ-collector",
         },
         body: JSON.stringify({
-          ref: env.COLLECTION_REF || "main",
+          ref: env.COLLECTION_REF,
           inputs: { target: env.GUILDBASE_ENV === "test" ? "test" : "production", request_id: job.request_id },
         }),
         signal: AbortSignal.timeout(15000),
@@ -150,6 +152,7 @@ async function dispatch(env, job) {
   }
 }
 async function requestRefresh(env, ctx) {
+  env = backendConfig(env, "collection");
   if (!env.GITHUB_COLLECTION_TOKEN) fail(503, "Avvio raccolta non configurato.");
   await expire(env);
   const won = await create(env),
@@ -370,6 +373,7 @@ async function publishedVersion(env) {
   return job?.observed_at || null;
 }
 async function route(request, env, ctx) {
+  env = backendConfig(env, "collection");
   const path = new URL(request.url).pathname;
   if (!path.startsWith("/collection/")) return null;
   try {

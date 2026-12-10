@@ -1,3 +1,4 @@
+import { adminConfig } from "./config.mjs";
 // The organizer enters secrets locally; credentials are written only to an ignored private file.
 import fs from "node:fs";
 import path from "node:path";
@@ -13,10 +14,7 @@ if (!endpoints[operation])
   throw Error(
     "Use: invite NICKNAME ID1,ID2 | rotate PARTICIPANT_ID | associate PARTICIPANT_ID ID1,ID2 | release SLOT PARTICIPANT_ID | revoke PARTICIPANT_ID",
   );
-if (!process.env.GUILDBASE_API_URL || !process.env.GUILDBASE_ORGANIZER_KEY)
-  throw Error("Set GUILDBASE_API_URL and GUILDBASE_ORGANIZER_KEY in this shell.");
-const base = new URL(process.env.GUILDBASE_API_URL);
-if (base.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(base.hostname)) throw Error("HTTPS is required");
+const { base, key } = adminConfig(process.env);
 const body =
   operation === "invite"
     ? { nickname: args[0], character_ids: (args[1] || "").split(",").filter(Boolean) }
@@ -27,7 +25,7 @@ const body =
         : { participant_id: args[0] };
 const response = await fetch(new URL(endpoints[operation], base), {
   method: "POST",
-  headers: { Authorization: "Bearer " + process.env.GUILDBASE_ORGANIZER_KEY, "Content-Type": "application/json" },
+  headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
 const data = await response.json();

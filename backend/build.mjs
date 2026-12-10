@@ -27,14 +27,16 @@ function wrapped(symbol, name, dependencies = []) {
   return "const " + symbol + "=(()=>{\n" + source.replace(/^export\s+default\s*\{/m, "return {") + "\n})();";
 }
 const source = [
+  definitions("config.mjs"),
   definitions("auction-config.mjs"),
-  wrapped("Auction", "auction.mjs", ["./account.mjs", "./auction-config.mjs"]),
+  wrapped("Auction", "auction.mjs", ["./config.mjs", "./account.mjs", "./auction-config.mjs"]),
   definitions("calendar.mjs"),
   definitions("organizer.mjs"),
-  wrapped("Accounts", "account.mjs"),
-  wrapped("Collection", "collection.mjs", ["./account.mjs"]),
-  wrapped("Telegram", "telegram.mjs", ["./calendar.mjs"]),
+  wrapped("Accounts", "account.mjs", ["./config.mjs"]),
+  wrapped("Collection", "collection.mjs", ["./config.mjs", "./account.mjs"]),
+  wrapped("Telegram", "telegram.mjs", ["./config.mjs", "./calendar.mjs"]),
   read("worker.mjs", [
+    "./config.mjs",
     "./collection.mjs",
     "./calendar.mjs",
     "./organizer.mjs",
