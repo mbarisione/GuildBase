@@ -117,7 +117,50 @@ test("no two messages files export a constant with the same name", () => {
 test("the scanner sees the codebase", () => {
   assert.ok(sources.length > 60);
   assert.ok(sources.some((source) => source.relative === "modules/calendar/domain/calendar.ts"));
-  assert.ok(sources.some((source) => source.imports.some(({ specifier }) => specifier?.endsWith(".mjs"))));
+  assert.ok(sources.some((source) => source.imports.some(({ specifier }) => specifier?.endsWith("/session.mjs"))));
+});
+
+const REPO_DIR = path.dirname(BACKEND_DIR);
+const SESSION_FIXTURE = path.join(REPO_DIR, "tests", "support", "session.mjs");
+
+test("no backend/*.mjs or *.d.mts file exists any more", () => {
+  const leftovers = fs.readdirSync(BACKEND_DIR).filter((name) => /\.mjs$|\.d\.mts$/.test(name));
+  assert.deepEqual(leftovers, []);
+});
+
+const MJS_LITERAL = /["'`]([^"'`\s]*\.(?:mjs|d\.mts))["'`]/g;
+
+/** String literals that name a .mjs or .d.mts file, other than the shared session fixture. */
+function oldMjsReferences(code: string, file: string): string[] {
+  return [...code.matchAll(MJS_LITERAL)]
+    .map((match) => match[1] as string)
+    .filter(
+      (specifier) =>
+        (specifier.startsWith(".") ? path.resolve(path.dirname(file), specifier) : specifier) !== SESSION_FIXTURE,
+    );
+}
+
+test("nothing under backend/src or backend/scripts imports or reads an old .mjs file, except tests/support/session.mjs", () => {
+  const found = sources.flatMap((source) =>
+    oldMjsReferences(fs.readFileSync(source.file, "utf8"), source.file).map((name) => `${source.relative}: ${name}`),
+  );
+  assert.deepEqual(found, []);
+  assert.ok(fs.existsSync(SESSION_FIXTURE), "the shared session fixture must exist");
+});
+
+test("the .mjs scan flags old modules and lets only the session fixture through", () => {
+  const file = path.join(SRC_DIR, "modules", "booking", "application", "x.test.ts");
+  assert.deepEqual(oldMjsReferences('import w from "../../../../worker.mjs";', file), ["../../../../worker.mjs"]);
+  assert.deepEqual(oldMjsReferences('new URL("../account.mjs", import.meta.url)', file), ["../account.mjs"]);
+  assert.deepEqual(oldMjsReferences('path.join(root, "worker.mjs")', file), ["worker.mjs"]);
+  assert.deepEqual(oldMjsReferences('import "../../../../backend/worker.d.mts";', file), [
+    "../../../../backend/worker.d.mts",
+  ]);
+  assert.deepEqual(oldMjsReferences('import x from "../../../../../tests/support/session.mjs";', file), []);
+  assert.deepEqual(oldMjsReferences('import x from "../../../../../tests/support/other.mjs";', file), [
+    "../../../../../tests/support/other.mjs",
+  ]);
+  assert.deepEqual(oldMjsReferences("a comment saying the old worker.mjs held this", file), []);
 });
 
 const HOLES: readonly (readonly [string, string, string | null])[] = [
