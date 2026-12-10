@@ -1,5 +1,5 @@
+import { DEFAULT_APP_URL } from "../domain/constants.ts";
 import {
-  DEFAULT_APP_URL,
   DEPARTURE_PAST,
   ENROLLMENT_CLOSED,
   FALLBACK_CHARACTER,
@@ -100,7 +100,12 @@ export function announcement(
   };
 }
 
-export function vacancyAnnouncement(seat: number | undefined, dungeon: unknown, base: string, proposalId: string) {
+export function vacancyAnnouncement(
+  seat: number | undefined,
+  dungeon: unknown,
+  base: string,
+  proposalId: string,
+): Pick<Announcement, "text" | "reply_markup"> {
   const role = seat === 0 ? "Tank" : seat === 1 ? "Healer" : "DPS";
   return {
     text: vacancyText(role, stripControl(String(dungeon)).slice(0, 120)),

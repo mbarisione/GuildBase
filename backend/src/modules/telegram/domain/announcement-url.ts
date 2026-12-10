@@ -1,5 +1,5 @@
 import { DeliveryProblem } from "./delivery-problem.ts";
-import { DEFAULT_APP_URL } from "./messages.ts";
+import { DEFAULT_APP_URL } from "./constants.ts";
 
 export interface AnnouncementUrlSettings {
   readonly TEST_APP_URL?: string | undefined;

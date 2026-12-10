@@ -8,7 +8,7 @@ import { createAtomicCommand } from "../../../shared/infrastructure/atomic-comma
 import { loadCommandGolden } from "../../../testing/golden/golden.ts";
 import type { GoldenCommand, GoldenStatement } from "../../../testing/golden/golden-types.ts";
 import { normalizeValue } from "../../../testing/normalize.ts";
-import { createTelegramApi } from "../infrastructure/telegram-api.ts";
+import { createTelegramModule } from "../module.ts";
 
 const ENABLED = {
   TELEGRAM_ENABLED: "true",
@@ -57,7 +57,7 @@ async function emitted(command: GoldenCommand): Promise<GoldenStatement[]> {
     jwks: undefined,
     background: undefined,
   };
-  const api = createTelegramApi(core);
+  const api = createTelegramModule(core).api;
   const now = new Date(command.now);
   const actor = { id: command.actorId };
   const result = await createAtomicCommand(db).commit({

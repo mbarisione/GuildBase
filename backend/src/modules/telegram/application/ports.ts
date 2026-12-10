@@ -15,7 +15,7 @@ export interface GameData {
 }
 
 export interface BotApi {
-  call(method: string, body: Record<string, unknown>): Promise<unknown>;
+  call(botToken: string, method: string, body: Record<string, unknown>): Promise<unknown>;
 }
 
 export interface DrainReadiness {

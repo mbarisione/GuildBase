@@ -13,9 +13,9 @@ interface BotEnvelope {
 const TIMEOUT_MS = 5000;
 const DEFAULT_RETRY_SECONDS = 60;
 
-export function createBotApi(http: HttpClient, botToken: string | undefined): BotApi {
+export function createBotApi(http: HttpClient): BotApi {
   return {
-    async call(method, body) {
+    async call(botToken, method, body) {
       let response: Response;
       try {
         response = await http(`https://api.telegram.org/bot${botToken}/${method}`, {

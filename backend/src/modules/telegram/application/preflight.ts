@@ -39,9 +39,12 @@ export async function preflight(
   const hash = await configurationHash(telegram);
   if (control.paused !== 2 && control.config_hash === hash) return control.bot_id;
   const { bot } = deps;
-  const me = (await bot.call("getMe", {})) as Identity;
-  const chat = (await bot.call("getChat", { chat_id: telegram.chatId })) as Chat;
-  const member = (await bot.call("getChatMember", { chat_id: telegram.chatId, user_id: me.id })) as BotMember;
+  const me = (await bot.call(telegram.botToken, "getMe", {})) as Identity;
+  const chat = (await bot.call(telegram.botToken, "getChat", { chat_id: telegram.chatId })) as Chat;
+  const member = (await bot.call(telegram.botToken, "getChatMember", {
+    chat_id: telegram.chatId,
+    user_id: me.id,
+  })) as BotMember;
   const identity =
     Number.isSafeInteger(me.id) &&
     (me.id as number) > 0 &&

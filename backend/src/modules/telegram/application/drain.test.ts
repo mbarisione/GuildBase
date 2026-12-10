@@ -4,7 +4,7 @@ import type { CoreDeps } from "../../../shared/application/core-deps.ts";
 import { createFetchClients, type HttpClient } from "../../../shared/application/http-client.ts";
 import { parseConfig } from "../../../shared/config.ts";
 import { createTestDatabase } from "../../../testing/test-database.ts";
-import { createTelegramApi } from "../infrastructure/telegram-api.ts";
+import { createTelegramModule } from "../module.ts";
 
 const START = Date.parse("2026-12-01T10:00:00Z");
 const TOKEN = "123456:" + "x".repeat(30);
@@ -60,7 +60,7 @@ function setup(bindings: Record<string, unknown> = ENABLED, game?: HttpClient) {
     jwks: undefined,
     background: undefined,
   };
-  const api = createTelegramApi(core);
+  const api = createTelegramModule(core).api;
   const row = async (sql: string) => db.prepare(sql).first<Record<string, unknown>>();
   const outbox = () => row("SELECT * FROM telegram_outbox ORDER BY rowid DESC LIMIT 1");
   const control = () => row("SELECT * FROM telegram_control");
@@ -484,9 +484,10 @@ test("a drain without a database rejects instead of answering", async () => {
     jwks: undefined,
     background: undefined,
   };
-  const api = createTelegramApi(core);
-  await assert.rejects(() => api.drain(new Date(START)), TypeError);
-  await assert.rejects(() => api.cleanup(new Date(START)), TypeError);
+  const api = createTelegramModule(core).api;
+  const unavailable = { name: "TypeError", message: "The DB binding is not configured" };
+  await assert.rejects(() => api.drain(new Date(START)), unavailable);
+  await assert.rejects(() => api.cleanup(new Date(START)), unavailable);
   assert.equal(api.configured(), true);
 });
 
@@ -499,6 +500,125 @@ test("cleanup removes proposals only after thirty days past departure", async ()
     assert.ok(await t.outbox());
     await t.api.cleanup(new Date(startsAt + 30 * 86_400_000 + 1));
     assert.equal(await t.outbox(), null);
+  } finally {
+    t.db.close();
+  }
+});
+
+const pauseForValidation = (t: ReturnType<typeof setup>) =>
+  t.db.prepare("UPDATE telegram_control SET paused=2,config_hash='stale-validation'").run();
+
+test("a resume with an empty queue validates the destination, unpauses and sends nothing", async () => {
+  const t = setup();
+  try {
+    await pauseForValidation(t);
+    assert.deepEqual(await t.api.drain(t.now()), { state: "queue_resumed" });
+    assert.deepEqual(t.methods(), ["getMe", "getChat", "getChatMember"]);
+    const lease = await t.control();
+    assert.equal(lease?.paused, 0);
+    assert.equal(lease?.bot_id, 123456);
+    assert.notEqual(lease?.config_hash, "stale-validation");
+    assert.equal(lease?.lease_token, null);
+  } finally {
+    t.db.close();
+  }
+});
+
+test("a resume with queued work validates once and then delivers it", async () => {
+  const t = setup();
+  try {
+    await t.seed();
+    await pauseForValidation(t);
+    assert.deepEqual(await t.api.drain(t.now()), { state: "delivered" });
+    assert.deepEqual(t.methods(), ["getMe", "getChat", "getChatMember", "sendMessage"]);
+    assert.equal((await t.control())?.paused, 0);
+  } finally {
+    t.db.close();
+  }
+});
+
+test("a transient validation failure keeps the resume pending and retries after five minutes", async () => {
+  const t = setup();
+  try {
+    await pauseForValidation(t);
+    t.state.override = (method) => (method === "getMe" ? new Response("{}", { status: 503 }) : null);
+    assert.deepEqual(await t.api.drain(t.now()), { state: "preflight_retry" });
+    const lease = await t.control();
+    assert.equal(lease?.paused, 2);
+    assert.equal(lease?.next_at, t.clock() + 300_000);
+    const calls = t.calls.length;
+    t.advance(30_000);
+    assert.deepEqual(await t.api.drain(t.now()), { state: "busy" });
+    assert.equal(t.calls.length, calls);
+    t.advance(300_000);
+    t.state.override = null;
+    assert.deepEqual(await t.api.drain(t.now()), { state: "queue_resumed" });
+    assert.equal((await t.control())?.paused, 0);
+  } finally {
+    t.db.close();
+  }
+});
+
+test("a rate-limited validation waits for retry_after, defaulting to a minute", async () => {
+  for (const [retry, seconds] of [
+    [600, 600],
+    [0, 60],
+    ["invalid", 60],
+  ] as const) {
+    const t = setup();
+    try {
+      await pauseForValidation(t);
+      t.state.override = (method) => (method === "getMe" ? fail(429, { parameters: { retry_after: retry } })() : null);
+      assert.deepEqual(await t.api.drain(t.now()), { state: "preflight_retry" });
+      const lease = await t.control();
+      assert.equal(lease?.paused, 2);
+      assert.equal(lease?.next_at, t.clock() + seconds * 1000);
+    } finally {
+      t.db.close();
+    }
+  }
+});
+
+test("a denied or mismatched destination during resume pauses the queue for good", async () => {
+  for (const [name, override] of [
+    ["denied", (method: string) => (method === "getChatMember" ? fail(403)() : null)],
+    [
+      "wrong chat",
+      (method: string) =>
+        method === "getChat" ? Response.json({ ok: true, result: { id: -999, type: "supergroup" } }) : null,
+    ],
+    [
+      "wrong type",
+      (method: string) =>
+        method === "getChat" ? Response.json({ ok: true, result: { id: Number(CHAT), type: "channel" } }) : null,
+    ],
+  ] as const) {
+    const t = setup();
+    try {
+      await pauseForValidation(t);
+      t.state.override = override;
+      assert.deepEqual(await t.api.drain(t.now()), { state: "blocked" }, name);
+      assert.equal((await t.control())?.paused, 1, name);
+      const calls = t.calls.length;
+      t.advance(500_000);
+      assert.deepEqual(await t.api.drain(t.now()), { state: "idle" }, name);
+      assert.equal(t.calls.length, calls, name);
+    } finally {
+      t.db.close();
+    }
+  }
+});
+
+test("a lease lost while storing the validated configuration leaves the queue in resume", async () => {
+  const t = setup();
+  try {
+    await pauseForValidation(t);
+    t.state.override = async (method) => {
+      if (method === "getChatMember") t.advance(120_001);
+      return null;
+    };
+    assert.deepEqual(await t.api.drain(t.now()), { state: "lease_lost" });
+    assert.equal((await t.control())?.paused, 2);
   } finally {
     t.db.close();
   }

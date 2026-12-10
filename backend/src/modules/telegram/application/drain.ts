@@ -41,7 +41,7 @@ export async function drain(deps: TelegramDeps, now: Date = new Date()): Promise
   try {
     return await deliver(deps, telegram, control, token, run, now);
   } catch (error) {
-    return await recordFailure(deps, control, token, run, error as Failure, now);
+    return await handleFailure(deps, control, token, run, error as Failure, now);
   } finally {
     await repository.releaseLease(token);
   }
@@ -97,7 +97,7 @@ async function deliver(
   run.phase = "delivery";
   let result: SentMessage;
   try {
-    result = (await deps.bot.call(run.method, body)) as SentMessage;
+    result = (await deps.bot.call(telegram.botToken, run.method, body)) as SentMessage;
   } catch (error) {
     if ((error as Failure).reason !== "not_modified" || !job.message_id) throw error;
     result = { message_id: job.message_id, chat: { id: telegram.chatId } };
@@ -114,7 +114,7 @@ async function deliver(
   return { state: saved ? "delivered" : "lease_lost" };
 }
 
-async function recordFailure(
+async function handleFailure(
   deps: TelegramDeps,
   control: ControlRow,
   token: string,

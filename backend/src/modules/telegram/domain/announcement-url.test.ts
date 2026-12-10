@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { announcementApp } from "./announcement-url.ts";
-import { DEFAULT_APP_URL } from "./messages.ts";
+import { DEFAULT_APP_URL } from "./constants.ts";
 
 const reason = (settings: Parameters<typeof announcementApp>[0]) => {
   try {

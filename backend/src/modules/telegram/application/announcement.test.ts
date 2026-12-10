@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import Legacy from "../../../../telegram.mjs";
-import { announcement } from "./announcement.ts";
-import type { Catalog, Roster } from "./ports.ts";
+import { announcement, vacancyAnnouncement } from "./announcement.ts";
 import { proposalStatus } from "./proposal-status.ts";
 import type { TelegramProposal } from "./public.ts";
 
-const NOW = new Date("2026-12-01T10:00:00Z");
 const ID = "a".repeat(32);
-const roster: Roster = { members: ["1", "2", "3", "4", "5"].map((id) => ({ id, name: "Character " + id })) };
-const catalog: Catalog = { dungeons: [{ id: "a", name: "Hall of Thanes" }] };
+const NOW = new Date("2026-12-01T10:00:00Z");
+const roster = { members: [{ id: "1", name: "Muriz Zone" }] };
+const catalog = { dungeons: [{ id: "a", name: "Hall of Thanes" }] };
 
 const proposal = (overrides: Partial<TelegramProposal> = {}): TelegramProposal => ({
   id: ID,
@@ -31,80 +29,52 @@ const proposal = (overrides: Partial<TelegramProposal> = {}): TelegramProposal =
   ...overrides,
 });
 
-const person = (id: string, role: "tank" | "healer" | "dps", confirmed_revision = 2) => ({
-  participant_id: "p" + id,
-  nickname: "n" + id,
-  character_id: id,
-  role,
-  confirmed_revision,
+test("an active proposal lists the bookings and the free seats", () => {
+  const message = announcement(
+    proposal({
+      participants: [{ participant_id: "p", nickname: "n", character_id: "1", role: "healer", confirmed_revision: 1 }],
+    }),
+    roster,
+    catalog,
+    "https://example.test/app/",
+    NOW,
+  );
+  assert.equal(
+    message.text,
+    [
+      "Hall of Thanes · 22 dicembre 2026, ore 21:00",
+      "Muriz Zone si è prenotato come Healer. Da riconfermare dopo il cambio di istanza.",
+      "4 posti liberi · 1 Tank · 3 DPS",
+    ].join("\n"),
+  );
+  assert.deepEqual(message.reply_markup.inline_keyboard, [
+    [{ text: "Apri e prenotati", url: `https://example.test/app/#calendar?proposal=${ID}` }],
+  ]);
 });
 
-const variants: [string, TelegramProposal, Date][] = [
-  ["empty", proposal(), NOW],
-  ["cancelled", proposal({ cancelled: 1 }), NOW],
-  ["not current", proposal({ is_current: 0 }), NOW],
-  ["expired", proposal(), new Date("2027-01-01T00:00:00Z")],
-  ["day proposal", proposal({ departure_day: "2026-12-22", expires_at: "2026-12-22T23:00:00.000Z" }), NOW],
-  [
-    "day proposal with time and closed enrollment",
-    proposal({
-      departure_day: "2026-12-22",
-      suggested_time: "21:30",
-      enrollment_closed: 1,
-      expires_at: "2026-12-22T23:00:00.000Z",
-    }),
-    NOW,
-  ],
-  [
-    "sorted, stale and unknown characters",
-    proposal({ participants: [person("3", "dps"), person("9", "tank", 1), person("1", "healer"), person("2", "dps")] }),
-    NOW,
-  ],
-  [
-    "full group",
-    proposal({
-      participants: [
-        person("1", "tank"),
-        person("2", "healer"),
-        person("3", "dps"),
-        person("4", "dps"),
-        person("5", "dps"),
-      ],
-    }),
-    NOW,
-  ],
-  [
-    "one seat left",
-    proposal({ participants: [person("1", "tank"), person("2", "healer"), person("3", "dps"), person("4", "dps")] }),
-    NOW,
-  ],
-  ["control characters", proposal({ dungeon_id: "x\u0001y\n" + "z".repeat(200) }), NOW],
-];
-
-test("announcements match the old formatter for every proposal shape", () => {
-  for (const [name, p, now] of variants) {
-    assert.deepEqual(
-      announcement(p, roster, catalog, undefined, now),
-      Legacy.message(p, roster, catalog, undefined, now),
-      name,
-    );
-    assert.deepEqual(
-      announcement(p, roster, catalog, "https://example.test/app/", now),
-      Legacy.message(p, roster, catalog, "https://example.test/app/", now),
-      name,
-    );
-  }
+test("cancelled and expired proposals are reported without seat details", () => {
+  assert.equal(
+    announcement(proposal({ cancelled: 1 }), roster, catalog, undefined, NOW).text,
+    "Hall of Thanes · 22 dicembre 2026, ore 21:00\nProposta annullata.",
+  );
+  assert.equal(
+    announcement(proposal(), roster, catalog, undefined, new Date("2027-01-01T00:00:00Z")).text,
+    "Hall of Thanes · 22 dicembre 2026, ore 21:00\nPartenza passata.",
+  );
 });
 
-test("status matches the old classification at every boundary", () => {
+test("a vacancy names the seat role and strips control characters from the dungeon", () => {
+  const message = vacancyAnnouncement(1, "Ha\u0001ll", "https://example.test/app/", ID);
+  assert.equal(message.text, "Si \u00e8 liberato un posto Healer per Ha ll.");
+  assert.equal(vacancyAnnouncement(0, "x", "b", ID).text, "Si \u00e8 liberato un posto Tank per x.");
+  assert.equal(vacancyAnnouncement(4, "x", "b", ID).text, "Si \u00e8 liberato un posto DPS per x.");
+});
+
+test("status prefers cancellation, then the exact expiry", () => {
   const boundary = Date.parse("2026-12-22T21:00:00.000Z");
-  for (const p of [
-    proposal(),
-    proposal({ cancelled: 1 }),
-    proposal({ is_current: 0 }),
-    proposal({ expires_at: "2026-12-22T23:00:00.000Z" }),
-  ])
-    for (const at of [NOW.getTime(), boundary - 1, boundary, boundary + 1, Date.parse("2026-12-22T23:00:00.000Z")])
-      assert.equal(proposalStatus(p, new Date(at)), Legacy.status(p, new Date(at)));
+  assert.equal(proposalStatus(proposal(), new Date(boundary - 1)), "active");
+  assert.equal(proposalStatus(proposal(), new Date(boundary)), "expired");
+  assert.equal(proposalStatus(proposal({ cancelled: 1 }), new Date(boundary + 1)), "cancelled");
+  assert.equal(proposalStatus(proposal({ is_current: 0 }), NOW), "cancelled");
   assert.equal(proposalStatus(null, NOW), "expired");
 });

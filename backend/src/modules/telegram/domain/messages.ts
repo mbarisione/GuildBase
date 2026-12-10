@@ -1,5 +1,3 @@
-export const DEFAULT_APP_URL = "https://guildbase-api.personal-migration.workers.dev/app/";
-
 export const OPEN_AND_BOOK = "Apri e prenotati";
 export const OPEN_PROPOSAL = "Apri proposta";
 export const OPEN_GROUP = "Apri il gruppo";
