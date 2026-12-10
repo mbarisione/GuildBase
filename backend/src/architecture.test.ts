@@ -103,7 +103,7 @@ test("each message constant has exactly one owner", () => {
 test("the scanner sees the codebase", () => {
   assert.ok(sources.length > 60);
   assert.ok(sources.some((source) => source.relative === "modules/calendar/domain/calendar.ts"));
-  assert.ok(sources.some((source) => source.imports.some(({ specifier }) => specifier.endsWith(".mjs"))));
+  assert.ok(sources.some((source) => source.imports.some(({ specifier }) => specifier?.endsWith(".mjs"))));
 });
 
 const HOLES: readonly (readonly [string, string, string | null])[] = [
