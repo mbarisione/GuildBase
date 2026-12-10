@@ -46,15 +46,15 @@ telegram) are shared; changing them changes what the goldens mean.
 from this branch; they live in tag `oracles-recorded` (see "Changing a fixture"). A new scenario goes into the owner's
 `<owner>.scenarios.ts` and needs a recording from that tag, because the old handle is the only oracle.
 
-### Known harness gap: lazy `bind`
+### Correction: eager `bind`
 
-`testing/recording-database.ts` forwards `bind()` to the inner database only when a statement is executed or batched.
-D1 (and the Node adapter, `platform/node/sqlite-database.ts`) reject an unsupported value such as `undefined` at `bind()`
-time. The scenario `booking-guards` / `POST /enrollment missing revision` binds `undefined`, so the golden records
-`409` with 24 statements where production returns `503` after 14. Binding eagerly changes exactly that step (and
-`query-count.test.ts` then fails for `booking`), so the harness stays lazy and the golden stays as recorded. Booking pins the real
-behaviour with Node-adapter unit tests. Fixing it means re-recording that one step from a worktree of
-`oracles-recorded` with an eager `bind` and reviewing the diff as a behaviour correction of the golden, not as noise.
+`testing/recording-database.ts` used to forward `bind()` to the inner database only when a statement ran or was batched, so
+a value D1 rejects (such as `undefined`) surfaced in `batch()` instead. D1 throws at `bind()` time
+([Workers Binding API, type conversion](https://developers.cloudflare.com/d1/worker-api/): `undefined` is not supported and
+returns a `D1_TYPE_ERROR`), and the Node adapter does the same. The recorder now binds eagerly. This changed exactly one golden
+entry, `booking-guards` / `POST /enrollment missing revision`, from `409` with 24 statements to `503` with 14, which is what
+production D1 does. It was re-recorded from the old handle in a worktree of `oracles-recorded` with the eager `bind` (the other six
+owners and every oracle fixture checked unchanged there) and is a behaviour correction of the golden, not noise.
 
 ## Oracle fixtures
 

@@ -23,7 +23,11 @@ export function recordingDatabase(inner: SqlDatabase): RecordingDatabase {
   const statement = (sql: string, values: SqlValue[]): RecordingStatement => ({
     sql,
     values,
-    bind: (...args) => statement(sql, args),
+    bind: (...args) => {
+      // D1 validates bound values inside bind(), not when the statement runs; the inner adapter mirrors that.
+      inner.prepare(sql).bind(...args);
+      return statement(sql, args);
+    },
     first: (...rest) => {
       queries.push({ sql, values, via: "first" });
       return real(sql, values).first(...rest);

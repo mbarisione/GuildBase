@@ -5772,8 +5772,8 @@
       },
       {
         "name": "POST /enrollment missing revision",
-        "status": 409,
-        "count": 24,
+        "status": 503,
+        "count": 14,
         "statements": [
           {
             "via": "batch",
@@ -5830,46 +5830,6 @@
           {
             "via": "first",
             "sql": "SELECT body_hash FROM commands WHERE participant_id=? AND request_id=?"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=? AND body_hash<>?) THEN 1 ELSE 0 END"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO _checks(ok) SELECT CASE WHEN (EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)) THEN 1 ELSE 0 END WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO audit SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO proposal_instances SELECT CASE WHEN EXISTS(SELECT 1 FROM day_proposals d WHERE d.slot=g.slot) THEN g.slot ELSE ? END,g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,1,?,? FROM groups g WHERE g.slot=? AND NOT EXISTS(SELECT 1 FROM proposal_instances p WHERE p.slot=g.slot AND p.is_current=1) AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "UPDATE proposal_instances SET dungeon_id=(SELECT dungeon_id FROM groups WHERE slot=proposal_instances.slot),revision=(SELECT revision FROM groups WHERE slot=proposal_instances.slot),cancelled=(SELECT cancelled FROM groups WHERE slot=proposal_instances.slot),updated_at=? WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO telegram_outbox(proposal_id,state,updated_at) SELECT id,?,? FROM proposal_instances WHERE slot=? AND is_current=1 AND NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?) ON CONFLICT(proposal_id) DO UPDATE SET version=telegram_outbox.version+1,state=CASE WHEN telegram_outbox.state IN ('ambiguous','blocked','sending','suppressed') THEN telegram_outbox.state ELSE excluded.state END,updated_at=excluded.updated_at"
-          },
-          {
-            "via": "batch",
-            "sql": "INSERT INTO commands(participant_id,request_id,body_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM commands WHERE participant_id=? AND request_id=?)"
-          },
-          {
-            "via": "batch",
-            "sql": "DELETE FROM _checks"
           }
         ]
       },

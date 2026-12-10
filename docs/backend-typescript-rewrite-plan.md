@@ -311,9 +311,9 @@ Phase 2 decisions (from the per-module Opus reviews):
 - **Intentional deviation:** a malformed GitHub JWKS response is no longer cached. The old code kept `keys: undefined`
   and failed every pipeline call in the `keys` phase until the one-hour expiry (`collection.mjs:44-50`). Success paths
   are unchanged.
-- **Known harness gap:** `testing/recording-database.ts` defers `bind()` to `batch()`, so a request that binds
-  `undefined` records 409 in the golden while D1 throws at bind time (503). Booking pins the real behaviour with
-  Node-adapter unit tests; make the recorder bind eagerly once the old handle is gone.
+- **Harness gap (fixed after Phase 3b):** `testing/recording-database.ts` deferred `bind()` to `batch()`, so a request that
+  bound `undefined` recorded 409 in the golden while D1 throws at bind time (503). The recorder now binds eagerly and the
+  `booking-guards` / `POST /enrollment missing revision` golden was re-recorded from `oracles-recorded` (409/24 became 503/14).
 - **Out of scope, follow-up after cutover:** the old login has no PKCE and compares CSRF tokens with `!==`. Parity
   keeps both; add PKCE ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)) as a separate hardening change.
 
@@ -358,9 +358,8 @@ Phase 3b result: the old `backend/*.mjs`, `backend/*.d.mts`, `build.mjs`, the st
 `testing/legacy` keep their own `LegacyEnv`/`coreFromLegacyEnv` and read `MARKET` from the auction module. CI runs
 typecheck, lint, unit tests, the suites against the source and against the Workers bundle, `check:imports`, the build, a Node
 smoke test, the Worker deploy dry run, the browser-free UI tests and a Docker image smoke test. Both example Wrangler
-configs point at `src/platform/workers/index.ts`. Not done: `recording-database.ts` still binds lazily, because binding
-eagerly changes the `booking-guards` / `POST /enrollment missing revision` golden (409 with 24 statements becomes 503 with 14,
-which is what D1 does); see `testing/golden/README.md` "Known harness gap".
+configs point at `src/platform/workers/index.ts`. Follow-up done: `recording-database.ts` now binds eagerly and the `booking-guards` / `POST /enrollment missing revision`
+golden was re-recorded from `oracles-recorded` (409 with 24 statements became 503 with 14, which is what D1 does).
 
 ## 7. Risks
 
