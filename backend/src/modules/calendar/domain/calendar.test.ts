@@ -51,10 +51,37 @@ test("the frozen old outputs cover every Rome DST transition from 2026 to 2036",
     const at = Date.parse(transition);
     for (const offset of [-60_000, 0, 60_000]) assert.ok(sampled.has(at + offset), `${transition} ${offset}`);
   }
-  assert.ok(oracle.samples.length > 2_000);
+  assert.ok(oracle.samples.length > 6_000);
 });
 
-test("TypeScript calendar equals the frozen outputs of the old calendar around every DST transition", () => {
+test("the frozen old outputs cover every year rollover from 2026/27 to 2036/37 at every Rome hour", () => {
+  const seen = new Set(oracle.samples.map((sample) => sample.rome.slice(0, 13)));
+  for (let year = 2026; year <= 2036; year++)
+    for (const [date, label] of [
+      [`${year}-12-31`, "31 December"],
+      [`${year + 1}-01-01`, "1 January"],
+    ] as const)
+      for (let hour = 0; hour < 24; hour++) {
+        const key = `${date}T${String(hour).padStart(2, "0")}`;
+        assert.ok(seen.has(key), `${label} ${year}: no sample at Rome ${key}`);
+      }
+  const rolled = oracle.samples.filter((sample) => /^20\d\d-(12-3[01]|01-0[12])T/.test(sample.rome));
+  assert.ok(rolled.length > 11 * 96, String(rolled.length));
+});
+
+test("the frozen old outputs include daytime samples in every year of the 2026-2028 stride", () => {
+  const detailed = oracle.samples.filter((sample) => sample.cutoff !== undefined);
+  for (const year of ["2026", "2027", "2028"]) {
+    const hours = new Map<string, number>();
+    for (const sample of detailed)
+      if (sample.rome.startsWith(year))
+        hours.set(sample.rome.slice(11, 13), (hours.get(sample.rome.slice(11, 13)) ?? 0) + 1);
+    for (let hour = 6; hour <= 18; hour++)
+      assert.ok((hours.get(String(hour).padStart(2, "0")) ?? 0) >= 5, `${year}: too few samples at Rome hour ${hour}`);
+  }
+});
+
+test("TypeScript calendar equals the frozen outputs of the old calendar over DST transitions, year rollovers and the 2026-2028 stride", () => {
   for (const sample of oracle.samples) {
     const now = new Date(sample.at);
     const rome = romeParts(now);
@@ -83,12 +110,12 @@ test("TypeScript calendar equals the frozen outputs of the old calendar around e
     if (sample.cutoff !== undefined) assert.equal(bookingCutoff(now), sample.cutoff, sample.at);
     if (sample.expiry !== undefined) assert.equal(departureExpiry(sample.at), sample.expiry, sample.at);
   }
-  assert.ok(oracle.samples.filter((sample) => sample.cutoff !== undefined).length > 1_000);
+  assert.ok(oracle.samples.filter((sample) => sample.cutoff !== undefined).length > 2_000);
 });
 
 test("Rome start equals the frozen old values for every hour around every DST transition", () => {
   const dates = Object.keys(oracle.romeStart);
-  assert.ok(dates.length > 60);
+  assert.ok(dates.length > 150);
   for (const date of dates) {
     const expected = oracle.romeStart[date] as string[];
     assert.equal(expected.length, 24);

@@ -407,6 +407,7 @@ const lastSunday = (year: number, month: number): number => {
 };
 
 const iso = (ms: number) => new Date(ms).toISOString();
+const HOUR = 3_600_000;
 const parts = (value: Date) => {
   const p = calendar.romeParts(value);
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
@@ -430,6 +431,26 @@ function calendarOracle(): void {
   for (let year = 2026; year <= 2036; year++)
     for (const month of [0, 3, 6, 9]) stamps.add(Date.UTC(year, month, 17, 20, 59, 59, 999));
   for (const ms of detailed) stamps.add(ms);
+
+  // Year rollover: every 31 December / 1 January between 2026 and 2037. Hourly on the hour and 1 ms before it
+  // for the three days around the new year (all 24 Rome hours of 31 December and 1 January, including the
+  // 23:00-01:00 local slot and day-window edges), plus an off-the-hour sample for the wider week.
+  for (let year = 2026; year <= 2036; year++) {
+    const near = Date.UTC(year, 11, 30);
+    for (let hour = 0; hour <= 72; hour++) {
+      stamps.add(near + hour * HOUR);
+      stamps.add(near + hour * HOUR - 1);
+    }
+    const week = Date.UTC(year, 11, 28);
+    for (let hour = 0; hour < 7 * 24; hour++) stamps.add(week + hour * HOUR + 17 * 60_000 + 31_000);
+  }
+  // Stride sample across 2026-2028 (the old test's stride): coprime with 24 h, so every Rome hour of the day,
+  // including 06:00-18:00 local, is hit repeatedly, with cutoff and expiry recorded for each.
+  const STRIDE = 29 * HOUR + 11 * 60_000 + 7_000;
+  for (let at = Date.UTC(2026, 0, 1); at < Date.UTC(2029, 0, 1); at += STRIDE) {
+    stamps.add(at);
+    detailed.add(at);
+  }
 
   const slotStarts: Record<string, string> = {};
   const dayBounds: Record<string, [string, string]> = {};
@@ -466,6 +487,8 @@ function calendarOracle(): void {
   const romeStart: Record<string, string[]> = {};
   const dates = new Set<string>(["2026-12-05"]);
   for (const at of transitions) for (let day = -1; day <= 1; day++) dates.add(iso(at + day * 86_400_000).slice(0, 10));
+  for (let year = 2026; year <= 2036; year++)
+    for (let day = 29; day <= 36; day++) dates.add(iso(Date.UTC(year, 11, day)).slice(0, 10));
   for (const date of [...dates].sort())
     romeStart[date] = Array.from({ length: 24 }, (_, hour) => calendar.romeStart(date, hour));
 
