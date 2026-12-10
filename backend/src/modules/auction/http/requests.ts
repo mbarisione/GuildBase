@@ -2,7 +2,8 @@ import { readLimitedText } from "../../../shared/http/body.ts";
 import { AppError } from "../../../shared/domain/app-error.ts";
 import { isRecord, validId } from "../domain/item.ts";
 import { MAX_QUOTE_IDS } from "../domain/market.ts";
-import { INVALID_FAVORITE, INVALID_QUOTE_IDS, INVALID_REQUEST, SEARCH_TOO_SHORT } from "./messages.ts";
+import { REQUEST_INVALID } from "../../../shared/domain/messages.ts";
+import { INVALID_FAVORITE, INVALID_QUOTE_IDS, SEARCH_TOO_SHORT } from "./messages.ts";
 
 export const FAVORITES_BODY_LIMIT = 1024;
 
@@ -12,7 +13,7 @@ export interface FavoriteCommand {
 }
 
 export async function readFavoriteCommand(request: Request): Promise<FavoriteCommand> {
-  const invalid = new AppError(400, INVALID_REQUEST);
+  const invalid = new AppError(400, REQUEST_INVALID);
   let body: unknown;
   try {
     body = JSON.parse(await readLimitedText(request, FAVORITES_BODY_LIMIT, invalid));

@@ -11,14 +11,8 @@ import { loadPrices } from "../application/prices.ts";
 import { searchItems } from "../application/search.ts";
 import { validId, type PriceItem } from "../domain/item.ts";
 import { BUDGET_MS, MARKET } from "../domain/market.ts";
-import {
-  INVALID_ITEM_ID,
-  MEMBER_REQUIRED,
-  METHOD_NOT_SUPPORTED,
-  OPERATION_NOT_FOUND,
-  ORIGIN_MISMATCH,
-  WATCHES_RETIRED,
-} from "./messages.ts";
+import { METHOD_NOT_SUPPORTED } from "../../../shared/domain/messages.ts";
+import { INVALID_ITEM_ID, MEMBER_REQUIRED, OPERATION_NOT_FOUND, ORIGIN_MISMATCH, WATCHES_RETIRED } from "./messages.ts";
 import { parseQuoteIds, parseSearchQuery, readFavoriteCommand } from "./requests.ts";
 import { iconResponse } from "./responses.ts";
 
