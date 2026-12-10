@@ -41,6 +41,8 @@ jobs:
       - run: npm run test:suites
       - run: npm run check:imports
       - run: npm run build
+      - name: Smoke-test the built Node backend
+        run: npm run smoke:node
       - run: npm run test:worker
       - name: Dry-run Worker deploy
         env:
@@ -51,3 +53,10 @@ jobs:
           npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run" --config backend/wrangler.dev.jsonc
       - name: Test the browser-free UI logic
         run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Node backend image, run it and check /healthz, /agenda, /propose and /app
+        run: scripts/smoke-docker.sh
