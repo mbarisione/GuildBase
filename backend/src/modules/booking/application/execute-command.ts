@@ -21,6 +21,7 @@ import {
   type CommandInput,
   type CommandPath,
 } from "../domain/command-rules.ts";
+import { textOrUndefined, uncheckedSqlValue, uncheckedString } from "../domain/request-values.ts";
 import {
   AT_LEAST_ONE_VERIFIED_CHARACTER,
   COMMAND_CONFLICT,
@@ -31,7 +32,7 @@ import {
   PROPOSAL_UNAVAILABLE,
   UNKNOWN_CHARACTER,
 } from "../domain/messages.ts";
-import { requestValue, type BookingDeps } from "./ports.ts";
+import type { BookingDeps } from "./ports.ts";
 
 type CommandBody = Record<string, unknown>;
 
@@ -57,7 +58,7 @@ async function resolveSlot(
 ): Promise<CommandBody> {
   const body: CommandBody = { ...parsed };
   if (body.proposal_id && path !== "/propose") {
-    const proposal = await deps.telegram.readProposal(body.proposal_id as string);
+    const proposal = await deps.telegram.readProposal(uncheckedString(body.proposal_id));
     if (!proposal || !proposal.is_current) throw new AppError(409, PROPOSAL_UNAVAILABLE);
     body.slot = proposal.slot;
   }
@@ -75,27 +76,34 @@ function propose({ deps, tx, actor, body, now }: CommandContext): void {
   const day = body.date ? agendaDays(now).find((candidate) => candidate.date === body.date) : undefined;
   const slot = day ?? agendaSlots(now).find((candidate) => candidate.slot === body.slot);
   if (!slot || (!day && slot.starts_at <= iso)) throw new AppError(400, INVALID_DEPARTURE);
-  statements.guardSlotUnused(tx, requestValue(body.slot));
-  const departureDay = day?.date || (body.slot as string).slice(0, 10);
+  statements.guardSlotUnused(tx, uncheckedSqlValue(body.slot));
+  const departureDay = day?.date || String(body.slot).slice(0, 10);
   statements.guardDayCapacity(tx, departureDay, iso, bookingCutoff(now));
-  statements.upsertGroup(tx, requestValue(body.slot), slot.starts_at, requestValue(body.dungeon_id), actor.id, iso);
+  statements.upsertGroup(
+    tx,
+    uncheckedSqlValue(body.slot),
+    slot.starts_at,
+    uncheckedSqlValue(body.dungeon_id),
+    actor.id,
+    iso,
+  );
   if (day)
     statements.insertDayProposal(
       tx,
-      requestValue(body.slot),
+      uncheckedSqlValue(body.slot),
       day.date,
-      requestValue(body.suggested_time || null),
+      uncheckedSqlValue(body.suggested_time || null),
       day.expires_at,
     );
   if (body.character_id) {
-    statements.guardCharacterOwned(tx, actor.id, requestValue(body.character_id));
+    statements.guardCharacterOwned(tx, actor.id, uncheckedSqlValue(body.character_id));
     assertRole(body);
     statements.insertCreatorReservation(
       tx,
-      requestValue(body.slot),
+      uncheckedSqlValue(body.slot),
       actor.id,
-      requestValue(body.character_id),
-      requestValue(body.role),
+      uncheckedSqlValue(body.character_id),
+      uncheckedSqlValue(body.role),
       iso,
     );
   }
@@ -106,19 +114,19 @@ function reserve({ deps, tx, actor, body, now }: CommandContext): void {
   assertReservation(body);
   statements.guardReservable(
     tx,
-    requestValue(body.slot),
+    uncheckedSqlValue(body.slot),
     now.toISOString(),
     bookingCutoff(now),
-    requestValue(body.revision),
+    uncheckedSqlValue(body.revision),
   );
-  statements.guardCharacterOwned(tx, actor.id, requestValue(body.character_id));
+  statements.guardCharacterOwned(tx, actor.id, uncheckedSqlValue(body.character_id));
   statements.upsertReservation(
     tx,
-    requestValue(body.slot),
+    uncheckedSqlValue(body.slot),
     actor.id,
-    requestValue(body.character_id),
-    requestValue(body.role),
-    requestValue(body.revision),
+    uncheckedSqlValue(body.character_id),
+    uncheckedSqlValue(body.role),
+    uncheckedSqlValue(body.revision),
     now.toISOString(),
   );
 }
@@ -126,8 +134,8 @@ function reserve({ deps, tx, actor, body, now }: CommandContext): void {
 function complete({ deps, tx, actor, body, now }: CommandContext): void {
   const { statements } = deps;
   const iso = now.toISOString();
-  const character = requestValue(body.character_id);
-  const dungeon = requestValue(body.dungeon_id);
+  const character = uncheckedSqlValue(body.character_id);
+  const dungeon = uncheckedSqlValue(body.dungeon_id);
   assertCompletionFlag(body);
   statements.guardCharacterOwned(tx, actor.id, character);
   if (body.completed === true) statements.upsertCompletion(tx, actor.id, character, dungeon, iso);
@@ -138,52 +146,52 @@ function complete({ deps, tx, actor, body, now }: CommandContext): void {
 
 async function editProposal({ deps, tx, actor, body, now }: CommandContext): Promise<void> {
   const { statements } = deps;
-  const slot = requestValue(body.slot);
-  statements.guardEditRevision(tx, slot, actor.id, requestValue(body.revision));
+  const slot = uncheckedSqlValue(body.slot);
+  statements.guardEditRevision(tx, slot, actor.id, uncheckedSqlValue(body.revision));
   const day = await deps.repository.daySuggestedTime(slot);
   if (day) {
     assertEditorTimeSupplied(body);
-    statements.guardDaySuggestedTime(tx, slot, requestValue(body.expected_time));
-    statements.updateDaySuggestedTime(tx, requestValue(body.suggested_time || null), slot);
+    statements.guardDaySuggestedTime(tx, slot, uncheckedSqlValue(body.expected_time));
+    statements.updateDaySuggestedTime(tx, uncheckedSqlValue(body.suggested_time || null), slot);
   } else assertHistoricTimeUnchanged(body);
-  statements.updateGroupDungeon(tx, requestValue(body.dungeon_id), now.toISOString(), slot);
+  statements.updateGroupDungeon(tx, uncheckedSqlValue(body.dungeon_id), now.toISOString(), slot);
 }
 
 function dayProposalSettings({ deps, tx, actor, body }: CommandContext, path: string): void {
   const { statements } = deps;
-  const slot = requestValue(body.slot);
-  statements.guardDayProposalRevision(tx, slot, actor.id, requestValue(body.revision));
+  const slot = uncheckedSqlValue(body.slot);
+  statements.guardDayProposalRevision(tx, slot, actor.id, uncheckedSqlValue(body.revision));
   if (path === "/enrollment") {
     assertEnrollmentFlag(body);
     statements.updateEnrollment(tx, body.closed ? 1 : 0, slot);
   } else {
     assertSuggestedTime(body);
-    statements.updateDaySuggestedTime(tx, requestValue(body.suggested_time || null), slot);
+    statements.updateDaySuggestedTime(tx, uncheckedSqlValue(body.suggested_time || null), slot);
   }
 }
 
 function cancelOrChangeDungeon({ deps, tx, actor, body, now }: CommandContext, path: string): void {
   const { statements } = deps;
-  const slot = requestValue(body.slot);
-  statements.guardCreatorRevision(tx, slot, actor.id, requestValue(body.revision));
+  const slot = uncheckedSqlValue(body.slot);
+  statements.guardCreatorRevision(tx, slot, actor.id, uncheckedSqlValue(body.revision));
   if (path === "/cancel") {
     statements.deleteGroupReservations(tx, slot);
     statements.cancelGroup(tx, now.toISOString(), slot);
-  } else statements.changeGroupDungeon(tx, requestValue(body.dungeon_id), now.toISOString(), slot);
+  } else statements.changeGroupDungeon(tx, uncheckedSqlValue(body.dungeon_id), now.toISOString(), slot);
 }
 
 async function changeExistingProposal(context: CommandContext, path: string): Promise<void> {
   const { deps, tx, actor, body, now } = context;
   const { statements } = deps;
-  statements.guardProposalOpen(tx, requestValue(body.slot), now.toISOString(), bookingCutoff(now));
+  statements.guardProposalOpen(tx, uncheckedSqlValue(body.slot), now.toISOString(), bookingCutoff(now));
   if (path === "/edit-proposal") await editProposal(context);
   if (path === "/enrollment" || path === "/suggested-time") dayProposalSettings(context, path);
   if (path === "/leave") {
-    deps.telegram.enqueueWithdrawal(tx, actor, { slot: body.slot as string }, now);
-    statements.deleteReservation(tx, requestValue(body.slot), actor.id);
+    deps.telegram.enqueueWithdrawal(tx, actor, { slot: textOrUndefined(body.slot) }, now);
+    statements.deleteReservation(tx, uncheckedSqlValue(body.slot), actor.id);
   }
   if (path === "/admin/correct")
-    statements.deleteReservation(tx, requestValue(body.slot), requestValue(body.participant_id));
+    statements.deleteReservation(tx, uncheckedSqlValue(body.slot), uncheckedSqlValue(body.participant_id));
   if (path === "/cancel" || path === "/change-dungeon") cancelOrChangeDungeon(context, path);
 }
 
@@ -198,10 +206,10 @@ async function buildCommand(context: CommandContext, path: CommandPath): Promise
     deps.newId(),
     actor.id,
     path,
-    requestValue(body.slot || body.character_id),
+    uncheckedSqlValue(body.slot || body.character_id),
     now.toISOString(),
   );
-  deps.telegram.enqueue(tx, actor, { slot: body.slot as string }, path, now);
+  deps.telegram.enqueue(tx, actor, { slot: textOrUndefined(body.slot) }, path, now);
 }
 
 export async function executeCommand(
@@ -216,7 +224,7 @@ export async function executeCommand(
     if (!actor.organizer && !(await deps.accounts.owned(actor, now)).length)
       throw new AppError(403, AT_LEAST_ONE_VERIFIED_CHARACTER);
   }
-  if (parsed.character_id) await deps.accounts.assertOwned(actor, parsed.character_id as string, now);
+  if (parsed.character_id) await deps.accounts.assertOwned(actor, uncheckedString(parsed.character_id), now);
   if (!isCommandPath(path)) throw new AppError(404, OPERATION_NOT_FOUND);
   if (requiresDungeon(path)) await deps.publication.validateDungeon(parsed.dungeon_id, requiresFiveSeatDungeon(path));
   assertPreflight(path, parsed);

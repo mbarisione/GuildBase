@@ -81,6 +81,7 @@ export function createBookingStatements(): BookingStatements {
         [slot, now, cutoff],
       ),
 
+    // SQL must stay byte-identical to the golden: "EXISTS(" here and "EXISTS (" in guardCreatorRevision differ on purpose.
     guardEditRevision: (tx, slot, creatorId, revision) =>
       tx.guard("EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
         slot,
@@ -112,6 +113,7 @@ export function createBookingStatements(): BookingStatements {
     deleteReservation: (tx, slot, participantId) =>
       tx.mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [slot, participantId]),
 
+    // SQL must stay byte-identical to the golden: "EXISTS (" here and "EXISTS(" in guardEditRevision differ on purpose.
     guardCreatorRevision: (tx, slot, creatorId, revision) =>
       tx.guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
         slot,

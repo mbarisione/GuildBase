@@ -217,3 +217,37 @@ test("an organizer correction removes the named participant's reservation only",
   assert.equal(await run("p1", "/admin/correct", { slot: SLOT, participant_id: "p2" }), "ok");
   assert.deepEqual(seats(), { p3: 3 });
 });
+
+test("D1 rejects an undefined request value at bind time, before any batch runs", async () => {
+  const { run, count } = setup();
+  await run("p1", "/propose", { slot: SLOT, dungeon_id: "d" });
+  const bindError = { name: "TypeError", message: /D1_TYPE_ERROR/ };
+  await assert.rejects(run("p1", "/enrollment", { slot: SLOT, closed: true }), bindError);
+  await assert.rejects(run("p1", "/cancel", { slot: SLOT }), bindError);
+  await assert.rejects(run("p2", "/completion", { dungeon_id: "d", completed: true }), bindError);
+  assert.equal(count("commands"), 1);
+  assert.equal(count("audit"), 1);
+});
+
+test("two users racing for the last seat of a role: exactly one wins and the other gets the conflict outcome", async () => {
+  const { run, reserve, seats } = setup();
+  await run("p1", "/propose", { slot: SLOT, dungeon_id: "d" });
+  await reserve("p2", "healer");
+  await reserve("p3", "dps");
+  await reserve("p4", "dps");
+  const outcomes = await Promise.all([reserve("p5", "dps"), reserve("p6", "dps")]);
+  assert.deepEqual([...outcomes].sort(), ["conflict", "ok"]);
+  assert.deepEqual(Object.values(seats()).sort(), [1, 2, 3, 4]);
+});
+
+test("racing proposals never push a departure day past three groups", async () => {
+  const { run, count } = setup();
+  const propose = (participant: string) => run(participant, "/propose", { date: "2026-12-06", dungeon_id: "d" });
+  assert.equal(await propose("p1"), "ok");
+  assert.equal(await propose("p2"), "ok");
+  const outcomes = await Promise.all([propose("p3"), propose("p4")]);
+  assert.deepEqual([...outcomes].sort(), ["conflict", "ok"]);
+  assert.equal(count("groups"), 3);
+  assert.equal(await propose("p5"), "conflict");
+  assert.equal(count("groups"), 3);
+});

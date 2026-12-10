@@ -216,9 +216,17 @@ async function bookingGuards(handle: Handle) {
   return steps;
 }
 
+async function bookingMaintenance(handle: Handle) {
+  const { steps, call, close } = await fixture(handle, { env: { COLLECTION_ENABLED: "true" } });
+  await call("GET /agenda collection cleanup", "GET", "/agenda");
+  close();
+  return steps;
+}
+
 export const scenarios: ScenarioSet = {
   booking,
   "booking-commands": bookingCommands,
   "booking-rejected": bookingRejected,
   "booking-guards": bookingGuards,
+  "booking-maintenance": bookingMaintenance,
 };

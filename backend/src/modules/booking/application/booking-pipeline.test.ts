@@ -21,11 +21,11 @@ const TELEGRAM = {
   TELEGRAM_CHAT_TYPE: "channel",
 };
 
-async function setup(telegram: boolean) {
+async function setup(telegram: boolean, record = true) {
   const inner = createNodeSqliteDatabase(":memory:", { clock: () => NOW.getTime() });
   const db = recordingDatabase(inner);
   const { deps } = createTestDeps({
-    db,
+    db: record ? db : inner,
     background: false,
     bindings: {
       ORGANIZERS_ENABLED: "true",
@@ -60,7 +60,9 @@ async function setup(telegram: boolean) {
       }),
       { now: NOW },
     );
-  return { inner, db, users, send, close: () => inner.close() };
+  const count = async (table: string) =>
+    ((await inner.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()) as { n: number }).n;
+  return { inner, db, users, send, count, close: () => inner.close() };
 }
 
 const hashOf = async (inner: Awaited<ReturnType<typeof setup>>["inner"], command: GoldenCommand) =>
@@ -113,5 +115,19 @@ test("one account is idempotent across devices: a second session replays the sam
   const reused = await send(phone, "/propose", { ...body, dungeon_id: "e" });
   assert.equal(reused.status, 409);
   assert.deepEqual(await reused.json(), { error: "Identificatore già usato per una richiesta diversa." });
+  close();
+});
+
+test("an undefined request value is a generic 503, as on D1, not a conflict", async () => {
+  const { users, send, count, close } = await setup(false, false);
+  const user = users["user-a"] as SeededAccount;
+  const failed = await send(user, "/enrollment", {
+    request_id: "bind-error-1",
+    slot: "2026-12-06/21:00",
+    closed: true,
+  });
+  assert.equal(failed.status, 503);
+  assert.deepEqual(await failed.json(), { error: "Servizio condiviso temporaneamente non disponibile." });
+  assert.equal(await count("commands"), 0);
   close();
 });

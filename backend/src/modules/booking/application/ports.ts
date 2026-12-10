@@ -156,5 +156,3 @@ export interface BookingDeps {
   readonly sha256Hex: (value: string) => Promise<string>;
   readonly newId: () => string;
 }
-
-export const requestValue = (value: unknown): SqlValue => value as SqlValue;

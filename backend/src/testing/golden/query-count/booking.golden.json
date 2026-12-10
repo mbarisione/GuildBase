@@ -6632,6 +6632,95 @@
           }
         ]
       }
+    ],
+    "booking-maintenance": [
+      {
+        "name": "GET /agenda collection cleanup",
+        "status": 200,
+        "count": 20,
+        "statements": [
+          {
+            "via": "batch",
+            "sql": "DELETE FROM groups WHERE starts_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM completions WHERE confirmed_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM commands WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM audit WHERE created_at < ?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM oauth_transactions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_sessions WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM auth_rate WHERE expires_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM account_tokens WHERE (expires_at<? AND refresh_cipher IS NULL) OR stored_at<?"
+          },
+          {
+            "via": "batch",
+            "sql": "DELETE FROM ownership_proofs WHERE verified_at<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM collector_metadata WHERE key LIKE 'collection-result:%' AND json_extract(value_json,'$.requested_at')<?"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM collector_metadata WHERE key LIKE 'collection-probe:%' AND CAST(value_json AS INTEGER)<(CAST(strftime('%s','now') AS INTEGER)*1000)-86400000"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM collector_metadata WHERE key LIKE 'collection-snapshot:%' AND EXISTS(SELECT 1 FROM collector_metadata stamp WHERE stamp.key='collection-snapshot:observed' AND json_extract(stamp.value_json,'$')<?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_history_points WHERE NOT EXISTS(SELECT 1 FROM auction_cache c WHERE c.key='history:18:'||auction_history_points.item_id||':min_unit' AND c.checked_at>=?)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM auction_cache WHERE checked_at<? AND key NOT IN (SELECT 'item:'||item_id FROM auction_favorites)"
+          },
+          {
+            "via": "run",
+            "sql": "DELETE FROM proposal_instances WHERE starts_at<?"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT g.slot,g.starts_at,g.dungeon_id,g.creator_id,g.revision,g.cancelled,g.updated_at,p.id AS proposal_id,d.departure_day,d.suggested_time,d.enrollment_closed,d.expires_at FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot LEFT JOIN proposal_instances p ON p.slot=g.slot AND p.is_current=1 ORDER BY g.starts_at"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT r.slot,r.participant_id,p.nickname,r.character_id,s.role,r.seat,r.confirmed_revision FROM reservations r JOIN participants p ON p.id=r.participant_id JOIN seats s ON s.seat=r.seat ORDER BY r.slot,r.seat"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id,c.dungeon_id,c.confirmed_at,c.participant_id,p.nickname FROM completions c JOIN participants p ON p.id=c.participant_id"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT character_id,dungeon_id,updated_at FROM completion_overrides"
+          },
+          {
+            "via": "all",
+            "sql": "SELECT c.character_id FROM participant_characters c JOIN accounts a ON a.participant_id=c.participant_id JOIN account_preferences p ON p.account_id=a.id WHERE a.disabled_at IS NULL AND p.main_id IS NOT NULL AND p.main_id<>c.character_id AND EXISTS (SELECT 1 FROM participant_characters selected WHERE selected.participant_id=a.participant_id AND selected.character_id=p.main_id)"
+          }
+        ]
+      }
     ]
   }
 }
