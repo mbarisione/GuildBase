@@ -10,7 +10,8 @@
     "test:backend:bundle": "npm run build:backend && node scripts/test-backend.mjs --bundle",
     "lint:backend": "prettier --check \"backend/**/*.{mjs,mts}\"",
     "check:backend": "npm run typecheck:backend && npm run lint:backend && npm run test:backend && npm run test:backend:bundle",
-    "typecheck:backend": "tsc --project backend/tsconfig.json"
+    "typecheck:backend": "tsc --project backend/tsconfig.json",
+    "bench:backend:queries": "node scripts/benchmark-collection-queries.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
