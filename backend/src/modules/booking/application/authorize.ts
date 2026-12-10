@@ -1,0 +1,19 @@
+import { AppError } from "../../../shared/domain/app-error.ts";
+import type { AccountActor } from "../../accounts/application/public.ts";
+import { ORGANIZER_REQUIRED, SIGN_IN_REQUIRED, WRONG_ORIGIN } from "../domain/messages.ts";
+import type { BookingDeps } from "./ports.ts";
+
+export async function authorize(
+  deps: Pick<BookingDeps, "accounts">,
+  request: Request,
+  now: Date,
+  admin: boolean,
+): Promise<AccountActor> {
+  const account = await deps.accounts.session(request, now);
+  if (!account) throw new AppError(401, SIGN_IN_REQUIRED);
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== new URL(request.url).origin) throw new AppError(403, WRONG_ORIGIN);
+  if (admin && !account.organizer) throw new AppError(403, ORGANIZER_REQUIRED);
+  if (request.method !== "GET") deps.accounts.csrf(request, account);
+  return account;
+}

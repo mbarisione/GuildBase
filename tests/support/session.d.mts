@@ -22,3 +22,16 @@ export function seedAccount(
     ttlMs?: number;
   },
 ): Promise<SeededAccount>;
+
+export interface SeededSession {
+  token: string;
+  cookie: string;
+  csrf: string;
+  headers(origin: string, method?: string): Record<string, string>;
+}
+
+export function seedSession(
+  db: SqlDatabase,
+  accountId: string,
+  options?: { now?: Date; ttlMs?: number },
+): Promise<SeededSession>;
