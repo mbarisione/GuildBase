@@ -9,7 +9,7 @@ import { authorize } from "../application/authorize.ts";
 import { executeCommand } from "../application/execute-command.ts";
 import type { BookingDeps } from "../application/ports.ts";
 import { readAdminRoster, readMe, readParticipants, readProposalView } from "../application/queries.ts";
-import { INVALID_REQUEST, METHOD_NOT_SUPPORTED, REQUEST_TOO_LARGE } from "../domain/messages.ts";
+import { METHOD_NOT_SUPPORTED, REQUEST_INVALID, REQUEST_TOO_LARGE } from "../../../shared/domain/messages.ts";
 
 const MAX_BODY_CHARS = 8192;
 const PROPOSAL_PATH = /^\/proposals\/([a-f0-9-]{32,36})$/;
@@ -17,7 +17,7 @@ const PROPOSAL_PATH = /^\/proposals\/([a-f0-9-]{32,36})$/;
 const BODY_POLICY: JsonBodyPolicy = {
   maxChars: MAX_BODY_CHARS,
   tooLarge: new AppError(413, REQUEST_TOO_LARGE),
-  invalid: new AppError(400, INVALID_REQUEST),
+  invalid: new AppError(400, REQUEST_INVALID),
 };
 
 const openRoutes = (deps: BookingDeps) =>

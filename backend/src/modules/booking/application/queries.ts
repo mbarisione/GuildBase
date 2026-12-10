@@ -1,7 +1,8 @@
 import { AppError } from "../../../shared/domain/app-error.ts";
 import type { AccountActor, AccountMe } from "../../accounts/application/public.ts";
 import type { ProposalStatus, TelegramProposal } from "../../telegram/application/public.ts";
-import { PROPOSAL_EXPIRED, VERIFIED_CHARACTER_REQUIRED } from "../domain/messages.ts";
+import { VERIFIED_CHARACTER_REQUIRED } from "../../../shared/domain/messages.ts";
+import { PROPOSAL_EXPIRED } from "../domain/messages.ts";
 import type { BookingDeps, ParticipantDirectory } from "./ports.ts";
 
 export interface ProposalView {

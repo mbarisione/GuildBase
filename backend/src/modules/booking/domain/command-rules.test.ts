@@ -27,12 +27,12 @@ import {
   INVALID_EDIT_REVISION,
   INVALID_ENROLLMENT,
   INVALID_RESERVATION,
-  INVALID_ROLE,
   INVALID_SAVED_TIME,
   INVALID_SUGGESTED_TIME,
   REOPEN_EDITOR,
   RESERVE_DOES_NOT_EDIT,
 } from "./messages.ts";
+import { ROLE_INVALID } from "../../../shared/domain/messages.ts";
 
 const rejects = (message: string) => (error: unknown) =>
   error instanceof AppError && error.status === 400 && error.message === message;
@@ -133,7 +133,7 @@ test("a reservation needs a character, a role and an integer revision", () => {
 });
 
 test("flag and time rules reject the same values as the old route", () => {
-  assert.throws(() => assertRole({ role: "bard" }), rejects(INVALID_ROLE));
+  assert.throws(() => assertRole({ role: "bard" }), rejects(ROLE_INVALID));
   assert.doesNotThrow(() => assertRole({ role: "healer" }));
   for (const completed of [true, false, null]) assert.doesNotThrow(() => assertCompletionFlag({ completed }));
   for (const body of [{}, { completed: "yes" }, { completed: 1 }])

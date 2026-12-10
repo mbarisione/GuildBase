@@ -1,11 +1,11 @@
 import { AppError } from "../../../shared/domain/app-error.ts";
+import { ROLE_INVALID } from "../../../shared/domain/messages.ts";
 import {
   HISTORIC_TIME_FIXED,
   INVALID_COMPLETION,
   INVALID_EDIT_REVISION,
   INVALID_ENROLLMENT,
   INVALID_RESERVATION,
-  INVALID_ROLE,
   INVALID_SAVED_TIME,
   INVALID_SUGGESTED_TIME,
   REOPEN_EDITOR,
@@ -68,7 +68,7 @@ export function assertReservation(body: CommandInput): void {
 }
 
 export function assertRole(body: CommandInput): void {
-  if (!isRole(body.role)) throw new AppError(400, INVALID_ROLE);
+  if (!isRole(body.role)) throw new AppError(400, ROLE_INVALID);
 }
 
 export function assertCompletionFlag(body: CommandInput): void {
