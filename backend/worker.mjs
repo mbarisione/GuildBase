@@ -1,6 +1,5 @@
 import Collection from "./collection.mjs";
 import { agendaSlots, agendaDays, bookingCutoff } from "./calendar.mjs";
-import { organizerPage } from "./organizer.mjs";
 import Accounts from "./account.mjs";
 import Auction from "./auction.mjs";
 import Telegram from "./telegram.mjs";
@@ -29,10 +28,6 @@ const canonical = (value) =>
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
       : v,
   );
-const token = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(32)))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 export async function cleanup(env, now = new Date()) {
   const cutoff = new Date(now - DAY * 30).toISOString();
   await env.DB.batch(
@@ -168,25 +163,7 @@ async function authorize(request, env, admin = false, now = new Date()) {
     if (request.method !== "GET") Accounts.csrf(request, account);
     return account;
   }
-  if (env.LEGACY_AUTH_ENABLED !== "true") fail(401, "Accedi con Battle.net per continuare.");
-  const credential = request.headers.get("Authorization")?.replace(/^Bearer /, "");
-  if (!credential || credential.length > 512) fail(401, "Credenziale di invito richiesta.");
-  if (admin) {
-    if (
-      !env.ORGANIZER_KEY ||
-      env.ORGANIZER_KEY.length < 32 ||
-      (await hash(credential)) !== (await hash(env.ORGANIZER_KEY))
-    )
-      fail(401, "Credenziale organizzatore non valida.");
-    return { id: "_organizer" };
-  }
-  const participant = await env.DB.prepare(
-    "SELECT id,nickname FROM participants WHERE token_hash=? AND NOT EXISTS(SELECT 1 FROM accounts WHERE participant_id=participants.id)",
-  )
-    .bind(await hash(credential))
-    .first();
-  if (!participant) fail(401, "Invito non valido o revocato. Chiedi un nuovo codice all’organizzatore.");
-  return participant;
+  fail(401, "Accedi con Battle.net per continuare.");
 }
 async function applyCommand(env, actor, body, path, now, makeStatements) {
   if (!text(body.request_id, 100) || !/^[-a-zA-Z0-9_]{8,100}$/.test(body.request_id))
@@ -251,6 +228,362 @@ function reservation({ guard, mutate }, actor, body, now) {
     [body.slot, actor.id, body.character_id, body.role, body.slot, actor.id, body.revision, now.toISOString()],
   );
 }
+export async function publicationRoute(request, env) {
+  const appPath = new URL(request.url).pathname;
+  if (appPath === "/app") return Response.redirect(new URL("/app/", request.url), 303);
+  if (appPath.startsWith("/app/") && request.method === "GET") {
+    const path = appPath.slice(4) || "/";
+    // The account app must use its serving Worker, including isolated test
+    // deployments. Never inherit the production URL from shared static assets.
+    if (path === "/service.json") {
+      const config = { api_url: new URL(request.url).origin, auth_mode: "battlenet" },
+        etag = '"' + (await hash(JSON.stringify(config))) + '"';
+      const headers = { "Cache-Control": "public, no-cache", ETag: etag };
+      return request.headers.get("If-None-Match") === etag
+        ? new Response(null, { status: 304, headers })
+        : json(config, 200, headers);
+    }
+    const conditional = new Headers();
+    for (const name of ["If-None-Match", "If-Modified-Since"])
+      if (request.headers.has(name)) conditional.set(name, request.headers.get(name));
+    if (
+      ["/data/site.json", "/data/dashboard.json", "/data/players.json", "/data/dungeons.json"].includes(path) ||
+      /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+    ) {
+      const source = new URL("https://mbarisione.github.io/GuildBase" + path);
+      const response = await gameResponse(env, path.split("/").pop(), source.href, 60, conditional);
+      if (!response.ok && response.status !== 304)
+        return new Response("Published game data unavailable", {
+          status: 503,
+          headers: { "Cache-Control": "no-store" },
+        });
+      const headers = new Headers({
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
+          ? "public, max-age=31536000, immutable"
+          : "public, no-cache",
+        "X-Content-Type-Options": "nosniff",
+      });
+      for (const name of ["ETag", "Last-Modified"])
+        if (response.headers.has(name)) headers.set(name, response.headers.get(name));
+      return new Response(response.body, { status: response.status, headers });
+    }
+    const referenceAsset =
+      /^\/data\/reference\/(?:profession-\d+|dungeon-[a-z0-9-]+)\.[a-f0-9]{12}\.json$/.test(path) ||
+      /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink|wowsimsforever|classicitems)\.[a-f0-9]{12}\.txt$/.test(
+        path,
+      );
+    if (
+      !referenceAsset &&
+      ![
+        "/",
+        "/index.html",
+        "/app.js",
+        "/growth.js",
+        "/guides.js",
+        "/data/catalog.json",
+        "/styles.css",
+        "/favicon.svg",
+        "/service.json",
+        "/logo-light.svg",
+        "/logo-dark.svg",
+        "/icon-180.png",
+        "/icon-192.png",
+        "/icon-512.png",
+        "/manifest.webmanifest",
+      ].includes(path) &&
+      !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486|11287|4470|2841|10938|2880|3466))\.jpg$/.test(
+        path,
+      )
+    )
+      return new Response("Not found", { status: 404 });
+    if (!env.ASSETS) return new Response("Account app not configured", { status: 503 });
+    const url = new URL(request.url);
+    url.pathname = path === "/" ? "/index.html" : path;
+    const asset = await env.ASSETS.fetch(new Request(url, { method: "GET", headers: conditional }));
+    const headers = new Headers(asset.headers);
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set(
+      "Cache-Control",
+      path === "/" || path === "/index.html"
+        ? "no-store"
+        : referenceAsset || /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
+          ? "public, max-age=31536000, immutable"
+          : "public, no-cache",
+    );
+    return new Response(asset.body, { status: asset.status, headers });
+  }
+  return null;
+}
+export async function bookingRoute(request, env, now, cors) {
+  const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
+  if (request.method === "GET" && path === "/organizer")
+    return Response.redirect(new URL("/app/#account", request.url), 303);
+  if (request.method === "GET" && path === "/agenda") return json(await snapshot(env, now), 200, cors);
+  if (request.method === "POST" && path === "/maintenance") {
+    // This endpoint can only perform the same expired-record cleanup as a public GET.
+    return json({ ok: true }, 200, cors);
+  }
+  const actor = await authorize(request, env, path.startsWith("/admin/"), now);
+  const proposalMatch = path.match(/^\/proposals\/([a-f0-9-]{32,36})$/);
+  if (request.method === "GET" && proposalMatch) {
+    if (actor.account_id) {
+      await Accounts.refreshOwnership(env, actor, now);
+      if (!(await Accounts.owned(env, actor, now)).length)
+        fail(403, "È richiesto un personaggio verificato del roster.");
+    }
+    const proposal = await Telegram.readProposal(env, proposalMatch[1]);
+    if (!proposal) fail(404, "Proposta scaduta o non disponibile.");
+    return json({ status: Telegram.status(proposal, now), proposal }, 200, cors);
+  }
+  if (request.method === "GET" && path === "/admin/participants")
+    return json(
+      {
+        participants: (await env.DB.prepare("SELECT id,nickname,created_at FROM participants ORDER BY nickname").all())
+          .results,
+        associations: (await env.DB.prepare("SELECT participant_id,character_id FROM participant_characters").all())
+          .results,
+      },
+      200,
+      cors,
+    );
+  if (request.method === "GET" && path === "/admin/roster")
+    return json({ members: (await roster(env)).members.map((m) => ({ id: String(m.id), name: m.name })) }, 200, cors);
+  if (request.method === "GET" && path === "/me")
+    return json(
+      actor.account_id
+        ? await Accounts.me(env, actor, now)
+        : {
+            ...actor,
+            character_ids: (
+              await env.DB.prepare("SELECT character_id FROM participant_characters WHERE participant_id=?")
+                .bind(actor.id)
+                .all()
+            ).results.map((r) => r.character_id),
+          },
+      200,
+      cors,
+    );
+  if (request.method !== "POST") fail(405, "Metodo non supportato.");
+  const raw = await request.text();
+  if (raw.length > 8192) fail(413, "Richiesta troppo grande.");
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch (_) {
+    fail(400, "Richiesta non valida.");
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) fail(400, "Richiesta non valida.");
+  if (actor.account_id && ["/propose", "/change-dungeon", "/edit-proposal"].includes(path)) {
+    await Accounts.refreshOwnership(env, actor, now);
+    if (!actor.organizer && !(await Accounts.owned(env, actor, now)).length)
+      fail(403, "È richiesto almeno un personaggio verificato del roster.");
+  }
+  if (actor.account_id && body.character_id) await Accounts.assertOwned(env, actor, body.character_id, now);
+  if (
+    ![
+      "/propose",
+      "/reserve",
+      "/leave",
+      "/cancel",
+      "/change-dungeon",
+      "/edit-proposal",
+      "/enrollment",
+      "/suggested-time",
+      "/completion",
+      "/admin/correct",
+    ].includes(path)
+  )
+    fail(404, "Operazione non trovata.");
+  if (["/propose", "/change-dungeon", "/edit-proposal", "/completion"].includes(path))
+    await validateDungeon(env, body.dungeon_id, path !== "/completion");
+  if (path === "/edit-proposal" && (!Number.isInteger(body.revision) || body.revision < 1))
+    fail(400, "Revisione della proposta non valida.");
+  if (path === "/edit-proposal" && body.expected_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.expected_time))
+    fail(400, "Orario salvato non valido: riapri l'editor.");
+  if (path === "/reserve" && (Object.hasOwn(body, "dungeon_id") || Object.hasOwn(body, "suggested_time")))
+    fail(400, "Per cambiare dungeon o orario usa Modifica proposta. La prenotazione non modifica la proposta.");
+  if (
+    path === "/edit-proposal" &&
+    body.suggested_time != null &&
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time)
+  )
+    fail(400, "Orario indicativo non valido.");
+  if (body.character_id) await validateCharacter(env, body.character_id);
+  // Resolve stable links before authorization guards; never accept an arbitrary alias.
+  if (body.proposal_id && path !== "/propose") {
+    const p = await Telegram.readProposal(env, body.proposal_id);
+    if (!p || !p.is_current) fail(409, "Proposta non disponibile.");
+    body.slot = p.slot;
+  }
+  if (path === "/propose" && body.date) {
+    if (!agendaDays(now).some((d) => d.date === body.date)) fail(400, "Scegli una delle sette date disponibili.");
+    if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+      fail(400, "Orario indicativo non valido.");
+    // Deterministic identity for retried commands, without disclosing account IDs.
+    const digest = await hash(actor.id + ":" + body.request_id);
+    body.slot = [
+      digest.slice(0, 8),
+      digest.slice(8, 12),
+      digest.slice(12, 16),
+      digest.slice(16, 20),
+      digest.slice(20, 32),
+    ].join("-");
+  }
+  if (path !== "/completion" && !text(body.slot)) fail(400, "Orario non valido.");
+  await applyCommand(env, actor, body, path, now, async (statements) => {
+    const { guard, mutate } = statements;
+    if (path === "/propose") {
+      const day = body.date ? agendaDays(now).find((d) => d.date === body.date) : null;
+      const slot = day || agendaSlots(now).find((s) => s.slot === body.slot);
+      if (!slot || (!day && slot.starts_at <= now.toISOString()))
+        fail(400, "Scegli una partenza futura tra i 14 orari disponibili.");
+      guard("NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)", [body.slot]);
+      const departureDay = day?.date || body.slot.slice(0, 10);
+      guard(
+        `(SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3`,
+        [departureDay, now.toISOString(), bookingCutoff(now)],
+      );
+      mutate(
+        `INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE $ONCE ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at`,
+        [body.slot, slot.starts_at, body.dungeon_id, actor.id, now.toISOString()],
+      );
+      if (day)
+        mutate("INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE $ONCE", [
+          body.slot,
+          day.date,
+          body.suggested_time || null,
+          day.expires_at,
+        ]);
+      if (body.character_id) {
+        guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
+          actor.id,
+          body.character_id,
+        ]);
+        if (!["tank", "healer", "dps"].includes(body.role)) fail(400, "Ruolo non valido.");
+        mutate(
+          `INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE $ONCE`,
+          [body.slot, actor.id, body.character_id, body.role, body.slot, now.toISOString()],
+        );
+      }
+    } else if (path === "/reserve") reservation(statements, actor, body, now);
+    else if (path === "/completion") {
+      if (body.completed !== null && typeof body.completed !== "boolean") fail(400, "Conferma non valida.");
+      guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
+        actor.id,
+        body.character_id,
+      ]);
+      if (body.completed === true)
+        mutate(
+          `INSERT INTO completions SELECT ?,?,?,? WHERE $ONCE ON CONFLICT(character_id,dungeon_id) DO UPDATE SET confirmed_at=excluded.confirmed_at,participant_id=excluded.participant_id`,
+          [actor.id, body.character_id, body.dungeon_id, now.toISOString()],
+        );
+      else
+        mutate("DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND $ONCE", [
+          actor.id,
+          body.character_id,
+          body.dungeon_id,
+        ]);
+      if (body.completed === false)
+        mutate(
+          `INSERT INTO completion_overrides SELECT ?,?,?,? WHERE $ONCE ON CONFLICT(character_id,dungeon_id) DO UPDATE SET participant_id=excluded.participant_id,updated_at=excluded.updated_at`,
+          [actor.id, body.character_id, body.dungeon_id, now.toISOString()],
+        );
+      else
+        mutate(
+          "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND $ONCE",
+          [actor.id, body.character_id, body.dungeon_id],
+        );
+    } else {
+      guard(
+        "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))",
+        [body.slot, now.toISOString(), bookingCutoff(now)],
+      );
+      if (path === "/edit-proposal") {
+        guard("EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
+          body.slot,
+          actor.id,
+          body.revision,
+        ]);
+        const day = await env.DB.prepare("SELECT suggested_time FROM day_proposals WHERE slot=?")
+          .bind(body.slot)
+          .first();
+        if (day) {
+          if (!Object.hasOwn(body, "expected_time")) fail(400, "Riapri l'editor dalla proposta salvata.");
+          guard("EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)", [
+            body.slot,
+            body.expected_time,
+          ]);
+          mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+            body.suggested_time || null,
+            body.slot,
+          ]);
+        } else if (body.suggested_time != null) fail(400, "L'orario della proposta storica resta invariato.");
+        mutate(
+          "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND $ONCE",
+          [body.dungeon_id, body.dungeon_id, now.toISOString(), body.slot],
+        );
+      }
+      if (["/enrollment", "/suggested-time"].includes(path)) {
+        guard(
+          "EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)",
+          [body.slot, actor.id, body.revision],
+        );
+        if (path === "/enrollment") {
+          if (typeof body.closed !== "boolean") fail(400, "Stato iscrizioni non valido.");
+          mutate("UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND $ONCE", [
+            body.closed ? 1 : 0,
+            body.slot,
+          ]);
+        } else {
+          if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
+            fail(400, "Orario indicativo non valido.");
+          mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
+            body.suggested_time || null,
+            body.slot,
+          ]);
+        }
+      }
+      if (path === "/leave") {
+        Telegram.enqueueWithdrawal({ mutate }, env, actor, body, now);
+        mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
+      }
+      if (path === "/admin/correct")
+        mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [
+          body.slot,
+          body.participant_id,
+        ]);
+      if (path === "/cancel" || path === "/change-dungeon") {
+        guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
+          body.slot,
+          actor.id,
+          body.revision,
+        ]);
+        if (path === "/cancel") {
+          mutate("DELETE FROM reservations WHERE slot=? AND $ONCE", [body.slot]);
+          mutate("UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND $ONCE", [
+            now.toISOString(),
+            body.slot,
+          ]);
+        } else
+          mutate(
+            "UPDATE groups SET dungeon_id=?,revision=revision+1,updated_at=? WHERE slot=? AND dungeon_id<>? AND $ONCE",
+            [body.dungeon_id, now.toISOString(), body.slot, body.dungeon_id],
+          );
+      }
+    }
+    mutate("INSERT INTO audit SELECT ?,?,?,?,? WHERE $ONCE", [
+      crypto.randomUUID(),
+      actor.id,
+      path,
+      body.slot || body.character_id,
+      now.toISOString(),
+    ]);
+  });
+  return json(await snapshot(env, now), 200, cors);
+}
 export async function handle(request, env, now = new Date(), ctx = null) {
   const origin = request.headers.get("Origin"),
     allowed = (env.ALLOWED_ORIGINS || "https://mbarisione.github.io").split(",").map((v) => v.trim());
@@ -267,92 +600,8 @@ export async function handle(request, env, now = new Date(), ctx = null) {
   try {
     if (origin && !allowed.includes(origin) && !sameOrigin) fail(403, "Origine non autorizzata.");
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    const appPath = new URL(request.url).pathname;
-    if (appPath === "/app") return Response.redirect(new URL("/app/", request.url), 303);
-    if (appPath.startsWith("/app/") && request.method === "GET") {
-      const path = appPath.slice(4) || "/";
-      // The account app must use its serving Worker, including isolated test
-      // deployments. Never inherit the production URL from shared static assets.
-      if (path === "/service.json") {
-        const config = { api_url: new URL(request.url).origin, auth_mode: "battlenet" },
-          etag = '"' + (await hash(JSON.stringify(config))) + '"';
-        const headers = { "Cache-Control": "public, no-cache", ETag: etag };
-        return request.headers.get("If-None-Match") === etag
-          ? new Response(null, { status: 304, headers })
-          : json(config, 200, headers);
-      }
-      const conditional = new Headers();
-      for (const name of ["If-None-Match", "If-Modified-Since"])
-        if (request.headers.has(name)) conditional.set(name, request.headers.get(name));
-      if (
-        ["/data/site.json", "/data/dashboard.json", "/data/players.json", "/data/dungeons.json"].includes(path) ||
-        /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
-      ) {
-        const source = new URL("https://mbarisione.github.io/GuildBase" + path);
-        const response = await gameResponse(env, path.split("/").pop(), source.href, 60, conditional);
-        if (!response.ok && response.status !== 304)
-          return new Response("Published game data unavailable", {
-            status: 503,
-            headers: { "Cache-Control": "no-store" },
-          });
-        const headers = new Headers({
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": /^\/data\/craftables\.[a-f0-9]{12}\.json$/.test(path)
-            ? "public, max-age=31536000, immutable"
-            : "public, no-cache",
-          "X-Content-Type-Options": "nosniff",
-        });
-        for (const name of ["ETag", "Last-Modified"])
-          if (response.headers.has(name)) headers.set(name, response.headers.get(name));
-        return new Response(response.body, { status: response.status, headers });
-      }
-      const referenceAsset =
-        /^\/data\/reference\/(?:profession-\d+|dungeon-[a-z0-9-]+)\.[a-f0-9]{12}\.json$/.test(path) ||
-        /^\/data\/reference\/license-(?:libprofessiondb|allthethings|everythingquests|norgannondb|eglink|wowsimsforever|classicitems)\.[a-f0-9]{12}\.txt$/.test(
-          path,
-        );
-      if (
-        !referenceAsset &&
-        ![
-          "/",
-          "/index.html",
-          "/app.js",
-          "/growth.js",
-          "/guides.js",
-          "/data/catalog.json",
-          "/styles.css",
-          "/favicon.svg",
-          "/service.json",
-          "/logo-light.svg",
-          "/logo-dark.svg",
-          "/icon-180.png",
-          "/icon-192.png",
-          "/icon-512.png",
-          "/manifest.webmanifest",
-        ].includes(path) &&
-        !/^\/assets\/game\/(?:class-\d+|profession-\d+|race-\d+-(?:male|female)|item-(?:2838|2850|3486|11287|4470|2841|10938|2880|3466))\.jpg$/.test(
-          path,
-        )
-      )
-        return new Response("Not found", { status: 404 });
-      if (!env.ASSETS) return new Response("Account app not configured", { status: 503 });
-      const url = new URL(request.url);
-      url.pathname = path === "/" ? "/index.html" : path;
-      const asset = await env.ASSETS.fetch(new Request(url, { method: "GET", headers: conditional }));
-      const headers = new Headers(asset.headers);
-      headers.set("Referrer-Policy", "no-referrer");
-      headers.set("X-Frame-Options", "DENY");
-      headers.set("X-Content-Type-Options", "nosniff");
-      headers.set(
-        "Cache-Control",
-        path === "/" || path === "/index.html"
-          ? "no-store"
-          : referenceAsset || /^[a-f0-9]{12}$/.test(new URL(request.url).searchParams.get("v") || "")
-            ? "public, max-age=31536000, immutable"
-            : "public, no-cache",
-      );
-      return new Response(asset.body, { status: asset.status, headers });
-    }
+    const publication = await publicationRoute(request, env);
+    if (publication) return publication;
     if (!env.DB) fail(503, "Servizio condiviso non configurato.");
     const collectionRoute = await Collection.route(request, env, ctx);
     if (collectionRoute) return collectionRoute;
@@ -361,359 +610,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
     if (accountRoute) return accountRoute;
     const auctionRoute = await Auction.route(request, env, now, ctx);
     if (auctionRoute) return auctionRoute;
-    const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
-    if (request.method === "GET" && path === "/organizer") {
-      if (env.LEGACY_AUTH_ENABLED !== "true") return Response.redirect(new URL("/app/#account", request.url), 303);
-      return new Response(organizerPage(), {
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Frame-Options": "DENY",
-          "Referrer-Policy": "no-referrer",
-        },
-      });
-    }
-    if (request.method === "GET" && path === "/agenda") return json(await snapshot(env, now), 200, cors);
-    if (request.method === "POST" && path === "/maintenance") {
-      // This endpoint can only perform the same expired-record cleanup as a public GET.
-      return json({ ok: true }, 200, cors);
-    }
-    const actor = await authorize(request, env, path.startsWith("/admin/"), now);
-    const proposalMatch = path.match(/^\/proposals\/([a-f0-9-]{32,36})$/);
-    if (request.method === "GET" && proposalMatch) {
-      if (actor.account_id) {
-        await Accounts.refreshOwnership(env, actor, now);
-        if (!(await Accounts.owned(env, actor, now)).length)
-          fail(403, "È richiesto un personaggio verificato del roster.");
-      }
-      const proposal = await Telegram.readProposal(env, proposalMatch[1]);
-      if (!proposal) fail(404, "Proposta scaduta o non disponibile.");
-      return json({ status: Telegram.status(proposal, now), proposal }, 200, cors);
-    }
-    if (request.method === "GET" && path === "/admin/participants")
-      return json(
-        {
-          participants: (
-            await env.DB.prepare("SELECT id,nickname,created_at FROM participants ORDER BY nickname").all()
-          ).results,
-          associations: (await env.DB.prepare("SELECT participant_id,character_id FROM participant_characters").all())
-            .results,
-        },
-        200,
-        cors,
-      );
-    if (request.method === "GET" && path === "/admin/roster")
-      return json({ members: (await roster(env)).members.map((m) => ({ id: String(m.id), name: m.name })) }, 200, cors);
-    if (request.method === "GET" && path === "/me")
-      return json(
-        actor.account_id
-          ? await Accounts.me(env, actor, now)
-          : {
-              ...actor,
-              character_ids: (
-                await env.DB.prepare("SELECT character_id FROM participant_characters WHERE participant_id=?")
-                  .bind(actor.id)
-                  .all()
-              ).results.map((r) => r.character_id),
-            },
-        200,
-        cors,
-      );
-    if (request.method !== "POST") fail(405, "Metodo non supportato.");
-    const raw = await request.text();
-    if (raw.length > 8192) fail(413, "Richiesta troppo grande.");
-    let body;
-    try {
-      body = JSON.parse(raw);
-    } catch (_) {
-      fail(400, "Richiesta non valida.");
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) fail(400, "Richiesta non valida.");
-    if (
-      actor.account_id &&
-      ["/admin/participants", "/admin/rotate", "/admin/characters", "/admin/revoke"].includes(path)
-    )
-      fail(403, "I profili vengono collegati con identità e proprietà verificate Battle.net.");
-    if (actor.account_id && ["/propose", "/change-dungeon", "/edit-proposal"].includes(path)) {
-      await Accounts.refreshOwnership(env, actor, now);
-      if (!actor.organizer && !(await Accounts.owned(env, actor, now)).length)
-        fail(403, "È richiesto almeno un personaggio verificato del roster.");
-    }
-    if (actor.account_id && body.character_id) await Accounts.assertOwned(env, actor, body.character_id, now);
-    if (path === "/admin/participants") {
-      if (!text(body.nickname, 40) || !Array.isArray(body.character_ids) || body.character_ids.length > 30)
-        fail(400, "Nickname o personaggi non validi.");
-      const ids = [...new Set(body.character_ids)];
-      for (const id of ids) await validateCharacter(env, id);
-      const id = crypto.randomUUID(),
-        credential = token();
-      try {
-        await env.DB.batch([
-          env.DB.prepare("INSERT INTO participants VALUES (?,?,?,?)").bind(
-            id,
-            body.nickname.trim(),
-            await hash(credential),
-            now.toISOString(),
-          ),
-          ...ids.map((char) => env.DB.prepare("INSERT INTO participant_characters VALUES (?,?)").bind(id, char)),
-        ]);
-      } catch (_) {
-        fail(409, "Nickname o personaggio già associato.");
-      }
-      return json({ id, nickname: body.nickname.trim(), credential }, 201, cors);
-    }
-    if (path === "/admin/rotate") {
-      if (!text(body.participant_id)) fail(400, "Partecipante non valido.");
-      const credential = token();
-      const result = await env.DB.prepare("UPDATE participants SET token_hash=? WHERE id=?")
-        .bind(await hash(credential), body.participant_id)
-        .run();
-      if (!result.meta.changes) fail(404, "Partecipante non trovato.");
-      return json({ id: body.participant_id, credential }, 200, cors);
-    }
-    if (path === "/admin/characters") {
-      if (!text(body.participant_id) || !Array.isArray(body.character_ids) || body.character_ids.length > 30)
-        fail(400, "Associazioni non valide.");
-      const ids = [...new Set(body.character_ids)];
-      for (const id of ids) await validateCharacter(env, id);
-      const existing = (
-        await env.DB.prepare("SELECT character_id FROM participant_characters WHERE participant_id=?")
-          .bind(body.participant_id)
-          .all()
-      ).results.map((r) => r.character_id);
-      try {
-        await env.DB.batch([
-          ...existing
-            .filter((id) => !ids.includes(id))
-            .map((id) =>
-              env.DB.prepare("DELETE FROM participant_characters WHERE participant_id=? AND character_id=?").bind(
-                body.participant_id,
-                id,
-              ),
-            ),
-          ...ids
-            .filter((id) => !existing.includes(id))
-            .map((id) =>
-              env.DB.prepare("INSERT INTO participant_characters VALUES (?,?)").bind(body.participant_id, id),
-            ),
-        ]);
-      } catch (_) {
-        fail(409, "Personaggio già associato a un altro partecipante.");
-      }
-      return json({ ok: true }, 200, cors);
-    }
-    if (path === "/admin/revoke") {
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM groups WHERE creator_id=?").bind(body.participant_id),
-        env.DB.prepare("DELETE FROM participants WHERE id=?").bind(body.participant_id),
-      ]);
-      return json({ ok: true }, 200, cors);
-    }
-    if (
-      ![
-        "/propose",
-        "/reserve",
-        "/leave",
-        "/cancel",
-        "/change-dungeon",
-        "/edit-proposal",
-        "/enrollment",
-        "/suggested-time",
-        "/completion",
-        "/admin/correct",
-      ].includes(path)
-    )
-      fail(404, "Operazione non trovata.");
-    if (["/propose", "/change-dungeon", "/edit-proposal", "/completion"].includes(path))
-      await validateDungeon(env, body.dungeon_id, path !== "/completion");
-    if (path === "/edit-proposal" && (!Number.isInteger(body.revision) || body.revision < 1))
-      fail(400, "Revisione della proposta non valida.");
-    if (
-      path === "/edit-proposal" &&
-      body.expected_time != null &&
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.expected_time)
-    )
-      fail(400, "Orario salvato non valido: riapri l'editor.");
-    if (path === "/reserve" && (Object.hasOwn(body, "dungeon_id") || Object.hasOwn(body, "suggested_time")))
-      fail(400, "Per cambiare dungeon o orario usa Modifica proposta. La prenotazione non modifica la proposta.");
-    if (
-      path === "/edit-proposal" &&
-      body.suggested_time != null &&
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time)
-    )
-      fail(400, "Orario indicativo non valido.");
-    if (body.character_id) await validateCharacter(env, body.character_id);
-    // Resolve stable links before authorization guards; never accept an arbitrary alias.
-    if (body.proposal_id && path !== "/propose") {
-      const p = await Telegram.readProposal(env, body.proposal_id);
-      if (!p || !p.is_current) fail(409, "Proposta non disponibile.");
-      body.slot = p.slot;
-    }
-    if (path === "/propose" && body.date) {
-      if (!agendaDays(now).some((d) => d.date === body.date)) fail(400, "Scegli una delle sette date disponibili.");
-      if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
-        fail(400, "Orario indicativo non valido.");
-      // Deterministic identity for retried commands, without disclosing account IDs.
-      const digest = await hash(actor.id + ":" + body.request_id);
-      body.slot = [
-        digest.slice(0, 8),
-        digest.slice(8, 12),
-        digest.slice(12, 16),
-        digest.slice(16, 20),
-        digest.slice(20, 32),
-      ].join("-");
-    }
-    if (path !== "/completion" && !text(body.slot)) fail(400, "Orario non valido.");
-    await applyCommand(env, actor, body, path, now, async (statements) => {
-      const { guard, mutate } = statements;
-      if (path === "/propose") {
-        const day = body.date ? agendaDays(now).find((d) => d.date === body.date) : null;
-        const slot = day || agendaSlots(now).find((s) => s.slot === body.slot);
-        if (!slot || (!day && slot.starts_at <= now.toISOString()))
-          fail(400, "Scegli una partenza futura tra i 14 orari disponibili.");
-        guard("NOT EXISTS (SELECT 1 FROM groups WHERE slot=? AND cancelled=0)", [body.slot]);
-        const departureDay = day?.date || body.slot.slice(0, 10);
-        guard(
-          `(SELECT COUNT(*) FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.cancelled=0 AND COALESCE(d.departure_day,substr(g.slot,1,10))=? AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))<3`,
-          [departureDay, now.toISOString(), bookingCutoff(now)],
-        );
-        mutate(
-          `INSERT INTO groups(slot,starts_at,dungeon_id,creator_id,revision,cancelled,updated_at) SELECT ?,?,?,?,1,0,? WHERE $ONCE ON CONFLICT(slot) DO UPDATE SET dungeon_id=excluded.dungeon_id,creator_id=excluded.creator_id,revision=groups.revision+1,cancelled=0,updated_at=excluded.updated_at`,
-          [body.slot, slot.starts_at, body.dungeon_id, actor.id, now.toISOString()],
-        );
-        if (day)
-          mutate("INSERT INTO day_proposals(slot,departure_day,suggested_time,expires_at) SELECT ?,?,?,? WHERE $ONCE", [
-            body.slot,
-            day.date,
-            body.suggested_time || null,
-            day.expires_at,
-          ]);
-        if (body.character_id) {
-          guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
-            actor.id,
-            body.character_id,
-          ]);
-          if (!["tank", "healer", "dps"].includes(body.role)) fail(400, "Ruolo non valido.");
-          mutate(
-            `INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at) SELECT ?,?,?,(SELECT MIN(seat) FROM seats WHERE role=?),(SELECT revision FROM groups WHERE slot=?),? WHERE $ONCE`,
-            [body.slot, actor.id, body.character_id, body.role, body.slot, now.toISOString()],
-          );
-        }
-      } else if (path === "/reserve") reservation(statements, actor, body, now);
-      else if (path === "/completion") {
-        if (body.completed !== null && typeof body.completed !== "boolean") fail(400, "Conferma non valida.");
-        guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
-          actor.id,
-          body.character_id,
-        ]);
-        if (body.completed === true)
-          mutate(
-            `INSERT INTO completions SELECT ?,?,?,? WHERE $ONCE ON CONFLICT(character_id,dungeon_id) DO UPDATE SET confirmed_at=excluded.confirmed_at,participant_id=excluded.participant_id`,
-            [actor.id, body.character_id, body.dungeon_id, now.toISOString()],
-          );
-        else
-          mutate("DELETE FROM completions WHERE participant_id=? AND character_id=? AND dungeon_id=? AND $ONCE", [
-            actor.id,
-            body.character_id,
-            body.dungeon_id,
-          ]);
-        if (body.completed === false)
-          mutate(
-            `INSERT INTO completion_overrides SELECT ?,?,?,? WHERE $ONCE ON CONFLICT(character_id,dungeon_id) DO UPDATE SET participant_id=excluded.participant_id,updated_at=excluded.updated_at`,
-            [actor.id, body.character_id, body.dungeon_id, now.toISOString()],
-          );
-        else
-          mutate(
-            "DELETE FROM completion_overrides WHERE participant_id=? AND character_id=? AND dungeon_id=? AND $ONCE",
-            [actor.id, body.character_id, body.dungeon_id],
-          );
-      } else {
-        guard(
-          "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND ((d.slot IS NOT NULL AND d.expires_at>?) OR (d.slot IS NULL AND g.starts_at>?)))",
-          [body.slot, now.toISOString(), bookingCutoff(now)],
-        );
-        if (path === "/edit-proposal") {
-          guard("EXISTS(SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
-            body.slot,
-            actor.id,
-            body.revision,
-          ]);
-          const day = await env.DB.prepare("SELECT suggested_time FROM day_proposals WHERE slot=?")
-            .bind(body.slot)
-            .first();
-          if (day) {
-            if (!Object.hasOwn(body, "expected_time")) fail(400, "Riapri l'editor dalla proposta salvata.");
-            guard("EXISTS(SELECT 1 FROM day_proposals WHERE slot=? AND suggested_time IS ?)", [
-              body.slot,
-              body.expected_time,
-            ]);
-            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
-              body.suggested_time || null,
-              body.slot,
-            ]);
-          } else if (body.suggested_time != null) fail(400, "L'orario della proposta storica resta invariato.");
-          mutate(
-            "UPDATE groups SET revision=revision+CASE WHEN dungeon_id<>? THEN 1 ELSE 0 END,dungeon_id=?,updated_at=? WHERE slot=? AND $ONCE",
-            [body.dungeon_id, body.dungeon_id, now.toISOString(), body.slot],
-          );
-        }
-        if (["/enrollment", "/suggested-time"].includes(path)) {
-          guard(
-            "EXISTS(SELECT 1 FROM groups g JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.creator_id=? AND g.revision=?)",
-            [body.slot, actor.id, body.revision],
-          );
-          if (path === "/enrollment") {
-            if (typeof body.closed !== "boolean") fail(400, "Stato iscrizioni non valido.");
-            mutate("UPDATE day_proposals SET enrollment_closed=? WHERE slot=? AND $ONCE", [
-              body.closed ? 1 : 0,
-              body.slot,
-            ]);
-          } else {
-            if (body.suggested_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.suggested_time))
-              fail(400, "Orario indicativo non valido.");
-            mutate("UPDATE day_proposals SET suggested_time=? WHERE slot=? AND $ONCE", [
-              body.suggested_time || null,
-              body.slot,
-            ]);
-          }
-        }
-        if (path === "/leave") {
-          Telegram.enqueueWithdrawal({ mutate }, env, actor, body, now);
-          mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [body.slot, actor.id]);
-        }
-        if (path === "/admin/correct")
-          mutate("DELETE FROM reservations WHERE slot=? AND participant_id=? AND $ONCE", [
-            body.slot,
-            body.participant_id,
-          ]);
-        if (path === "/cancel" || path === "/change-dungeon") {
-          guard("EXISTS (SELECT 1 FROM groups WHERE slot=? AND creator_id=? AND revision=?)", [
-            body.slot,
-            actor.id,
-            body.revision,
-          ]);
-          if (path === "/cancel") {
-            mutate("DELETE FROM reservations WHERE slot=? AND $ONCE", [body.slot]);
-            mutate("UPDATE groups SET cancelled=1,revision=revision+1,updated_at=? WHERE slot=? AND $ONCE", [
-              now.toISOString(),
-              body.slot,
-            ]);
-          } else
-            mutate(
-              "UPDATE groups SET dungeon_id=?,revision=revision+1,updated_at=? WHERE slot=? AND dungeon_id<>? AND $ONCE",
-              [body.dungeon_id, now.toISOString(), body.slot, body.dungeon_id],
-            );
-        }
-      }
-      mutate("INSERT INTO audit SELECT ?,?,?,?,? WHERE $ONCE", [
-        crypto.randomUUID(),
-        actor.id,
-        path,
-        body.slot || body.character_id,
-        now.toISOString(),
-      ]);
-    });
-    return json(await snapshot(env, now), 200, cors);
+    return await bookingRoute(request, env, now, cors);
   } catch (error) {
     return json(
       { error: error.status ? error.message : "Servizio condiviso temporaneamente non disponibile." },

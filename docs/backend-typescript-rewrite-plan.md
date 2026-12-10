@@ -20,7 +20,7 @@ clean architecture and a fast local developer loop, without changing observable 
 | D7 | Feature-first modules with thin `domain / application / infrastructure / http` layers; enforced dependency direction |
 | D8 | `node:test` everywhere; Node native TypeScript (type stripping, stable since v24.12 / v25.2) |
 | D9 | Big-bang delivery: one branch, one PR, one deploy; phased commits, each green. Rollback: `wrangler rollback` (schema unchanged) |
-| D10 | Hono, Zod 4, hand-written composition root, esbuild; **`node:sqlite`** for the Node adapter (same driver the tests use today) |
+| D10 | No HTTP framework in the core (plain `ModuleRouter` functions; `@hono/node-server` only as the Node HTTP adapter), Zod 4, hand-written composition root, esbuild; **`node:sqlite`** for the Node adapter (same driver the tests use today) |
 
 Non-goals: API or schema redesign; frontend changes; Python tooling changes (except §2.3); deploying the Docker image.
 
@@ -53,7 +53,7 @@ Workers `fetch`: after a successful POST, if Telegram is configured, `ctx.waitUn
 | --- | --- | --- |
 | publication | `GET /app/*`: allowlisted assets, `/app/service.json` (ETag/304), `/app/data/{site,dashboard,players,dungeons}.json`, `craftables.<12 hex>.json`, `reference/*` | `gameResponse` snapshot / isolated / fallback logic; per-path `Cache-Control`, `Referrer-Policy`, `X-Frame-Options` |
 | collection | `POST /collection/refresh` (202), `GET /collection/status`, `POST /collection/pipeline/{claim,finish}` | GitHub OIDC (module-level JWKS cache); body limit 5,500,000 → 413; invalid JSON → 503; own error envelope (no charset, no `nosniff`, no CORS) |
-| accounts | `GET /auth/{status,login,entry,battlenet/callback}`; `POST /auth/logout`; `GET /account/{session,me,admin/accounts}`; `POST /account/{logout-all,preferences,bootstrap-organizer,link-legacy,admin/roles,admin/revoke-sessions}` | 8,192 chars → **400** (its catch swallows the 413); origin check message "Apri il tuo account…"; `Referrer-Policy`; `__Host-` cookies; `CF-Connecting-IP` login rate limit |
+| accounts | `GET /auth/{status,login,entry,battlenet/callback}`; `POST /auth/logout`; `GET /account/{session,me,admin/accounts}`; `POST /account/{logout-all,preferences,bootstrap-organizer,link-legacy,admin/roles,admin/revoke-sessions}` | 8,192 chars → **400** (its catch swallows the 413); origin check message "Apri il tuo account…"; `Referrer-Policy` on successes and redirects only (errors use the main envelope); `__Host-` cookies; `CF-Connecting-IP` login rate limit |
 | auction | `GET /auction/{search,quotes,favorites,history/:id,icon/:id}`; `POST /auction/favorites`; `/auction/watches` → 410 | origin message "Apri Asta sul dominio personale MAGAZ."; favorites body 1,024 → 400; errors use the main envelope (§2.1 step 9) |
 | booking | `GET /agenda`, `/proposals/:id`, `/me`; `POST /maintenance`, `/propose`, `/reserve`, `/leave`, `/cancel`, `/change-dungeon`, `/edit-proposal`, `/enrollment`, `/suggested-time`, `/completion`; organizer role: `GET /admin/{participants,roster}`, `POST /admin/correct` | body 8,192 UTF-16 chars → 413; "Ruolo organizzatore richiesto."; `GET /organizer` → 303 `/app/#account` (always, after D5) |
 
@@ -74,7 +74,10 @@ Node-only additions: `PUBLIC_ORIGIN` (behind a TLS proxy) and `TRUSTED_CLIENT_IP
 ### 2.3 Removed (D5)
 
 - The legacy branch of `authorize()` in `worker.mjs` (invite and organizer-key Bearer), `LEGACY_AUTH_ENABLED`, `organizer.mjs`, `admin.mjs`, `scripts/organizer-key.ps1`, and the organizer key in `npm run start:devbackend`.
-- `POST /admin/{participants,rotate,characters,revoke}`. With legacy auth gone they become unreachable; they now fall through to 404 "Operazione non trovata.". Previously an account organizer got 403.
+- `POST /admin/{participants,rotate,characters,revoke}`. Signed-out callers still get 401 and non-organizers still get 403; only an account organizer sees a change, now 404 "Operazione non trovata." instead of 403.
+- Ownership assertions change from 409 to 403 where a session user acts on a character they don't own. `assertOwned` runs before the batch (`worker.mjs:442`), which is what production already does; the legacy fixtures used to reach the batch guard instead. Affected: `shared.test.mjs`, the tests "local preferences do not grant ownership" and the completion corrections.
+- The only coverage of `/admin/correct` was in the deleted `/admin/rotate` test. Phase 0.5 adds an organizer-session test (`ORGANIZERS_ENABLED` plus an `account_roles` row).
+- Session fixtures are seeded from each suite's fixed `NOW`, not the real clock: sessions expire after 60 days or more, and user 0 owns both `'0'` and `'alt0'`. No `ownership_status` or `account_tokens` rows are seeded, so `refreshOwnership` returns early with no network call (`account.mjs:317-325`).
 - `scripts/test_isolated_cloud.py`: remove the participant-provisioning step (`ORGANIZER_KEY` secret, `/admin/participants`).
 - Tests asserting legacy behaviour are deleted: the organizer-key tests and the `/admin/rotate` test in `shared.test.mjs`. The `link-legacy` test in `accounts.test.mjs` **stays**.
 - Kept: `participants.token_hash` (written with a random value for new accounts, read by `link-legacy`) and `ORGANIZER_KEY` (bootstrap).
@@ -98,7 +101,7 @@ backend/
       domain/                      pure rules: no I/O, no Request, no SQL
       application/                 use cases; public.ts = the only cross-module entry point
       infrastructure/              SQL repositories, upstream clients
-      http/                        routes.ts: Hono sub-app or (request, ctx) => Response | null; schemas; messages.ts
+      http/                        router.ts (createXRouter → ModuleRouter), schemas.ts (Zod), messages.ts
       *.test.ts                    unit tests next to the code
       (modules: calendar [domain only], accounts, booking, auction, telegram, collection, publication, maintenance)
     platform/
@@ -118,7 +121,7 @@ backend/
 - **Repositories:** `createXRepository(db: SqlDatabase)` returns an object of named query functions with explicit row types. SQL strings stay byte-equivalent to the old code where possible.
 - **Public API file:** `modules/<m>/application/public.ts`. Nothing else may be imported across modules.
 - **Naming:** files in `kebab-case.ts`, exported types in `PascalCase`, no default exports, `.ts` extensions in every relative import.
-- **Routing:** the Hono sub-apps of each module are mounted in `app.ts` in the §2.1 order. Notes: Hono's automatic HEAD-for-GET is accepted (HEAD isn't part of the contract), booking strips the trailing slash, and the other modules don't.
+- **Routing:** every module exports `createXRouter(deps): ModuleRouter`, where `type ModuleRouter = (request: Request, ctx: RequestContext) => Promise<Response | null>` and `null` means "not mine, continue". Inside a module, use the small typed route table in `shared/http/routes.ts` (method plus exact path or RegExp, mapped to a handler). `app.ts` is the §2.1 pipeline as a plain function `(request, ctx) => Promise<Response>`. There is no HTTP framework in the core: Hono's routing, automatic HEAD-for-GET, notFound and onError defaults would each need overriding for parity. Booking strips the trailing slash; the other modules don't. Accounts owns `/account/*` plus its five exact `/auth/*` routes; any other `/auth/*` path, or a wrong method on those five, falls through to booking (401).
 
 ### 3.2 Layer rules (ESLint, `no-restricted-imports` with per-glob overrides)
 
@@ -131,13 +134,14 @@ backend/
 
 | API | Provider | Consumers |
 | --- | --- | --- |
-| `authorize(request, now)` (session + CSRF only), `refreshOwnership`, `owned`, `assertOwned`, `me`, `session` | accounts | booking, auction (`auction.mjs:458-460`), collection (`collection.mjs:388-389`) |
+| `session`, `authorize(request, now, admin)`, `csrf(request, actor)`, `refreshOwnership`, `owned`, `assertOwned`, `me` | accounts | booking, auction (`auction.mjs:458-460`), collection (`collection.mjs:388-389`) |
 | `snapshotResponse(name, headers)`, `publishedVersion()` | collection | publication |
 | `gameResponse(name, url, ttl, headers)`, `roster()`, `validateDungeon()` | publication | booking only |
 | `enqueue(cmd, actor, body, path, now)`, `enqueueWithdrawal(cmd, …)`, `readProposal(id)`, `status(p, now)`, `drain()`, `configured()` | telegram | booking, platform |
 | `cleanup(now)` | accounts, collection, auction, telegram | maintenance |
 
-Origin checks and organizer-role checks stay inside each module with their exact messages. Accounts and Telegram keep
+Origin checks and organizer-role checks stay inside each module with their exact messages. Booking's order is
+session → origin → organizer role → CSRF (`worker.mjs:163-169`); a combined helper would change which 403 a request gets. Accounts and Telegram keep
 their own roster readers (`account.mjs:122-145`, `telegram.mjs:206-228`); their behaviour differs from booking's on purpose.
 
 ### 3.4 AtomicCommand
@@ -146,7 +150,7 @@ It encapsulates `applyCommand` (`worker.mjs:191-235`) exactly:
 
 - The request id must match `^[-a-zA-Z0-9_]{8,100}$`. `bodyHash = sha256(canonical([path, body]))`, where `canonical` sorts object keys with `localeCompare`. The hash is computed **after** `body.slot` has been resolved (`worker.mjs:547-565`).
 - On replay: the same hash returns success without writes; a different hash gives 409 "Identificatore già usato…".
-- Statement order: the body-hash check guard, then module statements in call order, then the Telegram enqueue (after the module writes; the vacancy notice comes before the reservation delete), then the `commands` insert, then `DELETE FROM _checks`.
+- Statement order: the body-hash check guard, then module statements in call order, then `Telegram.enqueue`, then the `commands` insert, then `DELETE FROM _checks`. Inside `/leave`, `enqueueWithdrawal` comes before the reservation delete, and the audit insert is the last module statement. `Telegram.enqueue` only emits for its group-change paths, not `/completion`.
 - `$ONCE` expansion and its two trailing binds are applied by `mutate`; `guard` appends the `WHERE $ONCE` form.
 - A batch failure gives `conflict`, which booking maps to 409 with the existing message.
 - Unit tests compare the generated statements and hashes against the old `applyCommand` for recorded fixtures. Hashes must match: `commands` rows live 30 days, so a hash change would make in-flight retries fail with 409 after deploy.
@@ -154,7 +158,8 @@ It encapsulates `applyCommand` (`worker.mjs:191-235`) exactly:
 ### 3.5 Per-request composition and test seams
 
 - `platform/workers` builds `Config` and `AppDeps` on every `fetch` and `scheduled` call from `env` and `ctx`. Every binding is optional. A missing `DB` is detected at §2.1 step 5, after static assets and `OPTIONS`.
-- The `HttpClient` port is **keyed by caller**, not by host: `battlenet`, `game` (booking, via `TEST_GAME_FETCH`), `collection` (via `TEST_COLLECTION_FETCH`), `auction`, `telegram`, `jwks` (via `TEST_COLLECTION_KEYS`), `accountsRoster` (plain fetch today).
+- The `HttpClient` port is **keyed by caller**, not by host: `battlenet`, `game` (booking, via `TEST_GAME_FETCH`), `collection` (via `TEST_COLLECTION_FETCH`), `auction`, `telegram`, `accountsRoster` (plain fetch today).
+- GitHub signing keys come from a separate `JwksSource` port. In production it fetches and keeps the module-level one-hour cache (`keyCache`). The test fake (`TEST_COLLECTION_KEYS`) returns keys directly and **bypasses the cache**, as today (`collection.mjs:42-53`).
 - Facades pass the `env.DB` object they're given at call time. `loading-cache.test.mjs` replaces `env.DB.batch` partway through.
 - `node:sqlite` `SqlDatabase` (port of `local-db.mjs`) enforces D1 limits: 100 bound parameters, 100 KB per statement, and no `BEGIN`/`SAVEPOINT` in statements. It also keeps D1 semantics: `.first()` returns `null` when there are no rows, `meta.changes`, RETURNING works inside `batch`, and raw constraint error messages pass through (`telegram.mjs:157-167` reads them). Binding `undefined` or objects throws, as on D1.
 
@@ -203,11 +208,28 @@ addressed before the phase commit. Every phase commit passes typecheck, lint, th
 3. Extract the inline sections of `worker.mjs` into exported `publicationRoute(request, env)` and `bookingRoute(request, env, now)`, and have `handle()` compose them. Mechanical, with no behaviour change.
 4. Trim `test_isolated_cloud.py`, `start:devbackend` and `organizer-key.ps1`. Re-baseline the test count.
 
+Phase 0.5 result (committed): 125/125 tests against the bundle, 128/128 unbundled, 88/88 Python. Also deleted:
+`tests/shared-browser.cjs` and `tests/personal-organizer-browser.cjs` (they only tested legacy login), and
+`test_isolated_cloud.py` now stops after its guardrails. Items for the TypeScript port:
+- Don't port the non-account branches of `bookingRoute`. `authorize` now always returns an account actor, so the checks
+  `actor.account_id ? … : …` and the `/me` fallback are dead code.
+- The database ownership guard in `reservation()` is now a second line of defence behind `assertOwned`, and no
+  parity test reaches it. Cover it with a unit test of the booking `AtomicCommand` statements.
+- Add a `seedSession(db, accountId)` test helper so "idempotent across devices" can use two real sessions.
+- Leave `web/app.js` Bearer and legacy UI branches alone. They are unreachable and belong to a later frontend pass.
+
 **Phase 1 — foundation and bridges** (one agent): tooling, `shared/*`, ports, `AtomicCommand` with tests, config,
 both platform adapters, `app.ts` implementing the §2.1 pipeline, `modules/calendar` (fully ported), the facades and
 `testing/fakes.ts`. Each other module is a **bridge**: its `public.ts` and router delegate to the old `.mjs` functions,
-passing an env-shaped object built from deps. Acceptance: every parity suite is green through the new entry points
-(`testing/legacy`, `platform/workers`), `npm run dev` and `npm run dev:worker` boot, and the old `.mjs` code is reached only through bridges.
+passing an env-shaped object built from deps. That object carries the caller's exact `DB` object, with no proxy around it.
+The old modules import each other directly. For example, `auction.mjs` calls the old `Accounts.authorize`, so a ported
+provider would otherwise only be exercised by its own routes. Phase 1 therefore adds `backend/legacy-registry.mjs`:
+mutable slots for `Accounts`, `Telegram` and `Collection`, which `auction.mjs`, `collection.mjs` and `worker.mjs` read
+instead of importing those modules directly. When a module is ported, the composition root fills its slot with an
+adapter over the new module that keeps the old `env`-style signature. Every remaining old consumer then exercises the new
+provider immediately. The slots hold stateless functions, so one process-wide object is safe.
+Acceptance: every parity suite is green through the new entry points (`testing/legacy`, `platform/workers`),
+`npm run dev` and `npm run dev:worker` boot, and the old `.mjs` code is reached only through bridges and the registry.
 
 **Phase 2 — modules** (parallel agents, one worktree each; an agent touches only its own `modules/<m>/` folder and facade):
 

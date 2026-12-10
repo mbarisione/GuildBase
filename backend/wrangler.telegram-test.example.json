@@ -10,7 +10,6 @@
     "ALLOWED_ORIGINS": "https://guildbase-telegram-test.personal-migration.workers.dev",
     "ROSTER_URL": "https://mbarisione.github.io/GuildBase/data/site.json",
     "CATALOG_URL": "https://mbarisione.github.io/GuildBase/data/dungeons.json",
-    "LEGACY_AUTH_ENABLED": "false",
     "ORGANIZERS_ENABLED": "false",
     "TELEGRAM_CHAT_TYPE": "channel",
     "TELEGRAM_ENABLED": "false"

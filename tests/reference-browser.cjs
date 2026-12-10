@@ -81,7 +81,6 @@ const { once } = require("node:events"),
     apiNow;
   const env = {
     DB: localDB(":memory:", { clock: () => telegramClock }),
-    LEGACY_AUTH_ENABLED: "false",
     ORGANIZER_KEY: "fixture-authorized-bootstrap-key-0000000000",
     BLIZZARD_CLIENT_ID: "fixture-client",
     BLIZZARD_CLIENT_SECRET: "fixture-secret",

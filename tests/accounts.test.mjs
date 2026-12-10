@@ -7,7 +7,7 @@ import {agendaSlots} from '../backend/calendar.mjs';
 const NOW=new Date('2026-11-30T20:00:00.000Z'),HOST='https://guildbase.test';
 function setup(){
  const options={subject:'123',name:'SameName#1234',profileStatus:200,profile:null,userinfoStatus:200,tokenStatus:200};let exchanges=0;
- const env={DB:localDB(),LEGACY_AUTH_ENABLED:'false',ORGANIZERS_ENABLED:'true',ORGANIZER_KEY:'fixture-authorized-organizer-key-0000000000',BLIZZARD_CLIENT_ID:'fixture-client',BLIZZARD_CLIENT_SECRET:'fixture-secret',BNET_TOKEN_KEY:'ab'.repeat(32),TEST_ROSTER:{members:[{id:'101',name:'Alpha'},{id:'102',name:'Beta'},{id:'103',name:'Alt'}]},TEST_CATALOG:{dungeons:[{id:'a',party_size:5},{id:'b',party_size:5}]}};
+ const env={DB:localDB(),ORGANIZERS_ENABLED:'true',ORGANIZER_KEY:'fixture-authorized-organizer-key-0000000000',BLIZZARD_CLIENT_ID:'fixture-client',BLIZZARD_CLIENT_SECRET:'fixture-secret',BNET_TOKEN_KEY:'ab'.repeat(32),TEST_ROSTER:{members:[{id:'101',name:'Alpha'},{id:'102',name:'Beta'},{id:'103',name:'Alt'}]},TEST_CATALOG:{dungeons:[{id:'a',party_size:5},{id:'b',party_size:5}]}};
  env.TEST_BNET_FETCH=async(url,request)=>{
   assert.equal(request.redirect,'manual');
   assert.ok(url.startsWith('https://oauth.battle.net/')||url==='https://eu.api.blizzard.com/profile/user/wow?namespace=profile-forever-eu&locale=en_US');

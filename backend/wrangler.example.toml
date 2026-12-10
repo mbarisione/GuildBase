@@ -7,8 +7,6 @@ workers_dev = true
 ALLOWED_ORIGINS = "https://mbarisione.github.io"
 ROSTER_URL = "https://mbarisione.github.io/GuildBase/data/site.json"
 CATALOG_URL = "https://mbarisione.github.io/GuildBase/data/dungeons.json"
-# Keep true only during the verified migration. Final production uses false.
-LEGACY_AUTH_ENABLED = "false"
 ORGANIZERS_ENABLED = "false"
 TELEGRAM_ENABLED = "false"
 # Explicit destination type: group, supergroup or channel. Keep disabled for review.

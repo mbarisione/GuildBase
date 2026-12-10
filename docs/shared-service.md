@@ -3,8 +3,8 @@
 Current production: personal Cloudflare Worker `guildbase-api`, D1 `guildbase`, GitHub `mbarisione/GuildBase`.
 Player entry: https://guildbase-api.personal-migration.workers.dev/app/.
 No company hosting, organizer-key login or participant-invite login is used in production.
-Legacy compatibility code exists for isolated tests and explicit historical migrations only; it is disabled by
-`LEGACY_AUTH_ENABLED=false` and `ORGANIZERS_ENABLED=false`.
+Organizer-key and invite login no longer exist in the code; the only legacy path left is the Battle.net-authenticated
+`/account/link-legacy` migration bridge. `ORGANIZERS_ENABLED=false` disables organizer bootstrap and role management.
 
 ## Accounts and writes
 

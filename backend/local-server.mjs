@@ -3,13 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { handle } from "./worker.mjs";
 import { localDB } from "./local-db.mjs";
-import Auction from "./auction.mjs";
 import Telegram from "./telegram.mjs";
 const dir = path.resolve("state/shared");
 const assetsRoot = path.resolve("dist");
 fs.mkdirSync(dir, { recursive: true });
-if (!process.env.GUILDBASE_ORGANIZER_KEY || process.env.GUILDBASE_ORGANIZER_KEY.length < 32)
-  throw Error("Set GUILDBASE_ORGANIZER_KEY to a private random value of at least 32 characters.");
+if (process.env.GUILDBASE_ORGANIZER_KEY && process.env.GUILDBASE_ORGANIZER_KEY.length < 32)
+  throw Error("GUILDBASE_ORGANIZER_KEY must be a private random value of at least 32 characters.");
 const env = {
   DB: localDB(path.join(dir, "shared.sqlite")),
   ASSETS: {
@@ -38,6 +37,7 @@ const env = {
       }
     },
   },
+  // Optional: only /account/bootstrap-organizer reads it.
   ORGANIZER_KEY: process.env.GUILDBASE_ORGANIZER_KEY,
   BLIZZARD_CLIENT_ID: process.env.BLIZZARD_CLIENT_ID,
   BLIZZARD_CLIENT_SECRET: process.env.BLIZZARD_CLIENT_SECRET,
@@ -70,12 +70,6 @@ const server = http.createServer(async (req, res) => {
 });
 async function runScheduledWork() {
   if (!Telegram.configured(env)) return;
-  await Auction.checkWatches(env);
-  for (let i = 0; i < 20; i++) {
-    const result = await Telegram.drainAuctionAlerts(env);
-    if (result.state === "failed") console.error("Telegram auction alert delivery failed; it will be retried.");
-    if (result.state !== "sent") break;
-  }
   await Telegram.drain(env);
 }
 console.log(`Telegram alerts: ${Telegram.configured(env) ? "enabled" : "disabled or incomplete configuration"}`);

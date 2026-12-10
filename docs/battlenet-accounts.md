@@ -22,7 +22,7 @@ La sessione usa un cookie opaco host-only `Secure`, `HttpOnly`, `SameSite=Lax`, 
 
 Non sono previsti organizzatori. `ORGANIZERS_ENABLED=false` disattiva bootstrap e gestione ruoli. Chi pubblica per primo in uno slot libero sceglie il dungeon e gestisce la propria proposta; le prenotazioni e le conferme manuali richiedono personaggi verificati. Non esiste un limite settimanale per account. Restano guardie transazionali, posti univoci e reinvii idempotenti.
 
-`LEGACY_AUTH_ENABLED=false` ritira l'accesso tramite chiave organizzatore e inviti. Il collegamento di un partecipante precedente richiede sia il vecchio invito sia proprietà Battle.net verificata di tutti i suoi personaggi. Preserva ID e prenotazioni e revoca il vecchio codice. Conflitti non vengono risolti per soprannome e nessuna associazione viene sottratta a un altro partecipante. Prima del passaggio non risultavano partecipanti legacy da collegare.
+L'accesso tramite chiave organizzatore e inviti è stato rimosso dal codice. Il collegamento di un partecipante precedente richiede sia il vecchio invito sia proprietà Battle.net verificata di tutti i suoi personaggi. Preserva ID e prenotazioni e revoca il vecchio codice. Conflitti non vengono risolti per soprannome e nessuna associazione viene sottratta a un altro partecipante. Prima del passaggio non risultavano partecipanti legacy da collegare.
 
 ## Configurazione e distribuzione
 

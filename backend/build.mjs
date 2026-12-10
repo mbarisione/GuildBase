@@ -30,23 +30,17 @@ const source = [
   definitions("auction-config.mjs"),
   wrapped("Auction", "auction.mjs", ["./account.mjs", "./auction-config.mjs"]),
   definitions("calendar.mjs"),
-  definitions("organizer.mjs"),
   wrapped("Accounts", "account.mjs"),
   wrapped("Collection", "collection.mjs", ["./account.mjs"]),
   wrapped("Telegram", "telegram.mjs", ["./calendar.mjs"]),
-  read("worker.mjs", [
-    "./collection.mjs",
-    "./calendar.mjs",
-    "./organizer.mjs",
-    "./account.mjs",
-    "./auction.mjs",
-    "./telegram.mjs",
-  ]),
+  read("worker.mjs", ["./collection.mjs", "./calendar.mjs", "./account.mjs", "./auction.mjs", "./telegram.mjs"]),
 ].join("\n");
 const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 if (
   typeof module.default?.fetch !== "function" ||
   typeof module.handle !== "function" ||
+  typeof module.publicationRoute !== "function" ||
+  typeof module.bookingRoute !== "function" ||
   typeof module.cleanup !== "function"
 )
   throw Error("Worker exports missing");
