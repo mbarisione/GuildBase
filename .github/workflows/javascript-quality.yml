@@ -7,7 +7,7 @@ on:
       - "backend/**"
       - "tests/**"
       - "package*.json"
-      - "scripts/check-imports.mjs"
+      - "scripts/**"
       - ".prettier*"
       - ".github/workflows/javascript-quality.yml"
   push:
@@ -17,7 +17,7 @@ on:
       - "backend/**"
       - "tests/**"
       - "package*.json"
-      - "scripts/check-imports.mjs"
+      - "scripts/**"
       - ".prettier*"
       - ".github/workflows/javascript-quality.yml"
   workflow_dispatch:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: backend/package.json
+          node-version: "24"
           cache: npm
       - run: npm ci
       - run: npm run lint
