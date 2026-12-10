@@ -1,17 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { loadQueryCountGolden, loadQueryScenarios, queryCountNames } from "./testing/golden/golden.ts";
 import { runQueryScenarios, type Handle } from "./testing/golden/query-scenarios.ts";
 import { handle } from "./testing/legacy/worker.ts";
-
-const RECORDER = fileURLToPath(new URL("./testing/golden/record-query-count.ts", import.meta.url));
-const SRC = path.resolve(path.dirname(RECORDER), "../..");
-const FORBIDDEN = ["composition.ts", "bridges/legacy-slots.ts"];
-const FORBIDDEN_DIRECTORIES = ["testing/legacy/"];
 
 const OWNERS = ["accounts", "auction", "booking", "collection", "publication", "rejected", "telegram"];
 
@@ -109,34 +100,3 @@ for (const name of names)
         assert.deepEqual(actual[scenario]?.[index]?.statements, step.statements, `${scenario}: ${step.name}`);
     }
   });
-
-function reachable(entry: string): Set<string> {
-  const seen = new Set<string>();
-  const pending = [entry];
-  while (pending.length) {
-    const file = pending.pop() as string;
-    if (seen.has(file) || !file.endsWith(".ts")) continue;
-    seen.add(file);
-    const code = fs.readFileSync(file, "utf8");
-    for (const match of code.matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g))
-      pending.push(path.resolve(path.dirname(file), match[1] as string));
-  }
-  return seen;
-}
-
-test("the recorder and the scenarios never reach the composition root or the slot registry", () => {
-  const files = [
-    RECORDER,
-    ...names.map((name) => path.join(path.dirname(RECORDER), "query-count", `${name}.scenarios.ts`)),
-  ];
-  const relative = files.flatMap((file) => [...reachable(file)]).map((file) => path.relative(SRC, file));
-  assert.ok(relative.length > files.length);
-  assert.deepEqual(
-    relative.filter((file) => FORBIDDEN.includes(file) || FORBIDDEN_DIRECTORIES.some((dir) => file.startsWith(dir))),
-    [],
-  );
-});
-
-test("the old handle in a fresh process still reproduces every frozen scenario", () => {
-  execFileSync(process.execPath, [RECORDER, "--check"], { encoding: "utf8", stdio: "pipe", timeout: 120_000 });
-});

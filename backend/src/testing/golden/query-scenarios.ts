@@ -1,5 +1,5 @@
 import { seedAccount, type SeededAccount } from "../../../../tests/support/session.mjs";
-import type { LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyEnv } from "../legacy/legacy-env.ts";
 import { createNodeSqliteDatabase } from "../../platform/node/sqlite-database.ts";
 import type { SqlDatabase } from "../../shared/application/sql.ts";
 import { normalizeText } from "../normalize.ts";

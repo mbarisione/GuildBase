@@ -1,7 +1,8 @@
 import ts from "typescript";
 
 /**
- * Static SQL inventory shared by the oracle recorder (old .mjs side) and the inventory tests (new .ts side).
+ * Static SQL inventory of the new .ts side, read by the inventory tests. The old .mjs side is frozen in
+ * `oracles/sql.json`, which was written with this same reader (`language: "js"`) from the old files.
  *
  * Both sides are read the same way, so that a difference in the result is a difference in the SQL and never in
  * the extraction:
