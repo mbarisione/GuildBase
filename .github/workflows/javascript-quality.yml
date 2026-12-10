@@ -41,6 +41,8 @@ jobs:
       - run: npm run check:imports
       - name: Check golden query counts against the recorded old handle
         run: node backend/src/testing/golden/record-query-count.ts --check
+      - name: Check frozen oracle fixtures against the old modules
+        run: node backend/src/testing/golden/record-oracles.ts --check
       - run: npm run build
       - run: npm run test:worker
       - name: Dry-run Worker deploy
