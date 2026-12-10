@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -502,6 +503,36 @@ function calendarOracle(): void {
   emit(new URL("calendar.json", OUTPUT), { generatedBy: GENERATED_BY, ...output });
 }
 
+// The old localDB() wraps a failing 0006 migration in a dedicated error. Provoke it for real: a database that
+// has 0001-0005 applied and two proposals sharing one Telegram message, so the unique binding cannot be built.
+function bindingError(): MigrationsOracle["bindingError"] {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "record-oracles-binding-"));
+  const file = path.join(dir, "conflict.sqlite");
+  try {
+    const seed = new DatabaseSync(file);
+    for (const name of ["0001_shared", "0002_accounts", "0003_auction", "0004_completion_overrides", "0005_telegram"])
+      seed.exec(fs.readFileSync(new URL(`../../../migrations/${name}.sql`, import.meta.url), "utf8"));
+    seed.exec(`INSERT INTO proposal_instances VALUES ('a','s1','2026-01-01T00:00:00Z','d','c',1,0,1,'t','t'),('b','s2','2026-01-01T00:00:00Z','d','c',1,0,1,'t','t');
+      INSERT INTO telegram_outbox(proposal_id,state,message_id,chat_id,bot_id,updated_at) VALUES ('a','synced',5,'-1',9,'t'),('b','synced',5,'-1',9,'t')`);
+    seed.close();
+    let thrown: Error | undefined;
+    try {
+      localDB(file);
+    } catch (error) {
+      thrown = error as Error;
+    }
+    assert.ok(thrown, "the old localDB must reject a conflicting Telegram binding");
+    assert.ok(thrown.cause instanceof Error, "the old error carries the SQLite error as its cause");
+    const check = new DatabaseSync(file);
+    const bindingTable = check.prepare("SELECT 1 FROM sqlite_master WHERE name='telegram_message_binding'").get();
+    check.close();
+    assert.equal(bindingTable, undefined, "the old failure leaves no binding table behind");
+    return { message: thrown.message, causeIsError: true, bindingTableCreated: false };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function migrations(): Promise<void> {
   const read: string[] = [];
   const executed: string[] = [];
@@ -538,6 +569,7 @@ async function migrations(): Promise<void> {
     foreignKeysPragma: pragma,
     foreignKeysEnabled: enabled,
     schema: rows.results.map((row) => ({ type: row.type, name: row.name, sql: row.sql as string })),
+    bindingError: bindingError(),
   };
   assert.equal(output.order.length, 12);
   assert.equal(enabled, 1);

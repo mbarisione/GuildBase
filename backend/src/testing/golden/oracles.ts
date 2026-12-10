@@ -103,6 +103,7 @@ export interface MigrationsOracle {
   readonly foreignKeysPragma: string;
   readonly foreignKeysEnabled: number;
   readonly schema: { type: string; name: string; sql: string }[];
+  readonly bindingError: { message: string; causeIsError: boolean; bindingTableCreated: boolean };
 }
 
 export interface SealerRejection {

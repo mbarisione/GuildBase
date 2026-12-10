@@ -99,6 +99,11 @@ test("a partially migrated legacy database is adopted and only the missing migra
   fs.rmSync(dir, { recursive: true });
 });
 
+test("the binding migration error text equals what the old local database raised", () => {
+  assert.ok(oracle.bindingError.message.startsWith("Telegram binding migration failed"));
+  assert.equal(BINDING_MIGRATION_ERROR, oracle.bindingError.message);
+});
+
 test("a conflicting Telegram binding keeps the special error and applies nothing from that migration", () => {
   const dir = tempDir();
   copyMigrations(dir, "0005_telegram");
@@ -111,6 +116,8 @@ test("a conflicting Telegram binding keeps the special error and applies nothing
     () => applyMigrations(db, { dir }),
     (error: Error) => error.message === BINDING_MIGRATION_ERROR && error.cause instanceof Error,
   );
+  assert.equal(oracle.bindingError.causeIsError, true);
+  assert.equal(oracle.bindingError.bindingTableCreated, false);
   assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='telegram_message_binding'").get(), undefined);
   assert.equal(
     db.prepare("SELECT 1 FROM schema_migrations WHERE name='0006_telegram_message_bindings'").get(),
