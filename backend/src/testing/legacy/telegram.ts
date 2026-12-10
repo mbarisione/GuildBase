@@ -1,4 +1,4 @@
-import type { LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyEnv } from "./legacy-env.ts";
 import { composeApp } from "../../composition.ts";
 import { announcement } from "../../modules/telegram/application/announcement.ts";
 import type { Catalog, Roster } from "../../modules/telegram/application/ports.ts";

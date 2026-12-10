@@ -1,4 +1,4 @@
-import type { LegacyContext, LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyContext, LegacyEnv } from "./legacy-env.ts";
 import { composeApp } from "../../composition.ts";
 import { claim, finish, requestRefresh, status, type FinishBody } from "../../modules/collection/application/jobs.ts";
 import { pipelineIdentity } from "../../modules/collection/application/pipeline-identity.ts";

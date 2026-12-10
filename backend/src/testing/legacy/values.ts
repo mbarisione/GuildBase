@@ -1,4 +1,4 @@
-import { MARKET } from "../../../auction-config.mjs";
+import { MARKET } from "../../modules/auction/domain/market.ts";
 import { agendaDays, agendaSlots, romeStart } from "../../modules/calendar/application/public.ts";
 import { createNodeSqliteDatabase } from "../../platform/node/sqlite-database.ts";
 

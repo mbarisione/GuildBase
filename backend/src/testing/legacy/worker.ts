@@ -1,5 +1,5 @@
 import { createApp } from "../../app.ts";
-import type { LegacyContext, LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyContext, LegacyEnv } from "./legacy-env.ts";
 import { composeApp } from "../../composition.ts";
 import { createWorkerHandlers } from "../../platform/workers/handlers.ts";
 import { legacyCore } from "./legacy-core.ts";

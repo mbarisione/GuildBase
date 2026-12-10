@@ -1,4 +1,4 @@
-import { coreFromLegacyEnv, toLegacyEnv, type LegacyContext, type LegacyEnv } from "../../bridges/legacy-env.ts";
+import { coreFromLegacyEnv, toLegacyEnv, type LegacyContext, type LegacyEnv } from "./legacy-env.ts";
 import type { CoreDeps } from "../../shared/application/core-deps.ts";
 import { fixedJwks } from "../fakes.ts";
 

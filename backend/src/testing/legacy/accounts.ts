@@ -1,4 +1,4 @@
-import type { LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyEnv } from "./legacy-env.ts";
 import { composeApp } from "../../composition.ts";
 import { discover } from "../../modules/accounts/application/ownership.ts";
 import type { TokenKind } from "../../modules/accounts/application/ports.ts";

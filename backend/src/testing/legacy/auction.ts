@@ -1,4 +1,4 @@
-import type { LegacyEnv } from "../../bridges/legacy-env.ts";
+import type { LegacyEnv } from "./legacy-env.ts";
 import { loadHistory } from "../../modules/auction/application/history.ts";
 import { loadPrices } from "../../modules/auction/application/prices.ts";
 import type { Budget } from "../../modules/auction/application/ports.ts";
