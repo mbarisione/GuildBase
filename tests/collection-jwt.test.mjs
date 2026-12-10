@@ -244,3 +244,24 @@ test(
     assert.equal(bad.status, 401);
   },
 );
+
+test("typed shared callback boundary preserves runtime body validation and error contracts", async (t) => {
+  const env = fixture(t),
+    jwt = await token();
+  const send = (body) =>
+    worker.handle(
+      new Request("https://isolated.invalid/collection/pipeline/finish", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + jwt, "Content-Type": "application/json" },
+        body,
+      }),
+      env,
+    );
+  assert.equal((await send(JSON.stringify({ success: "true" }))).status, 400);
+  assert.equal((await send("{")).status, 503);
+  assert.equal((await send("null")).status, 503);
+  const tooLarge = await send(" ".repeat(5500001));
+  assert.equal(tooLarge.status, 413);
+  assert.equal((await tooLarge.json()).error, "Snapshot fuori limite.");
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) n FROM collection_job").first()).n, 0);
+});

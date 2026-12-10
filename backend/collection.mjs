@@ -1,89 +1,12 @@
-import { createLocalJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify } from "jose";
+import { pipelineIdentity, readPipelineBody } from "./collection-callback.mts";
 import { backendConfig } from "./config.mjs";
 import Accounts from "./account.mjs";
-const REPO = "mbarisione/GuildBase",
-  ISSUER = "https://token.actions.githubusercontent.com";
+const REPO = "mbarisione/GuildBase";
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",
   ACTIVE = "state IN ('queued','running')";
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 function fail(status, message) {
   throw Object.assign(Error(message), { status });
-}
-let keyCache = { at: 0, keys: [] };
-async function pipelineIdentity(request, env) {
-  env = backendConfig(env, "collection");
-  let phase = "token";
-  const token = request.headers.get("Authorization")?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
-  try {
-    if (!token || token.length > 12000) throw Error();
-    // Decoding is only an early rejection filter. No identity is accepted until
-    // jwtVerify authenticates these exact bytes with the pinned issuer's keys.
-    const header = decodeProtectedHeader(token),
-      claims = decodeJwt(token);
-    phase = "claims";
-    const ref = "refs/heads/" + env.COLLECTION_REF,
-      aud = new URL(env.APP_URL).origin + "/collection",
-      now = Date.now() / 1000;
-    if (
-      header.alg !== "RS256" ||
-      typeof header.kid !== "string" ||
-      !header.kid ||
-      claims.iss !== ISSUER ||
-      claims.aud !== aud ||
-      claims.repository !== REPO ||
-      String(claims.repository_id) !== "1477827028" ||
-      String(claims.repository_owner_id) !== "161491242" ||
-      claims.ref !== ref ||
-      claims.workflow_ref !== REPO + "/.github/workflows/update.yml@" + ref ||
-      !["schedule", "workflow_dispatch"].includes(claims.event_name) ||
-      !/^\d+$/.test(String(claims.run_id)) ||
-      !Number.isFinite(claims.exp) ||
-      !Number.isFinite(claims.iat) ||
-      !(claims.exp > now && claims.exp > claims.iat && claims.iat <= now + 30 && claims.exp - claims.iat <= 600) ||
-      (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now + 30))
-    )
-      throw Error();
-    phase = "keys";
-    let keys = env.TEST_COLLECTION_KEYS;
-    if (!keys) {
-      if (Date.now() - keyCache.at > 3600000 || !keyCache.keys.some((k) => k.kid === header.kid)) {
-        const r = await fetch(ISSUER + "/.well-known/jwks", {
-          signal: AbortSignal.timeout(10000),
-          cf: { cacheTtl: 3600 },
-        });
-        if (!r.ok) throw Error();
-        keyCache = { at: Date.now(), keys: (await r.json()).keys };
-      }
-      keys = keyCache.keys;
-    }
-    if (!Array.isArray(keys) || !keys.some((k) => k.kid === header.kid && k.kty === "RSA")) throw Error();
-    phase = "signature";
-    await jwtVerify(token, createLocalJWKSet({ keys }), {
-      issuer: ISSUER,
-      audience: aud,
-      algorithms: ["RS256"],
-      requiredClaims: [
-        "iss",
-        "aud",
-        "exp",
-        "iat",
-        "repository",
-        "repository_id",
-        "repository_owner_id",
-        "ref",
-        "workflow_ref",
-        "event_name",
-        "run_id",
-      ],
-      currentDate: new Date(now * 1000),
-      // Preserve 30 seconds for nbf/future iat. The explicit checks above keep
-      // expiration strict (no grace) and lifetime at most 600 seconds.
-      clockTolerance: 30,
-    });
-    return String(claims.run_id);
-  } catch (_) {
-    fail(401, "Identit\u00e0 della raccolta non verificata (" + phase + ").");
-  }
 }
 async function current(env) {
   return env.DB.prepare("SELECT * FROM collection_job WHERE id=1").first();
@@ -393,9 +316,7 @@ async function route(request, env, ctx) {
     if (path.startsWith("/collection/pipeline/")) {
       if (request.method !== "POST") fail(405, "Metodo non supportato.");
       const runId = await pipelineIdentity(request, env),
-        raw = await request.text();
-      if (raw.length > 5500000) fail(413, "Snapshot fuori limite.");
-      const body = JSON.parse(raw);
+        body = await readPipelineBody(request);
       if (path === "/collection/pipeline/claim")
         return json(await claim(env, runId, body.request_id || null, body.created_at || null));
       if (path === "/collection/pipeline/finish") return json(await finish(env, runId, body));

@@ -28,14 +28,14 @@ function wrapped(symbol, name, dependencies = []) {
   return "const " + symbol + "=(()=>{\n" + source.replace(/^export\s+default\s*\{/m, "return {") + "\n})();";
 }
 const assembled = [
-  'import { createLocalJWKSet, decodeJwt, decodeProtectedHeader, jwtVerify } from "jose";',
-  definitions("config.mjs"),
+  'import { pipelineIdentity, readPipelineBody } from "./collection-callback.mts";',
+  'import { backendConfig, rosterURL, allowedOrigins, accountConfigured, telegramConfigured, telegramAppURL, DEFAULT_APP_URL } from "./config.mjs";',
   definitions("auction-config.mjs"),
   wrapped("Auction", "auction.mjs", ["./config.mjs", "./account.mjs", "./auction-config.mjs"]),
   definitions("calendar.mjs"),
   definitions("organizer.mjs"),
   wrapped("Accounts", "account.mjs", ["./config.mjs"]),
-  wrapped("Collection", "collection.mjs", ["jose", "./config.mjs", "./account.mjs"]),
+  wrapped("Collection", "collection.mjs", ["./collection-callback.mts", "./config.mjs", "./account.mjs"]),
   wrapped("Telegram", "telegram.mjs", ["./config.mjs", "./calendar.mjs"]),
   read("worker.mjs", [
     "./config.mjs",
