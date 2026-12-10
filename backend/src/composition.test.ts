@@ -113,8 +113,9 @@ test("a null slot keeps the old default and a reinstall restores it after a prov
   const { api } = recorder<AccountsApi>(actor);
   installLegacySlots([{ Accounts: createAccountsLegacySlot(() => api) }]);
   assert.notEqual(Accounts.authorize, OldAccounts.authorize);
-  installLegacySlots();
+  installLegacySlots([]);
   assert.equal(Accounts.authorize, OldAccounts.authorize);
+  installLegacySlots();
 });
 
 test("an accounts provider is used by old callers and defaults a missing now like account.mjs", async () => {
