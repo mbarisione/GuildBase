@@ -326,10 +326,19 @@ old `dist/server` bundle, so deleting the old files without new gates would leav
   directions, sealing rejection vectors, Telegram formatter outputs, auction history/item/quote outputs, `MARKET`,
   calendar outputs at every Rome DST transition 2026–2036, migration order plus a `sqlite_master` dump); switch the
   tests to the fixtures and prove them green with the old files present.
+  Result: calendar fixtures also cover every year rollover 2026/27–2036/37 and a 29h11m07s stride over 2026–2028;
+  SQL inventories cover Telegram, collection, worker and local-db code; the migration error text and fixed-IV seal
+  vectors are frozen, so the new sealer is proven to write bytes the old `sealed()` reads (rollback safety). CI pins
+  Node 24 to match the Dockerfile. The last commit before 3b is the recording commit; tag it `oracles-recorded`.
 - **3b, deletion:** the steps below, plus eager `bind()` in `testing/recording-database.ts`, the `**/*.mjs` ESLint
   ignore, `README.md:70-71`, a migration note for local `backend/wrangler.toml` copies still saying
-  `main = "worker.mjs"`, `testing/golden/README.md`, and `architecture.test.ts:106` rewritten to assert no
-  `backend/*.mjs` import remains. Before the first production deploy: `wrangler deploy --dry-run` and `wrangler dev`.
+  `main = "worker.mjs"`, `testing/golden/README.md`, and `architecture.test.ts:120` rewritten to assert no
+  `backend/*.mjs` import remains. Also: remove both recorder `--check` CI steps and the old-bundle CI steps; delete
+  `legacy-sealing.test.ts` and `legacy-slot.test.ts`; repoint `MARKET` in `testing/legacy/values.ts` to the new
+  `market.ts`; document in `testing/golden/README.md` that a fixture is only ever re-recorded from a worktree of
+  `oracles-recorded` (`git worktree add`), never hand-edited, and that a fixture diff after a Node upgrade is a
+  behaviour change to review, not noise. Before the first production deploy: `wrangler deploy --dry-run` and
+  `wrangler dev`.
 
 Details: first freeze every oracle test that imports or reads `backend/*.mjs` into
 fixtures recorded from the old code (the per-module `legacy-oracle.test.ts` files, `token-sealer` vectors), then move what the facades still need (`LegacyEnv`, `coreFromLegacyEnv`) into
