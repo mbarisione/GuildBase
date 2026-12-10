@@ -11,9 +11,9 @@ import { legacyCore } from "./legacy-core.ts";
 const deps = (env: LegacyEnv) => createAuctionDeps(legacyCore(env));
 
 export default {
-  house: (house: unknown) => isMarketHouse(house),
-  quote: (row: unknown) => parseQuote(row),
-  historyPoints: (rows: unknown) => historyPoints(rows),
+  house: (house: unknown) => (house ? isMarketHouse(house) : house),
+  quote: (row: unknown) => parseQuote(row, Date.now()),
+  historyPoints: (rows: unknown) => historyPoints(rows, Date.now()),
   history: (env: LegacyEnv, id: number, now: Date, budget: Budget) => loadHistory(deps(env), id, now, budget),
   prices: (env: LegacyEnv, items: PriceItem[], now: Date, budget: Budget) => loadPrices(deps(env), items, now, budget),
 };

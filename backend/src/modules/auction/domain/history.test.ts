@@ -68,5 +68,5 @@ test("normalisation agrees with the legacy implementation", () => {
     [{ ts: "garbage" }, null, { ts: hour(2), min_unit: 2 ** 53, quantity: 4 }],
     Array.from({ length: 70 }, (_, n) => ({ ts: hour(n), min_unit: n, quantity: n % 3 })),
   ];
-  for (const input of inputs) assert.deepEqual(historyPoints(input), Legacy.historyPoints(input));
+  for (const input of inputs) assert.deepEqual(historyPoints(input, Date.now()), Legacy.historyPoints(input));
 });

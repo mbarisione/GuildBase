@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Legacy from "../../../../auction.mjs";
+import Facade from "../../../testing/legacy/auction.ts";
 import { isMarketHouse, parseItem, stamp, validId, whole } from "./item.ts";
 
 const HOUSE = { house_key: 18, house_id: 110, region: "eu", house_type: "real", name: "Alliance Auction House" };
@@ -76,4 +77,9 @@ test("parsing items and houses agrees with the legacy implementation", () => {
   for (const input of inputs) {
     assert.equal(isMarketHouse(input), !!Legacy.house(input), JSON.stringify(input));
   }
+});
+
+test("the test facade returns the same falsy values as the legacy house check", () => {
+  for (const value of [null, undefined, 0, "", false, NaN, HOUSE, { ...HOUSE, house_key: 1 }, "text", 18, []])
+    assert.equal(Facade.house(value), Legacy.house(value), String(JSON.stringify(value)));
 });

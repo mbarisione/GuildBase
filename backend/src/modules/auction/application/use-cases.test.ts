@@ -461,6 +461,42 @@ test("stored history is served immediately and refreshed once in the background"
   }
 });
 
+test("stored history is stale right after a failed refresh even inside the failure cooldown", async () => {
+  const s = setup();
+  try {
+    await loadHistory(s.deps, 17056, NOW, budget);
+    s.provider.house = { ...HOUSE, house_id: 1 };
+    const failedAt = later(901_000);
+    const failed = await loadHistory(s.deps, 17056, failedAt, budget);
+    assert.equal(failed.stale, true);
+    const [row] = await s.rows("SELECT failed FROM auction_cache WHERE key='history:18:17056:min_unit'");
+    assert.equal(row?.failed, 1);
+    const inside = later(901_000 + 30_000);
+    const view = await readStoredHistory(s.deps, 17056, inside, false);
+    assert.equal(view?.from_cache, true);
+    assert.equal(view?.stale, true);
+    assert.equal(view?.refresh_pending, true);
+    assert.equal(s.waiting.length, 1);
+  } finally {
+    s.close();
+  }
+});
+
+test("stored history is not stale while the last refresh succeeded and is still fresh", async () => {
+  const s = setup();
+  try {
+    await loadHistory(s.deps, 17056, NOW, budget);
+    const [row] = await s.rows("SELECT failed FROM auction_cache WHERE key='history:18:17056:min_unit'");
+    assert.equal(row?.failed, 0);
+    const view = await readStoredHistory(s.deps, 17056, later(30_000), false);
+    assert.equal(view?.stale, false);
+    assert.equal(view?.refresh_pending, false);
+    assert.equal(s.waiting.length, 0);
+  } finally {
+    s.close();
+  }
+});
+
 test("without a background task context stale history is served without a refresh claim", async () => {
   const s = setup();
   try {

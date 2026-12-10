@@ -34,7 +34,7 @@ export interface QuoteDecision {
   readonly failed: boolean;
 }
 
-export function parseQuote(row: unknown, nowMs: number = Date.now()): Quote | null {
+export function parseQuote(row: unknown, nowMs: number): Quote | null {
   const record = asRecord(row);
   const item = parseItem(record.item);
   const current = record.current;
@@ -66,7 +66,7 @@ export const emptyQuote = (item: PriceItem, asOf: string): Quote => ({
   kind: "empty",
 });
 
-export function confirmsEmpty(data: unknown, nowMs: number = Date.now()): data is { as_of: string } {
+export function confirmsEmpty(data: unknown, nowMs: number): data is { as_of: string } {
   const record = asRecord(data);
   return (
     stamp(record.as_of, nowMs) &&

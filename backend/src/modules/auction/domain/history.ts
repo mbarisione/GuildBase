@@ -7,7 +7,7 @@ export interface HistoryPoint {
   quantity: number | null;
 }
 
-export function historyPoints(points: unknown, nowMs: number = Date.now()): HistoryPoint[] {
+export function historyPoints(points: unknown, nowMs: number): HistoryPoint[] {
   const unique = new Map<string, HistoryPoint>();
   for (const p of Array.isArray(points) ? points.slice(0, MAX_SOURCE_HISTORY_POINTS) : []) {
     const point: unknown = p;

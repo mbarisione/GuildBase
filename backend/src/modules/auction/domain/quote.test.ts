@@ -83,7 +83,8 @@ test("quote parsing agrees with the legacy implementation", () => {
     null,
     {},
   ];
-  for (const input of inputs) assert.deepEqual(parseQuote(input), Legacy.quote(input), JSON.stringify(input));
+  for (const input of inputs)
+    assert.deepEqual(parseQuote(input, Date.now()), Legacy.quote(input), JSON.stringify(input));
 });
 
 test("freshness is fifteen minutes for good rows and one minute for failed ones", () => {

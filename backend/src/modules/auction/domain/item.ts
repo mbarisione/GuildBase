@@ -17,7 +17,7 @@ export const asRecord = (value: unknown): Loose => (isRecord(value) ? value : {}
 export const validId = (id: unknown): id is number =>
   typeof id === "number" && Number.isSafeInteger(id) && id > 0 && id <= MAX_ITEM_ID;
 
-export const stamp = (value: unknown, nowMs: number = Date.now()): value is string =>
+export const stamp = (value: unknown, nowMs: number): value is string =>
   typeof value === "string" && Number.isFinite(Date.parse(value)) && Date.parse(value) <= nowMs + STAMP_FUTURE_SKEW_MS;
 
 export const whole = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
