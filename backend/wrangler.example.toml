@@ -1,5 +1,5 @@
 name = "guildbase-api"
-main = "worker.mjs"
+main = "src/platform/workers/index.ts"
 compatibility_date = "2026-11-30"
 workers_dev = true
 
