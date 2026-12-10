@@ -226,21 +226,52 @@ async function applyCommand(env, actor, body, path, now, makeStatements) {
     );
   }
 }
-function reservation({ guard, mutate }, actor, body, now) {
+function reserveSeat({ guard, mutate }, actor, body, now) {
   if (!text(body.character_id) || !["tank", "healer", "dps"].includes(body.role) || !Number.isInteger(body.revision))
     fail(400, "Scegli personaggio, ruolo e revisione del gruppo.");
   guard(
-    "EXISTS (SELECT 1 FROM groups g LEFT JOIN day_proposals d ON d.slot=g.slot WHERE g.slot=? AND g.cancelled=0 AND COALESCE(d.enrollment_closed,0)=0 AND COALESCE(d.expires_at,'9999')>? AND (d.slot IS NOT NULL OR g.starts_at>?) AND g.revision=?)",
+    `EXISTS (
+      SELECT 1
+      FROM groups g
+      LEFT JOIN day_proposals d ON d.slot=g.slot
+      WHERE g.slot=?
+        AND g.cancelled=0
+        AND COALESCE(d.enrollment_closed,0)=0
+        AND COALESCE(d.expires_at,'9999')>?
+        AND (d.slot IS NOT NULL OR g.starts_at>?)
+        AND g.revision=?
+    )`,
     [body.slot, now.toISOString(), bookingCutoff(now), body.revision],
   );
-  guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
-    actor.id,
-    body.character_id,
-  ]);
+  guard(
+    `EXISTS (
+      SELECT 1 FROM participant_characters
+      WHERE participant_id=? AND character_id=?
+    )`,
+    [actor.id, body.character_id],
+  );
+  // Guards and seat selection stay in applyCommand's single atomic batch.
+  // Excluding this participant lets an update reuse their own seat. A missing
+  // or occupied seat fails the NOT NULL/unique constraints and rolls back.
   mutate(
     `INSERT INTO reservations(slot,participant_id,character_id,seat,confirmed_revision,updated_at)
-    SELECT ?,?,?,(SELECT s.seat FROM seats s WHERE s.role=? AND NOT EXISTS(SELECT 1 FROM reservations r WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?) ORDER BY s.seat LIMIT 1),?,? WHERE $ONCE
-    ON CONFLICT(slot,participant_id) DO UPDATE SET character_id=excluded.character_id,seat=excluded.seat,confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at`,
+    SELECT ?,?,?,(
+      SELECT s.seat
+      FROM seats s
+      WHERE s.role=?
+        AND NOT EXISTS (
+          SELECT 1 FROM reservations r
+          WHERE r.slot=? AND r.seat=s.seat AND r.participant_id<>?
+        )
+      ORDER BY s.seat
+      LIMIT 1
+    ),?,?
+    WHERE $ONCE
+    ON CONFLICT(slot,participant_id) DO UPDATE SET
+      character_id=excluded.character_id,
+      seat=excluded.seat,
+      confirmed_revision=excluded.confirmed_revision,
+      updated_at=excluded.updated_at`,
     [body.slot, actor.id, body.character_id, body.role, body.slot, actor.id, body.revision, now.toISOString()],
   );
 }
@@ -598,7 +629,7 @@ export async function handle(request, env, now = new Date(), ctx = null) {
             [body.slot, actor.id, body.character_id, body.role, body.slot, now.toISOString()],
           );
         }
-      } else if (path === "/reserve") reservation(statements, actor, body, now);
+      } else if (path === "/reserve") reserveSeat(statements, actor, body, now);
       else if (path === "/completion") {
         if (body.completed !== null && typeof body.completed !== "boolean") fail(400, "Conferma non valida.");
         guard("EXISTS (SELECT 1 FROM participant_characters WHERE participant_id=? AND character_id=?)", [
