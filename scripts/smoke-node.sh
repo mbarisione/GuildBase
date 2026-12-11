@@ -6,6 +6,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${SMOKE_PORT:-18788}"
+timeout="${SMOKE_TIMEOUT:-30}"
 work="$(mktemp -d)"
 server_pid=""
 
@@ -39,10 +40,12 @@ cp -R "$root/backend/migrations" "$work/app/migrations"
 ) >"$work/server.log" 2>&1 &
 server_pid=$!
 
-for _ in $(seq 1 30); do
-  if curl --silent --fail --max-time 2 "http://127.0.0.1:$port/healthz" >/dev/null 2>&1; then break; fi
+ready=""
+for ((waited = 0; waited < timeout; waited++)); do
+  if curl --silent --fail --max-time 2 "http://127.0.0.1:$port/healthz" >/dev/null 2>&1; then ready=1; break; fi
   kill -0 "$server_pid" 2>/dev/null || { echo "the server exited early" >&2; exit 1; }
   sleep 1
 done
+[ -n "$ready" ] || { echo "timed out after ${timeout}s waiting for /healthz on port $port" >&2; exit 1; }
 
 "$root/scripts/smoke-http.sh" "http://127.0.0.1:$port"

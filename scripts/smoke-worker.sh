@@ -42,7 +42,7 @@ cleanup() {
       sleep 1
     done
     kill -9 $pids 2>/dev/null || true
-    wait "$wrangler_pid" 2>/dev/null || true
+    { wait "$wrangler_pid"; } 2>/dev/null || true
   fi
   if { [ "$status" -ne 0 ] || [ -n "${SMOKE_VERBOSE:-}" ]; } && [ -f "$log" ]; then
     echo "--- wrangler log ---" >&2
@@ -68,7 +68,7 @@ cd "$root/backend"
 wrangler_pid=$!
 
 ready=""
-for _ in $(seq 1 "$timeout"); do
+for ((waited = 0; waited < timeout; waited++)); do
   if curl --silent --output /dev/null --max-time 2 "$base/agenda"; then ready=1; break; fi
   kill -0 "$wrangler_pid" 2>/dev/null || { echo "wrangler dev exited before it was ready" >&2; exit 1; }
   sleep 1
