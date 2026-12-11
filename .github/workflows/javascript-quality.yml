@@ -6,6 +6,8 @@ on:
       - "web/**"
       - "backend/**"
       - "tests/**"
+      - "reference/**"
+      - "dungeons.json"
       - "package*.json"
       - "scripts/**"
       - ".prettier*"
@@ -16,6 +18,8 @@ on:
       - "web/**"
       - "backend/**"
       - "tests/**"
+      - "reference/**"
+      - "dungeons.json"
       - "package*.json"
       - "scripts/**"
       - ".prettier*"
@@ -28,11 +32,15 @@ permissions:
 jobs:
   format-and-bundle:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
+          # Must match the Dockerfile's node:24-slim. check-latest makes the action resolve the newest 24.x instead of an
+          # older cached one, so the runner satisfies engines ">=24.12".
           node-version: "24"
+          check-latest: true
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -64,6 +72,7 @@ jobs:
 
   docker-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build the Node backend image, run it and check /healthz, /agenda, /propose and /app
