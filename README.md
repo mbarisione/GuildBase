@@ -84,14 +84,20 @@ python -m unittest discover -s tests -v
 npm run typecheck             # tsc for the Node and the Workers entry points
 npm run lint                  # ESLint (including the layer rules) and Prettier
 npm test                      # backend unit tests, then the tests/*.test.mjs suites against the source
-npm run build                 # backend/dist/worker (what `wrangler deploy` uploads) and backend/dist/node
-npm run test:worker           # the same suites against the bundled Worker code
+npm run build                 # backend/dist/worker (a bundle check, not what is deployed) and backend/dist/node (what the Docker image runs)
+npm run test:worker           # the same suites against a bundled Worker build (backend/dist/test-worker)
 npm run smoke:node            # starts backend/dist/node the way the Docker image does and checks /healthz, /agenda, /propose, /app
+npm run smoke:worker          # runs the production Workers entry in workerd (`wrangler dev`, local D1): HTTP contract and both cron triggers
 node --test tests/dashboard.test.cjs tests/pages.test.cjs
 python scripts/build.py
 python scripts/validate_site.py
 node tests/accounts-browser.cjs
 ```
+
+`backend/dist/worker` only guards that `src/platform/workers/index.ts` still bundles for the Workers runtime in CI. `wrangler deploy`
+does not upload it: Wrangler bundles the `main` file from source itself
+([Wrangler bundling](https://developers.cloudflare.com/workers/wrangler/bundling/)), and `wrangler deploy --dry-run --outdir <dir>`
+shows exactly what it would upload. `npm run smoke:worker` needs no Cloudflare account; set `SMOKE_PORT` to move it off port 18789.
 
 `npm run smoke:docker` builds `backend/src/platform/node/Dockerfile`, runs the image with a throw-away volume and dummy
 configuration, and runs the same HTTP checks (it needs a running Docker daemon). `npm run check:imports` verifies that
@@ -113,18 +119,22 @@ Fixtures never enter production data. Viewport/touch emulation does not replace 
    and the `[assets]` directory stays relative to the file). The same applies to a local `backend/wrangler.telegram-test.json`
    (`"main"`). Wrangler bundles the TypeScript itself, so there is no separate build step, but it resolves the
    dependencies from `node_modules`: run `npm ci` first.
-2. Apply pending additive D1 migrations **before** deploying a Worker that reads them. Run a dry run first; it bundles the
-   Worker exactly as the deploy does and uploads nothing:
+2. Fill `dist/` (the `[assets]` directory), then apply pending additive D1 migrations **before** deploying a Worker that
+   reads them. Run a dry run first; it bundles the Worker exactly as the deploy does and uploads nothing. Its output includes
+   `Read N files from the assets directory`: **N must be more than 0**, otherwise the Worker would go live without the app.
 
 ```powershell
 npm ci
+python scripts/build.py
 npx.cmd --yes wrangler@4 deploy --dry-run --outdir "$env:TEMP\gb-dry" --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 d1 migrations list guildbase --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 d1 migrations apply guildbase --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 deploy --config backend/wrangler.toml
 ```
 
-   Rollback is `wrangler rollback`: the schema did not change in the TypeScript rewrite.
+   `python scripts/build.py` copies `web/` and the published data into the repository's `dist/`, which `backend/wrangler.example.toml`
+   serves (`directory = "../dist"`). For the first TypeScript deploy follow the checklist below instead of stopping at this block.
+   Rollback is `wrangler rollback <version-id>` (see the checklist): the schema did not change in the TypeScript rewrite.
 
 3. Verify the Worker, merge the checked branch, then dispatch **Aggiorna tracker** on `main` in GitHub Actions.
    It restores comparison state, collects, retains diagnostics, validates the public bundle and publishes Pages.
@@ -144,6 +154,38 @@ confirmation; audit and command records expire 30 days after creation. Negative 
 Blizzard observations; character-association deletion cascades them. Non-personal item/recipe/media definitions have a separate configurable 90-day maximum (83 days in cloud state plus seven in artifact storage); their successful refresh interval is 30 days. Personal learned recipes, equipment and character associations keep the original TTL.
 If no publication succeeds for 30 days, disable Pages until refreshed: static hosting does not expire its files automatically.
 The Worker cron also performs cleanup. See [current shared-service operations](docs/shared-service.md).
+
+### Before the first production deploy of the TypeScript backend
+
+Run it once, in this order, from the repository root. Commands are for `backend/wrangler.toml`; the wrangler references are
+[commands](https://developers.cloudflare.com/workers/wrangler/commands/) and
+[rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/).
+
+1. **Write down the version that serves traffic now**, it is the rollback target:
+   `npx.cmd --yes wrangler@4 deployments list --config backend/wrangler.toml` (the ten most recent deployments, each with its version id).
+2. **Update the local `backend/wrangler.toml`**: set `main = "src/platform/workers/index.ts"`, then diff it against the model:
+   `git diff --no-index backend/wrangler.example.toml backend/wrangler.toml`. The only differences should be what is yours (name,
+   domain, D1 `database_id`, URLs). Check that `[vars]`, both `crons` (`* * * * *` and `31 */3 * * *`, the only two the Worker handles),
+   the D1 binding and `[assets] directory` (`../dist`) are all still there, and look at `compatibility_date`: `npm run smoke:worker`
+   uses the date in `wrangler.dev.jsonc`, not yours.
+3. **Confirm nothing relies on `LEGACY_AUTH_ENABLED`.** The TypeScript backend ignores it: the legacy invite and organizer-key login
+   was removed on purpose. If production still has it `"true"`, anyone who still signs in that way loses access at this deploy.
+4. `npm ci`, `python scripts/build.py` (fills `dist/`) and the dry run with the production config (step 2 above), which must
+   read more than 0 asset files.
+5. `npm run smoke:worker`.
+6. Preferably deploy the telegram-test Worker first (`wrangler deploy --config backend/wrangler.telegram-test.json`, its own D1 and
+   `workers.dev` address) and use it before touching production.
+7. `npx.cmd --yes wrangler@4 d1 migrations list DB --remote --config backend/wrangler.toml` must report nothing pending (apply
+   them first if it does, as in step 2).
+8. Deploy: `npx.cmd --yes wrangler@4 deploy --config backend/wrangler.toml`.
+9. `node tests/published-shared.cjs` and `node tests/published-ui.cjs` (read-only checks against the deployed Worker).
+10. `npx.cmd --yes wrangler@4 tail --format pretty --config backend/wrangler.toml` (add `--status error` to see only failures) and
+    watch one minute-cron drain and one `31 */3` cleanup (cron triggers run on UTC, at minute 31 of hours 0, 3, 6, ...).
+11. **Rollback** if anything looks wrong:
+    `npx.cmd --yes wrangler@4 rollback <version-id> --message "TypeScript backend rollback" --config backend/wrangler.toml`
+    with the id from step 1. It creates a new deployment of that version at 100% of traffic and changes no D1 data or
+    schema; the schema did not change in the rewrite, so the old Worker runs on the same database. Only the 100 most recent versions
+    can be rolled back to, and pages loaded before the rollback may still request the newer version's assets.
 
 ## Booking and metadata release
 
