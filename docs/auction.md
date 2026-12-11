@@ -1,6 +1,6 @@
 # Asta
 
-Provider: [Forever AH JSON API](https://forever-ah.com/api/), sourced from Blizzard Battle.net API. It is read-only and needs no credentials. All prices are integer copper per unit. Market configuration lives only in `backend/auction-config.mjs`: Europe, real house **110**, provider house key **18**, PvP Alliance. No unified, Horde, neutral, Retail or other-region fallback exists.
+Provider: [Forever AH JSON API](https://forever-ah.com/api/), sourced from Blizzard Battle.net API. It is read-only and needs no credentials. All prices are integer copper per unit. Market configuration lives only in `backend/src/modules/auction/domain/market.ts`: Europe, real house **110**, provider house key **18**, PvP Alliance. No unified, Horde, neutral, Retail or other-region fallback exists.
 
 Verification on 1 December 2026 (Europe/Rome): `/v1/houses` reports key 18 as EU Alliance house 110. Its `ruleset_id:2` is an export quirk, not a Normal-market selection: [the API discussion](https://us.forums.blizzard.com/en/blizzard/t/wow-forever-auction-api-what-do-the-5-sets-of-auction-house/60822) explains that Blizzard repeats houses across ruleset exports and identifies 110 as Alliance PvP. Every batch response is checked for the pinned house, region, type and faction name. Configuration changes use a separate house-scoped quote cache.
 
