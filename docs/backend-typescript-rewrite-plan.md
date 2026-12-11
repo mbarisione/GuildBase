@@ -316,6 +316,10 @@ Phase 2 decisions (from the per-module Opus reviews):
   `booking-guards` / `POST /enrollment missing revision` golden was re-recorded from `oracles-recorded` (409/24 became 503/14).
 - **Out of scope, follow-up after cutover:** the old login has no PKCE and compares CSRF tokens with `!==`. Parity
   keeps both; add PKCE ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)) as a separate hardening change.
+- **Out of scope, follow-up after cutover:** `revision` is not validated on `/enrollment` (and, by the shared guard path,
+  likely `/suggested-time`, `/cancel`, `/change-dungeon`): a missing revision binds `undefined`, D1 throws `D1_TYPE_ERROR`, and the
+  client gets a 503 that looks like an outage. Validate `Number.isInteger(revision)` for every revision-bearing command and
+  return 400. The old backend behaves the same way, so it is kept for parity.
 
 **Phase 3 — cutover**, in two reviewed steps. CI changes belong here: at HEAD the workflow only lints and tests the
 old `dist/server` bundle, so deleting the old files without new gates would leave CI testing nothing.
@@ -330,7 +334,8 @@ old `dist/server` bundle, so deleting the old files without new gates would leav
   SQL inventories cover Telegram, collection, worker and local-db code; the migration error text and fixed-IV seal
   vectors are frozen, so the new sealer is proven to write bytes the old `sealed()` reads (rollback safety). CI pins
   Node 24 to match the Dockerfile. The last commit before 3b is the recording commit; tag it `oracles-recorded`.
-- **3b, deletion:** the steps below, plus eager `bind()` in `testing/recording-database.ts`, the `**/*.mjs` ESLint
+- **3b, deletion:** the steps below, plus eager `bind()` in `testing/recording-database.ts` (**done** in `71993f9`; the golden
+  was re-recorded from `oracles-recorded`), the `**/*.mjs` ESLint
   ignore, `README.md:70-71`, a migration note for local `backend/wrangler.toml` copies still saying
   `main = "worker.mjs"`, `testing/golden/README.md`, and `architecture.test.ts:120` rewritten to assert no
   `backend/*.mjs` import remains. Also: remove both recorder `--check` CI steps and the old-bundle CI steps; delete
@@ -360,6 +365,8 @@ typecheck, lint, unit tests, the suites against the source and against the Worke
 smoke test, the Worker deploy dry run, the browser-free UI tests and a Docker image smoke test. Both example Wrangler
 configs point at `src/platform/workers/index.ts`. Follow-up done: `recording-database.ts` now binds eagerly and the `booking-guards` / `POST /enrollment missing revision`
 golden was re-recorded from `oracles-recorded` (409 with 24 statements became 503 with 14, which is what D1 does).
+Production entry verified in workerd: `npm run smoke:worker` (`scripts/smoke-worker.sh`, also a CI step) runs `src/platform/workers/index.ts`
+under `wrangler dev` with a local D1 and checks the HTTP contract, both cron triggers and the absence of uncaught exceptions.
 
 ## 7. Risks
 
