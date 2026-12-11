@@ -1,7 +1,7 @@
 // Seeds a Battle.net account with a live session straight into the database, so
 // tests can act as an authenticated account without any network or OAuth flow.
 //
-// What the Worker needs from a fixture account (see backend/account.mjs):
+// What the Worker needs from a fixture account (see backend/src/modules/accounts/application/session.ts and domain/constants.ts):
 // - cookie `__Host-guildbase-session=<64 hex>`; only sha256(token) is stored.
 // - `X-GuildBase-CSRF` header equal to account_sessions.csrf_token on non-GET requests.
 // - an `Origin` header equal to the request URL origin on every request carrying a session.

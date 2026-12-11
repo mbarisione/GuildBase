@@ -70,7 +70,7 @@ for (const file of SOURCES) {
   for (const stale of text.matchAll(
     /backend\/(?:worker|telegram|account|auction|collection|local-db|calendar|auction-config)\.mjs/g,
   )) {
-    if (!label.endsWith("support/session.mjs")) problems.push(`${label}: stale reference ${stale[0]}`);
+    problems.push(`${label}: stale reference ${stale[0]}`);
   }
   for (const match of text.matchAll(/backend\/src\/testing\/legacy\/([\w-]+)\.ts/g)) {
     if (!facades[match[1]]) problems.push(`${label}: unknown facade ${match[0]}`);
