@@ -26,21 +26,6 @@ export interface LegacyCoreOptions {
   readonly jwks?: JwksSource | undefined;
 }
 
-const staticJwks = (keys: readonly JsonWebKeyData[]): JwksSource => ({ keys: async () => keys });
-
-export function toLegacyEnv(core: CoreDeps): LegacyEnv {
-  return {
-    ...core.config,
-    DB: core.db,
-    ASSETS: core.assets,
-    TEST_GAME_FETCH: core.http.game,
-    TEST_AUCTION_FETCH: core.http.auction,
-    TEST_TELEGRAM_FETCH: core.http.telegram,
-    TEST_COLLECTION_FETCH: core.http.collection,
-    TEST_BNET_FETCH: core.http.battlenet,
-  };
-}
-
 export function coreFromLegacyEnv(env: LegacyEnv, options: LegacyCoreOptions = {}): CoreDeps {
   return {
     config: parseConfig(env),
@@ -53,7 +38,7 @@ export function coreFromLegacyEnv(env: LegacyEnv, options: LegacyCoreOptions = {
       auction: env.TEST_AUCTION_FETCH || undefined,
       telegram: env.TEST_TELEGRAM_FETCH || undefined,
     }),
-    jwks: options.jwks ?? (env.TEST_COLLECTION_KEYS ? staticJwks(env.TEST_COLLECTION_KEYS) : undefined),
+    jwks: options.jwks,
     background: options.background?.waitUntil ? options.background : undefined,
   };
 }
