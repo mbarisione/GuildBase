@@ -13,4 +13,8 @@ dist
 backend/dist
 backend/.wrangler
 **/*.sqlite*
-.env
+.worktrees
+**/.env*
+**/.dev.vars*
+backend/wrangler.toml
+backend/wrangler.telegram-test.json
