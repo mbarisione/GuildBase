@@ -48,13 +48,17 @@ jobs:
           mkdir -p dist
           npm run smoke:worker
       - run: npm run test:worker
-      - name: Dry-run Worker deploy
+      - name: Dry-run Worker deploy for every Wrangler config
         env:
           WRANGLER_SEND_METRICS: "false"
           WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler-logs
         run: |
           mkdir -p dist
-          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run" --config backend/wrangler.dev.jsonc
+          for config in wrangler.dev.jsonc wrangler.example.toml wrangler.telegram-test.example.json; do
+            echo "::group::wrangler deploy --dry-run --config backend/$config"
+            npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run/$config" --config "backend/$config"
+            echo "::endgroup::"
+          done
       - name: Test the browser-free UI logic
         run: node --test tests/candidate-ui.test.cjs tests/growth.test.cjs tests/guides.test.cjs tests/reference-catalog.test.cjs tests/reference-growth.test.cjs tests/checkpoint3-state.test.cjs tests/final-ui.test.cjs tests/catalog-followup.test.cjs
 
