@@ -87,7 +87,7 @@ the existing disabled outbox automatically. Old acceptance records remain at
 3. After approved integration/merge, build and deploy the reviewed production Worker with Telegram still false:
 
    ```powershell
-   node backend/build.mjs
+   npm run build
    python scripts/wrangler_target.py --config backend/wrangler.toml deploy
    ```
 

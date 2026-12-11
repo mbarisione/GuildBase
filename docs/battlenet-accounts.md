@@ -46,7 +46,7 @@ Il Worker serve solo gli asset frontend consentiti e le icone di gioco verificat
 ```powershell
 node --test tests/accounts.test.mjs tests/shared.test.mjs tests/dashboard.test.cjs tests/auction.test.mjs tests/public-cache.test.mjs tests/pages.test.cjs
 node tests/accounts-browser.cjs
-node backend/build.mjs
+npm run build
 python -m unittest discover -s tests -v
 python scripts/build.py
 python scripts/validate_site.py

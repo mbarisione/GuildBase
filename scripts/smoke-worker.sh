@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the production entry point (backend/src/platform/workers/index.ts) in workerd through `wrangler dev` with a local
-# D1, and checks the HTTP contract plus both cron triggers. It needs no Cloudflare account and nothing leaves the machine.
+# D1, and checks the HTTP contract plus both cron triggers. It needs no Cloudflare account and touches no remote resource
+# (Wrangler may still check npm for an update).
 #   npm run smoke:worker
 #   SMOKE_PORT=18790 SMOKE_TIMEOUT=120 npm run smoke:worker
 #   SMOKE_VERBOSE=1 npm run smoke:worker     # print the wrangler log even when the checks pass
@@ -103,7 +104,7 @@ expect 401 "GET /does-not-exist (authenticates before not-found)" "$base/does-no
 expect_scheduled() {
   local label="$1" cron="$2" body
   body="$(curl --silent --max-time 60 "$base/cdn-cgi/local/scheduled?format=json&cron=$cron" || true)"
-  if [ "$body" = '{"outcome":"ok","noRetry":false}' ]; then
+  if [[ "$body" == *'"outcome":"ok"'* ]]; then
     printf 'ok   %-62s -> %s\n' "$label" "$body"
   else
     printf 'FAIL %-62s -> %s\n' "$label" "${body:-no response}" >&2

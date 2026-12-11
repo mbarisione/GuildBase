@@ -97,6 +97,8 @@ The old modules are deleted, so a fixture can only be produced from the commit t
 | `record-query-count.ts [owner...]` | `node backend/src/testing/golden/record-query-count.ts [owner...]`: all owners when none is named                      | `--check` exits 1 on drift and on unrecorded scenarios |
 | `record-oracles.ts`                | `node backend/src/testing/golden/record-oracles.ts`: rewrites every file in `oracles/` and `token-sealer.vectors.json` | `--check`                                              |
 
+`record-query-count.ts` ignores every flag other than `--check`, so `record-query-count.ts --help` runs a write.
+
 `record-golden.ts` drives the old `handle` with `recordingDatabase` around the old `localDB`, a fixed clock
 (`2026-12-05T20:00:00Z`) and `tests/support/session.mjs` fixtures, and asserts that each request body, once its slot is
 resolved, hashes to the stored `body_hash`. `record-query-count.ts` never changes a scenario that is already in a golden

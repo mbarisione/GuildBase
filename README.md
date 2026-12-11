@@ -127,7 +127,7 @@ Fixtures never enter production data. Viewport/touch emulation does not replace 
 npm ci
 python scripts/build.py
 npx.cmd --yes wrangler@4 deploy --dry-run --outdir "$env:TEMP\gb-dry" --config backend/wrangler.toml
-npx.cmd --yes wrangler@4 d1 migrations list guildbase --remote --config backend/wrangler.toml
+npx.cmd --yes wrangler@4 d1 migrations list DB --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 d1 migrations apply guildbase --remote --config backend/wrangler.toml
 npx.cmd --yes wrangler@4 deploy --config backend/wrangler.toml
 ```
