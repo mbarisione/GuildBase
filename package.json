@@ -16,6 +16,7 @@
     "test:worker": "node backend/scripts/bundle.ts test-worker && GUILDBASE_WORKER_MODULE=../backend/dist/test-worker/index.js node --test \"tests/!(reference-assets|test-snapshot).test.mjs\"",
     "check:imports": "node scripts/check-imports.mjs",
     "smoke:node": "bash scripts/smoke-node.sh",
+    "smoke:worker": "bash scripts/smoke-worker.sh",
     "smoke:docker": "bash scripts/smoke-docker.sh",
     "typecheck": "npm run typecheck -w backend && npm run typecheck:workers -w backend",
     "build": "node backend/scripts/bundle.ts worker && node backend/scripts/bundle.ts node",
