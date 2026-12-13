@@ -17,6 +17,7 @@ coordinateCollection({ kind: "workflow", requested: null, createdAt: null }, por
 const invalid: CollectionCoordinationPorts = {
   runs: {
     expire: async () => {},
+    expireAndRead: async () => null,
     current: async () => null,
     // @ts-expect-error creation is an atomic asynchronous operation, not a boolean check
     tryCreate: () => true,

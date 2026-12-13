@@ -6,16 +6,27 @@ const REPO = "mbarisione/GuildBase";
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",
   ACTIVE = "state IN ('queued','running')";
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-function fail(status, message) {
-  throw Object.assign(Error(message), { status });
+function fail(status, message, code) {
+  throw Object.assign(Error(message), { status, code });
 }
+const sha256Hex = async (body) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body))))
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
 async function current(env) {
   return env.DB.prepare("SELECT * FROM collection_job WHERE id=1").first();
 }
-async function expire(env) {
-  await env.DB.prepare(
+function expireStmt(env) {
+  return env.DB.prepare(
     `UPDATE collection_job SET state='failed',error='Tempo massimo della raccolta superato. Ultimi dati conservati.' WHERE id=1 AND ${ACTIVE} AND lease_until<=${CLOCK}`,
-  ).run();
+  );
+}
+async function expire(env) {
+  await expireStmt(env).run();
+}
+async function expireAndRead(env) {
+  const [, row] = await env.DB.batch([expireStmt(env), env.DB.prepare("SELECT * FROM collection_job WHERE id=1")]);
+  return row.results?.[0] || null;
 }
 async function create(env, runId = null) {
   const id = crypto.randomUUID();
@@ -31,7 +42,8 @@ async function create(env, runId = null) {
     ).bind(id, runId, runId ? "running" : "queued"),
   );
   const result = await env.DB.batch(statements);
-  return result[1].meta.changes === 1 ? current(env) : null;
+  if (result[1].meta.changes !== 1) return null;
+  return result[1].results?.[0] || (await current(env));
 }
 async function dispatch(env, job) {
   try {
@@ -86,6 +98,7 @@ function coordinationPorts(env, ctx) {
   return {
     runs: {
       expire: () => expire(env),
+      expireAndRead: () => expireAndRead(env),
       current: () => current(env),
       tryCreate: (runId) => create(env, runId),
       tryClaim: (requestId, runId) => claimQueued(env, runId, requestId),
@@ -115,10 +128,13 @@ async function claim(env, runId, requested, createdAt = null) {
 }
 async function finish(env, runId, body) {
   if (typeof body.success !== "boolean") fail(400, "Esito raccolta non valido.");
-  const job = await current(env);
+  const job = await env.DB.prepare(
+    `SELECT *,lease_until>${CLOCK} AS lease_active FROM collection_job WHERE id=1`,
+  ).first();
   if (job?.request_id !== body.request_id || job.run_id !== runId)
     fail(409, "Raccolta superata da una nuova richiesta.");
   if (job.state === "succeeded") return { job: publicJob(job) };
+  if (job.state !== "running" || !job.lease_active) fail(409, "Raccolta non pi? attiva.");
   const guard = `EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK})`,
     values = [job.request_id, runId],
     statements = [];
@@ -162,22 +178,56 @@ async function finish(env, runId, body) {
             `INSERT INTO collector_metadata(key,value_json) SELECT ?,? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
           ).bind("collection-snapshot:" + snapshot.name, snapshot.body, ...values),
         );
+        statements.push(
+          env.DB.prepare(
+            `INSERT INTO collector_metadata(key,value_json) SELECT ?,? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json`,
+          ).bind("collection-snapshot:etag:" + snapshot.name, '"' + (await sha256Hex(snapshot.body)) + '"', ...values),
+        );
       }
     } else {
-      const response = await (env.TEST_COLLECTION_FETCH || fetch)(
-        "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
-        { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 0 } },
-      );
-      if (!response.ok || (await response.json()).last_success_at !== body.observed_at)
-        fail(503, "Pubblicazione non ancora verificata.");
+      let response, published;
+      try {
+        response = await (env.TEST_COLLECTION_FETCH || fetch)(
+          "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
+          {
+            headers: { "Cache-Control": "no-cache" },
+            redirect: "error",
+            signal: AbortSignal.timeout(15000),
+            cf: { cacheTtl: 0 },
+          },
+        );
+      } catch (_) {
+        fail(503, "Verifica Pages temporaneamente non disponibile.", "pages_fetch_failed");
+      }
+      if (!response.ok)
+        fail(
+          503,
+          "Verifica Pages temporaneamente non disponibile.",
+          response.status === 429 || response.status >= 500 ? "pages_fetch_failed" : "pages_unavailable",
+        );
+      try {
+        published = await response.json();
+      } catch (_) {
+        fail(503, "Risposta Pages non valida.", "pages_invalid");
+      }
+      const observed = published?.last_success_at;
+      if (typeof observed !== "string" || !Number.isFinite(Date.parse(observed)))
+        fail(503, "Risposta Pages non valida.", "pages_invalid");
+      if (observed !== body.observed_at) {
+        if (Date.parse(observed) > Date.parse(body.observed_at))
+          fail(409, "Pubblicazione superata da una rilevazione successiva.");
+        fail(503, "Pages mostra ancora la rilevazione precedente.", "pages_stale");
+      }
     }
   }
-  statements.push(
+  // D1 batch is transactional. The fences deliberately abort the whole batch
+  // if eligibility is lost between snapshot writes and acknowledgement.
+  statements.unshift(
     env.DB.prepare(`INSERT INTO _checks(ok) SELECT CASE WHEN ${guard} THEN 1 ELSE 0 END`).bind(...values),
   );
   statements.push(
     env.DB.prepare(
-      `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK}`,
+      `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK} RETURNING *`,
     ).bind(
       body.success ? "succeeded" : "failed",
       body.success ? body.observed_at : null,
@@ -187,18 +237,35 @@ async function finish(env, runId, body) {
   );
   statements.push(
     env.DB.prepare(
-      `INSERT INTO _checks(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND lease_until>${CLOCK}) THEN 1 ELSE 0 END`,
-    ).bind(...values),
+      `INSERT INTO _checks(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND state=? AND lease_until>${CLOCK}) THEN 1 ELSE 0 END`,
+    ).bind(...values, body.success ? "succeeded" : "failed"),
   );
   statements.push(env.DB.prepare("DELETE FROM _checks"));
-  const results = await env.DB.batch(statements);
-  const ack = results[results.length - 3];
-  if (ack.meta.changes !== 1) fail(409, "Raccolta non più attiva.");
-  return { job: publicJob(await current(env)) };
+  let results;
+  try {
+    results = await env.DB.batch(statements);
+  } catch (_) {
+    let latest;
+    try {
+      latest = await env.DB.prepare(
+        `SELECT *,lease_until>${CLOCK} AS lease_active FROM collection_job WHERE id=1`,
+      ).first();
+    } catch (_) {
+      fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.", "persistence_failed");
+    }
+    const same = latest?.request_id === job.request_id && latest.run_id === runId;
+    if (same && latest.state === "succeeded") return { job: publicJob(latest) };
+    if (!same || latest.state !== "running" || !latest.lease_active) fail(409, "Raccolta non pi? attiva.");
+    fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.", "persistence_failed");
+  }
+  const updated = results[results.length - 3];
+  if (updated.meta.changes !== 1) fail(409, "Raccolta non pi? attiva.");
+  return { job: publicJob(updated.results?.[0] || (await current(env))) };
 }
 async function status(env, requestId = null) {
-  await expire(env);
-  let job = await current(env);
+  const [, jobRow] = await env.DB.batch([expireStmt(env), env.DB.prepare("SELECT * FROM collection_job WHERE id=1")]);
+  let job = jobRow.results?.[0] || null,
+    updated = false;
   if (
     job?.state === "running" &&
     job.run_id &&
@@ -233,13 +300,16 @@ async function status(env, requestId = null) {
             )
               .bind(job.request_id, job.run_id)
               .run();
+            updated = true;
           }
         }
       } catch (_) {
         /* Bounded client recovery remains available while offline. */
       }
   }
-  job = await current(env);
+  // Re-read only when the probe actually changed the row; polling clients otherwise
+  // keep the single batched read they started with.
+  if (updated) job = await current(env);
   if (!requestId || job?.request_id === requestId) return { job: publicJob(job) };
   if (!/^[a-f0-9-]{36}$/.test(requestId)) fail(400, "Identificativo raccolta non valido.");
   const receipt = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
@@ -255,25 +325,44 @@ async function snapshotResponse(env, name, headers) {
     !/^(site|dashboard)\.json$|^craftables\.[a-f0-9]{12}\.json$/.test(name)
   )
     return null;
-  const row = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
-    .bind("collection-snapshot:" + name)
+  // ETags are computed once at publish time, so revalidating clients skip both the
+  // multi-MB blob read and the per-request hash. Rows published before this change
+  // fall back to hashing on read.
+  const match = headers?.get("If-None-Match");
+  if (match) {
+    const cached = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
+      .bind("collection-snapshot:etag:" + name)
+      .first();
+    if (cached?.value_json === match)
+      return new Response(null, {
+        status: 304,
+        headers: { "Content-Type": "application/json; charset=utf-8", ETag: match },
+      });
+  }
+  // Re-read both fields in one SQLite statement: publication between the small
+  // validator read and this body read must not pair two different versions.
+  const row = await env.DB.prepare(
+    "SELECT body.value_json,tag.value_json AS etag FROM collector_metadata body LEFT JOIN collector_metadata tag ON tag.key=? WHERE body.key=?",
+  )
+    .bind("collection-snapshot:etag:" + name, "collection-snapshot:" + name)
     .first();
   if (!row) return null;
-  const bytes = new TextEncoder().encode(row.value_json),
-    digest = await crypto.subtle.digest("SHA-256", bytes),
-    etag =
-      '"' +
-      Array.from(new Uint8Array(digest))
-        .map((x) => x.toString(16).padStart(2, "0"))
-        .join("") +
-      '"';
-  return new Response(headers?.get("If-None-Match") === etag ? null : row.value_json, {
-    status: headers?.get("If-None-Match") === etag ? 304 : 200,
+  const etag = row.etag || '"' + (await sha256Hex(row.value_json)) + '"';
+  return new Response(match === etag ? null : row.value_json, {
+    status: match === etag ? 304 : 200,
     headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
   });
 }
 async function cleanup(env, now = new Date()) {
   if (env.COLLECTION_ENABLED !== "true") return;
+  // worker.mjs invokes this on every request; the json_extract scans below are
+  // unindexed, so a shared gate bounds them to one run per hour across all isolates.
+  const gate = await env.DB.prepare(
+    `INSERT INTO collector_metadata(key,value_json) VALUES('collection-cleanup',?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json WHERE CAST(value_json AS INTEGER)<${CLOCK}-3600000 RETURNING key`,
+  )
+    .bind(String(now.getTime()))
+    .first();
+  if (!gate) return;
   const cutoff = new Date(now - 30 * 86400000).toISOString();
   await env.DB.prepare(
     "DELETE FROM collector_metadata WHERE key LIKE 'collection-result:%' AND json_extract(value_json,'$.requested_at')<?",
@@ -318,7 +407,14 @@ async function route(request, env, ctx) {
     fail(405, "Metodo non supportato.");
   } catch (error) {
     return json(
-      { error: error.status ? error.message : "Aggiornamento non disponibile. Ultimi dati conservati." },
+      {
+        error: error.status ? error.message : "Aggiornamento non disponibile. Ultimi dati conservati.",
+        ...(["pages_stale", "pages_fetch_failed", "pages_unavailable", "pages_invalid", "persistence_failed"].includes(
+          error.code,
+        )
+          ? { code: error.code }
+          : {}),
+      },
       error.status || 503,
     );
   }

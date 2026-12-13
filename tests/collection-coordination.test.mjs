@@ -29,6 +29,10 @@ function memory(initial = null) {
         calls.push("expire");
       },
       current: async () => record,
+      expireAndRead: async () => {
+        await ports.runs.expire();
+        return ports.runs.current();
+      },
       tryCreate: async (runId) => {
         calls.push(["create", runId]);
         if (record && (["queued", "running"].includes(record.state) || record.retry_at > clock)) return null;

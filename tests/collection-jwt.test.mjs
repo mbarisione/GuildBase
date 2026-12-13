@@ -265,3 +265,35 @@ test("typed shared callback boundary preserves runtime body validation and error
   assert.equal((await tooLarge.json()).error, "Snapshot fuori limite.");
   assert.equal((await env.DB.prepare("SELECT COUNT(*) n FROM collection_job").first()).n, 0);
 });
+
+test("signed active-run claims retain one batched expiry/read and no extra select", async (t) => {
+  const env = fixture(t),
+    jwt = await token();
+  assert.equal((await worker.handle(request(jwt), env)).status, 200);
+  const batch = env.DB.batch,
+    prepare = env.DB.prepare;
+  let batches = 0,
+    reads = 0;
+  env.DB.batch = async (statements) => {
+    batches++;
+    return batch(statements);
+  };
+  env.DB.prepare = (sql) => {
+    const decorate = (stmt) => ({
+      ...stmt,
+      bind(...v) {
+        return decorate(stmt.bind(...v));
+      },
+      async first() {
+        reads++;
+        return stmt.first();
+      },
+    });
+    return decorate(prepare(sql));
+  };
+  const r = await worker.handle(request(jwt), env);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).collect, false);
+  assert.equal(batches, 1);
+  assert.equal(reads, 0);
+});

@@ -1,13 +1,15 @@
 import { build } from "esbuild";
-// Standalone Worker bundle from the same import graph used by source tests.
+// Node runs this build; Cloudflare workerd runs the resulting standalone ESM.
+// Resolve the same real module graph exercised by source tests.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const root = path.dirname(fileURLToPath(import.meta.url)),
   out = path.join(root, "dist/server");
 fs.mkdirSync(out, { recursive: true });
-// Browser platform rejects Node built-ins; all application and JOSE imports
-// are resolved by esbuild rather than rewritten or manually ordered here.
+// workerd provides Web APIs/Web Crypto, not a Node runtime. The browser resolver
+// selects compatible dependency exports and rejects Node built-ins; this is not
+// a browser page bundle. No Node compatibility shim is shipped.
 const result = await build({
   entryPoints: [path.join(root, "worker.mjs")],
   outfile: path.join(out, "index.js"),

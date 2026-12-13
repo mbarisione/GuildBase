@@ -13,6 +13,8 @@ export interface CollectionRun {
 export type PublicCollectionRun = Omit<CollectionRun, "retry_at">;
 export interface CollectionRunStore {
   expire(): Promise<void>;
+  // Classify expiry and read current state together in the persistence adapter.
+  expireAndRead(): Promise<CollectionRun | null>;
   current(): Promise<CollectionRun | null>;
   // Must atomically enforce active lease/retry eligibility and preserve receipts.
   tryCreate(runId: string | null): Promise<CollectionRun | null>;
@@ -93,8 +95,7 @@ export async function coordinateCollection(
     if (won) await dispatcher.start(won);
     return { job: publicJob(won || job), shared: !won };
   }
-  await runs.expire();
-  let job = await runs.current();
+  let job = await runs.expireAndRead();
   const { runId, requested, createdAt } = command;
   if (
     !requested &&
