@@ -8,6 +8,7 @@ export function localDB(filename = ":memory:", { clock } = {}) {
   // changing production SQL. Real local servers retain SQLite's normal clock.
   if (clock)
     db.function("strftime", (format, value) => {
+      if (value === "now" && format === "%Y-%m-%dT%H:%M:%fZ") return new Date(clock()).toISOString();
       if (value !== "now" || !["%s", "%f"].includes(format)) throw Error("Unsupported fixture clock format");
       return format === "%s" ? String(Math.floor(clock() / 1000)) : "00." + String(clock() % 1000).padStart(3, "0");
     });

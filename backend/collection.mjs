@@ -260,9 +260,11 @@ async function finish(env, runId, body) {
         fail(503, "Pubblicazione non ancora verificata.");
     }
   }
-  // The guarded UPDATE is the batch's commit test. When the job was superseded or its
-  // lease expired, every guarded statement is a no-op, changes stays 0, and the 409 is
-  // actually reachable -- the old _checks constraint-abort turned this into a 503.
+  // D1 batch is transactional. The fences deliberately abort the whole batch
+  // if eligibility is lost between snapshot writes and acknowledgement.
+  statements.unshift(
+    env.DB.prepare(`INSERT INTO _checks(ok) SELECT CASE WHEN ${guard} THEN 1 ELSE 0 END`).bind(...values),
+  );
   statements.push(
     env.DB.prepare(
       `UPDATE collection_job SET state=?,observed_at=COALESCE(?,observed_at),error=?,finished_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK} RETURNING *`,
@@ -273,9 +275,31 @@ async function finish(env, runId, body) {
       ...values,
     ),
   );
-  const results = await env.DB.batch(statements);
-  const updated = results[results.length - 1];
-  if (updated.meta.changes !== 1) fail(409, "Raccolta non più attiva.");
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO _checks(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND state=? AND lease_until>${CLOCK}) THEN 1 ELSE 0 END`,
+    ).bind(...values, body.success ? "succeeded" : "failed"),
+  );
+  statements.push(env.DB.prepare("DELETE FROM _checks"));
+  let results;
+  try {
+    results = await env.DB.batch(statements);
+  } catch (_) {
+    let latest;
+    try {
+      latest = await env.DB.prepare(
+        `SELECT *,lease_until>${CLOCK} AS lease_active FROM collection_job WHERE id=1`,
+      ).first();
+    } catch (_) {
+      fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.");
+    }
+    const same = latest?.request_id === job.request_id && latest.run_id === runId;
+    if (same && latest.state === "succeeded") return { job: publicJob(latest) };
+    if (!same || latest.state !== "running" || !latest.lease_active) fail(409, "Raccolta non pi? attiva.");
+    fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.");
+  }
+  const updated = results[results.length - 3];
+  if (updated.meta.changes !== 1) fail(409, "Raccolta non pi? attiva.");
   return { job: publicJob(updated.results?.[0] || (await current(env))) };
 }
 async function status(env, requestId = null) {
@@ -345,21 +369,25 @@ async function snapshotResponse(env, name, headers) {
   // multi-MB blob read and the per-request hash. Rows published before this change
   // fall back to hashing on read.
   const match = headers?.get("If-None-Match");
-  let etag = (
-    await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
+  if (match) {
+    const cached = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
       .bind("collection-snapshot:etag:" + name)
-      .first()
-  )?.value_json;
-  if (etag && match === etag)
-    return new Response(null, {
-      status: 304,
-      headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
-    });
-  const row = await env.DB.prepare("SELECT value_json FROM collector_metadata WHERE key=?")
-    .bind("collection-snapshot:" + name)
+      .first();
+    if (cached?.value_json === match)
+      return new Response(null, {
+        status: 304,
+        headers: { "Content-Type": "application/json; charset=utf-8", ETag: match },
+      });
+  }
+  // Re-read both fields in one SQLite statement: publication between the small
+  // validator read and this body read must not pair two different versions.
+  const row = await env.DB.prepare(
+    "SELECT body.value_json,tag.value_json AS etag FROM collector_metadata body LEFT JOIN collector_metadata tag ON tag.key=? WHERE body.key=?",
+  )
+    .bind("collection-snapshot:etag:" + name, "collection-snapshot:" + name)
     .first();
   if (!row) return null;
-  if (!etag) etag = '"' + (await sha256Hex(row.value_json)) + '"';
+  const etag = row.etag || '"' + (await sha256Hex(row.value_json)) + '"';
   return new Response(match === etag ? null : row.value_json, {
     status: match === etag ? 304 : 200,
     headers: { "Content-Type": "application/json; charset=utf-8", ETag: etag },
