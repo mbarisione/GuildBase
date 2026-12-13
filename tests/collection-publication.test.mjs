@@ -184,3 +184,69 @@ test("successful duplicate and concurrent finish acknowledgements are idempotent
   assert.deepEqual(await rows(e.DB), before);
   assert.equal((await Collection.status(e)).job.state, "succeeded");
 });
+
+test("production verification distinguishes stale Pages, fetch failure and invalid response", async (t) => {
+  for (const [name, upstream, code] of [
+    ["stale", async () => Response.json({ last_success_at: "2020-01-01T00:00:00Z" }), "pages_stale"],
+    [
+      "fetch",
+      async () => {
+        throw Error("private upstream details");
+      },
+      "pages_fetch_failed",
+    ],
+    ["invalid", async () => new Response("not JSON"), "pages_invalid"],
+    ["permanent", async () => new Response(null, { status: 404 }), "pages_unavailable"],
+  ])
+    await t.test(name, async (sub) => {
+      const { e, body } = await fixture(sub);
+      e.GUILDBASE_ENV = "production";
+      e.TEST_COLLECTION_FETCH = upstream;
+      const before = await rows(e.DB),
+        r = await finish(e, body);
+      assert.equal(r.status, 503);
+      const payload = await r.json();
+      assert.equal(payload.code, code);
+      assert.ok(!JSON.stringify(payload).includes("private upstream"));
+      assert.deepEqual(await rows(e.DB), before);
+      assert.equal((await Collection.status(e)).job.state, "running");
+    });
+});
+test("production older observation followed by visibility succeeds without replacing snapshots or recollecting", async (t) => {
+  const { e, body } = await fixture(t);
+  e.GUILDBASE_ENV = "production";
+  let calls = 0;
+  e.TEST_COLLECTION_FETCH = async () =>
+    Response.json({ last_success_at: ++calls === 1 ? "2020-01-01T00:00:00Z" : body.observed_at });
+  assert.equal((await finish(e, body)).status, 503);
+  const r = await finish(e, body);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).job.observed_at, body.observed_at);
+  assert.equal(calls, 2);
+  assert.deepEqual(await rows(e.DB), []);
+});
+test("internal persistence failure is safe and not classified as delayed Pages", async (t) => {
+  const { e, body } = await fixture(t);
+  const before = await rows(e.DB);
+  e.DB.batch = async () => {
+    throw Error("private binding failure");
+  };
+  const r = await finish(e, body);
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).code, "persistence_failed");
+  assert.deepEqual(await rows(e.DB), before);
+});
+test("a newer Pages observation and expired ownership stop confirmation without persistence", async (t) => {
+  const { e, body } = await fixture(t);
+  e.GUILDBASE_ENV = "production";
+  let calls = 0;
+  e.TEST_COLLECTION_FETCH = async () => {
+    calls++;
+    return Response.json({ last_success_at: new Date(Date.parse(body.observed_at) + 1000).toISOString() });
+  };
+  assert.equal((await finish(e, body)).status, 409);
+  assert.equal(calls, 1);
+  await e.DB.prepare("UPDATE collection_job SET lease_until=0").run();
+  assert.equal((await finish(e, body)).status, 409);
+  assert.equal(calls, 1);
+});

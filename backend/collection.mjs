@@ -4,8 +4,8 @@ const REPO = "mbarisione/GuildBase",
 const CLOCK = "(CAST(strftime('%s','now') AS INTEGER)*1000)",
   ACTIVE = "state IN ('queued','running')";
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-function fail(status, message) {
-  throw Object.assign(Error(message), { status });
+function fail(status, message, code) {
+  throw Object.assign(Error(message), { status, code });
 }
 const decode = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const sha256Hex = async (body) =>
@@ -198,10 +198,13 @@ async function claim(env, runId, requested, createdAt = null) {
 }
 async function finish(env, runId, body) {
   if (typeof body.success !== "boolean") fail(400, "Esito raccolta non valido.");
-  const job = await current(env);
+  const job = await env.DB.prepare(
+    `SELECT *,lease_until>${CLOCK} AS lease_active FROM collection_job WHERE id=1`,
+  ).first();
   if (job?.request_id !== body.request_id || job.run_id !== runId)
     fail(409, "Raccolta superata da una nuova richiesta.");
   if (job.state === "succeeded") return { job: publicJob(job) };
+  if (job.state !== "running" || !job.lease_active) fail(409, "Raccolta non pi? attiva.");
   const guard = `EXISTS(SELECT 1 FROM collection_job WHERE id=1 AND request_id=? AND run_id=? AND state='running' AND lease_until>${CLOCK})`,
     values = [job.request_id, runId],
     statements = [];
@@ -252,12 +255,39 @@ async function finish(env, runId, body) {
         );
       }
     } else {
-      const response = await (env.TEST_COLLECTION_FETCH || fetch)(
-        "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
-        { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 0 } },
-      );
-      if (!response.ok || (await response.json()).last_success_at !== body.observed_at)
-        fail(503, "Pubblicazione non ancora verificata.");
+      let response, published;
+      try {
+        response = await (env.TEST_COLLECTION_FETCH || fetch)(
+          "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
+          {
+            headers: { "Cache-Control": "no-cache" },
+            redirect: "error",
+            signal: AbortSignal.timeout(15000),
+            cf: { cacheTtl: 0 },
+          },
+        );
+      } catch (_) {
+        fail(503, "Verifica Pages temporaneamente non disponibile.", "pages_fetch_failed");
+      }
+      if (!response.ok)
+        fail(
+          503,
+          "Verifica Pages temporaneamente non disponibile.",
+          response.status === 429 || response.status >= 500 ? "pages_fetch_failed" : "pages_unavailable",
+        );
+      try {
+        published = await response.json();
+      } catch (_) {
+        fail(503, "Risposta Pages non valida.", "pages_invalid");
+      }
+      const observed = published?.last_success_at;
+      if (typeof observed !== "string" || !Number.isFinite(Date.parse(observed)))
+        fail(503, "Risposta Pages non valida.", "pages_invalid");
+      if (observed !== body.observed_at) {
+        if (Date.parse(observed) > Date.parse(body.observed_at))
+          fail(409, "Pubblicazione superata da una rilevazione successiva.");
+        fail(503, "Pages mostra ancora la rilevazione precedente.", "pages_stale");
+      }
     }
   }
   // D1 batch is transactional. The fences deliberately abort the whole batch
@@ -291,12 +321,12 @@ async function finish(env, runId, body) {
         `SELECT *,lease_until>${CLOCK} AS lease_active FROM collection_job WHERE id=1`,
       ).first();
     } catch (_) {
-      fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.");
+      fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.", "persistence_failed");
     }
     const same = latest?.request_id === job.request_id && latest.run_id === runId;
     if (same && latest.state === "succeeded") return { job: publicJob(latest) };
     if (!same || latest.state !== "running" || !latest.lease_active) fail(409, "Raccolta non pi? attiva.");
-    fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.");
+    fail(503, "Conferma della raccolta non disponibile. Ultimi dati conservati.", "persistence_failed");
   }
   const updated = results[results.length - 3];
   if (updated.meta.changes !== 1) fail(409, "Raccolta non pi? attiva.");
@@ -448,7 +478,14 @@ async function route(request, env, ctx) {
     fail(405, "Metodo non supportato.");
   } catch (error) {
     return json(
-      { error: error.status ? error.message : "Aggiornamento non disponibile. Ultimi dati conservati." },
+      {
+        error: error.status ? error.message : "Aggiornamento non disponibile. Ultimi dati conservati.",
+        ...(["pages_stale", "pages_fetch_failed", "pages_unavailable", "pages_invalid", "persistence_failed"].includes(
+          error.code,
+        )
+          ? { code: error.code }
+          : {}),
+      },
       error.status || 503,
     );
   }
