@@ -3,19 +3,29 @@ module.exports=async({github,context,core,stage,success=false,requestId=null})=>
  const target=context.payload.inputs?.target||'production';
  const base=target==='test'?'https://guildbase-telegram-test.personal-migration.workers.dev':'https://guildbase-api.personal-migration.workers.dev';
  async function post(path,body){
-  // Finish is idempotent and fenced by request/run identity. A transient OIDC
-  // verification failure must not strand an otherwise published collection.
-  for(let attempt=0;attempt<2;attempt++){
+  // Retry confirmation only: no re-collection or Pages deployment. The same
+  // body/request/run identity is retained; only a fresh OIDC token is requested.
+  const delays=[2000,5000,10000];
+  for(let attempt=0;attempt<=delays.length;attempt++){
    const token=await core.getIDToken(base+'/collection');core.setSecret(token);
-   const response=await fetch(base+'/collection/pipeline/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
-   if(response.ok)return response.json();
-   if(path==='finish' && attempt===0 && (response.status===401 || response.status>=500)){
-    await new Promise(resolve=>setTimeout(resolve,2000));continue;
+   let response;
+   try {
+    response=await fetch(base+'/collection/pipeline/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+   } catch (_) {
+    if(path==='finish' && attempt===0){await new Promise(resolve=>setTimeout(resolve,delays[attempt]));continue;}
+    throw Error('Collection '+path+' failed (transport_failed).');
    }
+   if(response.ok)return response.json();
    const diagnostic=await response.json().catch(()=>({}));
-   // Only the Worker's fixed verification phase is safe to include, never tokens.
+   const safeCodes=['pages_stale','pages_fetch_failed','pages_unavailable','pages_invalid','persistence_failed'];
+   const code=safeCodes.includes(diagnostic.code)?diagnostic.code:null;
    const phase=/\((token|claims|keys|signature)\)/.exec(diagnostic.error||'')?.[1];
-   throw Error('Collection '+path+' failed (HTTP '+response.status+(phase?'; '+phase:'')+').');
+   const transient=code==='pages_stale'||code==='pages_fetch_failed'||(response.status===401 && attempt===0);
+   if(path==='finish' && response.status!==409 && transient && attempt<delays.length){
+    core.info('Collection finish confirmation pending ('+(code||'identity_verification')+'); bounded retry '+(attempt+1)+'.');
+    await new Promise(resolve=>setTimeout(resolve,delays[attempt]));continue;
+   }
+   throw Error('Collection '+path+' failed (HTTP '+response.status+(code?'; '+code:'')+(phase?'; '+phase:'')+').');
   }
  }
  if(stage==='claim'){

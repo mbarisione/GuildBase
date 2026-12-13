@@ -8,6 +8,7 @@ export function localDB(filename = ":memory:", { clock } = {}) {
   // changing production SQL. Real local servers retain SQLite's normal clock.
   if (clock)
     db.function("strftime", (format, value) => {
+      if (value === "now" && format === "%Y-%m-%dT%H:%M:%fZ") return new Date(clock()).toISOString();
       if (value !== "now" || !["%s", "%f"].includes(format)) throw Error("Unsupported fixture clock format");
       return format === "%s" ? String(Math.floor(clock() / 1000)) : "00." + String(clock() % 1000).padStart(3, "0");
     });
@@ -68,9 +69,17 @@ export function localDB(filename = ":memory:", { clock } = {}) {
     async batch(statements) {
       db.exec("BEGIN IMMEDIATE");
       try {
-        const results = statements.map((s) => ({
-          meta: { changes: Number(db.prepare(s.sql).run(...s.values).changes) },
-        }));
+        // Mirror D1: read-like and RETURNING statements surface rows in batch results.
+        const results = statements.map((s) => {
+          const stmt = db.prepare(s.sql);
+          if (/^\s*(SELECT|WITH|VALUES)\b/i.test(s.sql))
+            return { results: stmt.all(...s.values), meta: { changes: 0 } };
+          if (/\bRETURNING\b/i.test(s.sql)) {
+            const rows = stmt.all(...s.values);
+            return { results: rows, meta: { changes: rows.length } };
+          }
+          return { results: [], meta: { changes: Number(stmt.run(...s.values).changes) } };
+        });
         db.exec("COMMIT");
         return results;
       } catch (error) {
