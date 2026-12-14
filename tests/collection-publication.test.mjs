@@ -250,3 +250,35 @@ test("a newer Pages observation and expired ownership stop confirmation without 
   assert.equal((await finish(e, body)).status, 409);
   assert.equal(calls, 1);
 });
+
+test("Pages confirmation uses a redirect mode supported by the deployed workerd date", async (t) => {
+  const { e, body } = await fixture(t);
+  e.GUILDBASE_ENV = "production";
+  let calls = 0;
+  e.TEST_COLLECTION_FETCH = async (url, options) => {
+    calls++;
+    if (options.redirect !== "manual") throw TypeError("Unsupported redirect mode for compatibility date");
+    return Response.json({ last_success_at: body.observed_at });
+  };
+  const r = await finish(e, body);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).job.state, "succeeded");
+  assert.equal(calls, 1);
+});
+test("Pages redirects fail closed without following or exposing the destination", async (t) => {
+  const { e, body } = await fixture(t);
+  e.GUILDBASE_ENV = "production";
+  let calls = 0;
+  e.TEST_COLLECTION_FETCH = async (url, options) => {
+    calls++;
+    assert.equal(options.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: "https://untrusted.invalid/private" } });
+  };
+  const r = await finish(e, body);
+  assert.equal(r.status, 503);
+  const payload = await r.json();
+  assert.equal(payload.code, "pages_unavailable");
+  assert.ok(!JSON.stringify(payload).includes("untrusted"));
+  assert.equal(calls, 1);
+  assert.equal((await Collection.status(e)).job.state, "running");
+});

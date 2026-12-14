@@ -191,7 +191,9 @@ async function finish(env, runId, body) {
           "https://mbarisione.github.io/GuildBase/data/site.json?collection=" + encodeURIComponent(job.request_id),
           {
             headers: { "Cache-Control": "no-cache" },
-            redirect: "error",
+            // Older workerd compatibility dates do not support redirect:error.
+            // Return redirects for the non-OK check below; never follow them.
+            redirect: "manual",
             signal: AbortSignal.timeout(15000),
             cf: { cacheTtl: 0 },
           },

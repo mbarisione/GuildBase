@@ -42,3 +42,23 @@ The complete retained #24/#26 publication regressions now also execute through
 the generated Worker, alongside JOSE valid/rejected callbacks, start/join,
 CSRF/membership and booking regressions. Real test/production collection evidence,
 version IDs and rollback metadata are recorded in the release handoff.
+
+## Confirmed runtime correction during release acceptance (14 December)
+
+Production run 49223127653 collected/published successfully but exhausted finish
+confirmation with pages_fetch_failed. The active Worker used compatibility_date
+2026-11-30 without fetch_redirect_error. Cloudflare documents that redirect:error
+is rejected before network access on that runtime. The Pages URL itself returned
+200 without a redirect, so delayed Pages visibility was not the cause here.
+
+The candidate now uses redirect:manual and rejects every non-OK result, including
+redirects, without following Location. This preserves fail-closed behavior and
+requires no flag/date/configuration change. Focused source/generated tests model
+the deployed compatibility restriction and a hostile redirect. This is the one
+intentional production-verification change beyond the unchanged main functions
+listed above. See https://developers.cloudflare.com/workers/runtime-apis/request/#redirect-handling.
+
+The documented production rollback to Worker
+6c4a02b4-292c-4a01-a678-da4732eec81b was initiated before promotion. Its outcome is
+recorded in ignored artifacts/release-pr25/production-recovery.json; no database
+migration/reset or Telegram change is involved.
