@@ -1,3 +1,4 @@
+import { localConfig } from "./config.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,9 +9,8 @@ import Telegram from "./telegram.mjs";
 const dir = path.resolve("state/shared");
 const assetsRoot = path.resolve("dist");
 fs.mkdirSync(dir, { recursive: true });
-if (!process.env.GUILDBASE_ORGANIZER_KEY || process.env.GUILDBASE_ORGANIZER_KEY.length < 32)
-  throw Error("Set GUILDBASE_ORGANIZER_KEY to a private random value of at least 32 characters.");
 const env = {
+  ...localConfig(process.env),
   DB: localDB(path.join(dir, "shared.sqlite")),
   ASSETS: {
     fetch: async (assetRequest) => {
@@ -38,17 +38,6 @@ const env = {
       }
     },
   },
-  ORGANIZER_KEY: process.env.GUILDBASE_ORGANIZER_KEY,
-  BLIZZARD_CLIENT_ID: process.env.BLIZZARD_CLIENT_ID,
-  BLIZZARD_CLIENT_SECRET: process.env.BLIZZARD_CLIENT_SECRET,
-  BNET_TOKEN_KEY: process.env.BNET_TOKEN_KEY,
-  TELEGRAM_ENABLED: process.env.TELEGRAM_ENABLED,
-  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
-  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
-  TELEGRAM_CHAT_TYPE: process.env.TELEGRAM_CHAT_TYPE,
-  ALLOWED_ORIGINS: process.env.GUILDBASE_ALLOWED_ORIGINS || "http://127.0.0.1:8080,http://localhost:8080",
-  ROSTER_URL: process.env.GUILDBASE_ROSTER_URL || "http://127.0.0.1:8080/data/site.json",
-  CATALOG_URL: process.env.GUILDBASE_CATALOG_URL || "http://127.0.0.1:8080/data/dungeons.json",
 };
 const server = http.createServer(async (req, res) => {
   try {
